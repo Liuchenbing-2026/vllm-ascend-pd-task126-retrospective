@@ -373,55 +373,9 @@
       padding: 14px 16px;
     }
     .takeaway-card h4 { margin: 0 0 6px; font-size: 14px; color: var(--ink); }
-    .takeaway-card p { margin: 0; font-size: 13.2px; color: var(--muted); }
+    .takeaway-card p { margin: 0; font-size: 13.2px; color: var(--muted); line-height: 1.55; }
 
-    /* PR #11641 Flat Editorial Cards, Sim & Q&A */
-    .comic-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .comic-card {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .comic-card.is-prereq-card { background: #ffffff; border-color: var(--primary-border); }
-    .comic-head { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-    .comic-head h4 { margin: 0; font-size: 15px; color: var(--ink); line-height: 1.35; }
-    .comic-svg-box {
-      background: #ffffff;
-      border-top: 1px solid var(--border-soft);
-      border-bottom: 1px solid var(--border-soft);
-      padding: 8px 4px;
-      overflow-x: clip;
-    }
-    .comic-shout {
-      background: var(--amber-soft);
-      border: 1px solid var(--amber-border);
-      padding: 7px 10px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--amber);
-    }
-    .comic-shout.is-blue {
-      background: var(--primary-soft);
-      border-color: var(--primary-border);
-      color: var(--primary);
-    }
-    .comic-detail { margin: 0; font-size: 13.2px; color: var(--muted); line-height: 1.55; }
-
-    .token-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 3px 9px; border-radius: 4px; font-size: 12.2px; font-weight: 600;
-      border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink);
-    }
-    .token-chip.is-ok { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
-    .token-chip.is-err { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
-    .token-chip.is-mod { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
-    .token-chip.is-warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
-
+    /* PR #11641 Interactive Comparison & Q&A */
     .sim-shell {
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -490,7 +444,7 @@
     footer { text-align: center; font-size: 12.5px; color: var(--subtle); margin-top: 24px; }
 
     @media (max-width: 960px) {
-      .grid-3, .grid-4, .grid-2, .principle-grid, .comic-grid-2, .metric-row { grid-template-columns: 1fr; }
+      .grid-3, .grid-4, .grid-2, .principle-grid, .metric-row { grid-template-columns: 1fr; }
       .hero { padding: 20px 18px; }
       .section { padding: 18px 16px; }
     }
@@ -553,10 +507,9 @@
           <a href="#sec-status"><span class="lang-zh">3. 当前处置与状态</span><span class="lang-en">3. Probe Fix &amp; Status</span></a>
         </div>
         <div class="subnav-group" id="subnav-pr11641">
-          <a href="#sec-11641-comic"><span class="lang-zh">1. 四格机制图解</span><span class="lang-en">1. 4-Panel Mechanics</span></a>
-          <a href="#sec-11641-prereq"><span class="lang-zh">2. 背景与前置知识</span><span class="lang-en">2. Background &amp; Prereqs</span></a>
-          <a href="#sec-11641-eng"><span class="lang-zh">3. 工程架构与实测</span><span class="lang-en">3. Engineering &amp; Data</span></a>
-          <a href="#sec-11641-sim"><span class="lang-zh">4. 交互对照与问答</span><span class="lang-en">4. Interactive Sim &amp; Q&amp;A</span></a>
+          <a href="#sec-11641-mech"><span class="lang-zh">1. 根因与分流机制</span><span class="lang-en">1. Mechanism</span></a>
+          <a href="#sec-11641-data"><span class="lang-zh">2. 实测与改动清单</span><span class="lang-en">2. Data &amp; Changes</span></a>
+          <a href="#sec-11641-sim"><span class="lang-zh">3. 对照与技术问答</span><span class="lang-en">3. Comparison &amp; Q&amp;A</span></a>
         </div>
       </div>
     </div>
@@ -1806,23 +1759,23 @@
           <span class="lang-en">Post-Mortem · vLLM-Ascend PR #11641 (<code>releases/v0.32.0rc</code>)</span>
         </span>
         <span class="hero-status">
-          <span class="lang-zh">状态：已合入 MERGED · 2026-11-27</span>
-          <span class="lang-en">Status: MERGED · 2026-11-27</span>
+          <span class="lang-zh">状态：已合入 MERGED（2026-11-27 16:52 CST）</span>
+          <span class="lang-en">Status: MERGED (2026-11-27 08:52 UTC)</span>
         </span>
       </div>
       <h1>
-        <span class="lang-zh">PR #11641：修复 releases/v0.32.0rc 宽窗口 GDN 投机验证乱码与 0% 接收率</span>
-        <span class="lang-en">PR #11641: Fix Wide GDN Speculative Verification Garbled Output & 0% Acceptance on releases/v0.32.0rc</span>
+        <span class="lang-zh">PR #11641：DSpark 宽投机窗口（&gt;8 槽）下 GDN 静默乱码修复</span>
+        <span class="lang-en">PR #11641: Fix Silent GDN Corruption for Wide DSpark Speculative Windows (&gt;8 Slots)</span>
       </h1>
       <p>
-        <span class="lang-zh">【精度】通过把发布分支上宽窗口（超过 8 个候选词）的线性注意力投机验证逻辑对齐算子规范，消除重复归一化并拦住空槽越界写入，解决了 Qwen3.6-35B-A3B 拉高猜词数时输出乱码、接受率归零及静态图反复重编译的严重精度问题，达成零图重编译、恢复正常输出并已热修合入发布分支的效果。</span>
-        <span class="lang-en">[Accuracy] By aligning wide-window (>8 draft slots) linear-attention speculative verification on the release branch to eliminate double normalization and block out-of-bounds pad writes, resolves garbled outputs, 0% acceptance, and graph recompiles on Qwen3.6-35B-A3B, achieving zero recompiles and a clean hotfix merged into release.</span>
+        <span class="lang-zh">针对 <code>Qwen3.6-35B-A3B</code> 开启 DSpark 宽窗口投机解码（<code>K=7/8</code>，窗口宽 <code>8–9</code> 槽）时，<code>fla_npu</code> AscendC 核函数因硬编码 8 槽上限而无报错早退的问题，在 <code>vllm_ascend/ops/gdn.py</code> 中以 <code>_MAX_RECURRENT_GDN_TOKENS = 8</code> 分流至 FLA Triton 2-D 递推核，常规 <code>&le; 8</code> 槽并发路径保持不变。</span>
+        <span class="lang-en">Fixes silent output corruption on <code>Qwen3.6-35B-A3B</code> with wide DSpark speculative decoding (<code>K=7/8</code>, window width <code>8–9</code>). When 2-D <code>ssm_state_indices</code> exceeds <code>fla_npu</code> AscendC's 8-slot limit, the kernel returns silently without writing outputs. PR #11641 dispatches <code>&gt; 8</code> windows via <code>_MAX_RECURRENT_GDN_TOKENS = 8</code> to FLA Triton while keeping <code>&le; 8</code> paths unchanged.</span>
       </p>
       <div class="hero-meta">
         <span><span class="lang-zh">PR 入口：<a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a></span><span class="lang-en">PR: <a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a></span></span>
-        <span><span class="lang-zh">目标分支：releases/v0.32.0rc (HEAD 34daea6001)</span><span class="lang-en">Base: releases/v0.32.0rc (HEAD 34daea6001)</span></span>
-        <span><span class="lang-zh">改动体量：3f +136/-19 (生产 1f +50/-19)</span><span class="lang-en">Diff Size: 3f +136/-19 (生产 1f +50/-19)</span></span>
-        <span><span class="lang-zh">模型特性：GDN 线性注意力 + 宽窗口投机模型（如 Qwen3.6-35B-A3B + DSpark K=7/8）</span><span class="lang-en">Model: GDN linear-attention models with wide-window speculation (e.g., Qwen3.6-35B-A3B + DSpark K=7/8)</span></span>
+        <span><span class="lang-zh">目标分支：<code>releases/v0.32.0rc</code>（HEAD <code>34daea6001</code>，vLLM <code>v0.32.0</code>）</span><span class="lang-en">Base: <code>releases/v0.32.0rc</code> (HEAD <code>34daea6001</code>, vLLM <code>v0.32.0</code>)</span></span>
+        <span><span class="lang-zh">改动体量：<code>3 files +136/-19</code>（生产 <code>+50/-19</code>）</span><span class="lang-en">Diff Size: <code>3 files +136/-19</code> (prod <code>+50/-19</code>)</span></span>
+        <span><span class="lang-zh">合入人：<code>@wxsIcey</code></span><span class="lang-en">Merged by: <code>@wxsIcey</code></span></span>
       </div>
     </section>
 
@@ -1839,353 +1792,395 @@
           <tbody>
             <tr>
               <td><strong><span class="lang-zh">现象与根因</span><span class="lang-en">Symptom &amp; Cause</span></strong></td>
-              <td><span class="lang-zh">在 <code>releases/v0.32.0rc</code> 运行 <code>Qwen3.6-35B-A3B</code> + DSpark 且投机验证窗口宽于 8 槽（<code>K=7/8</code>）时，对齐 <code>vllm_ascend/ops/gdn.py</code> 与 FLA Triton <code>fused_recurrent_gated_delta_rule</code> 路径：消除重复 L2 归一化、保留混合页步长、防护 <code>PAD_SLOT_ID=-1</code> 越界写，并保持 ACLGraph 重放 <code>0</code> 次 Triton 重编译。</span><span class="lang-en">On <code>releases/v0.32.0rc</code> with wide GDN speculative verification windows (<code>&gt;8</code> slots, e.g., <code>K=7/8</code> on <code>Qwen3.6-35B-A3B</code> + DSpark), aligns <code>vllm_ascend/ops/gdn.py</code> with FLA Triton <code>fused_recurrent_gated_delta_rule</code>—eliminating double L2-norm, preserving hybrid page strides, guarding <code>PAD_SLOT_ID=-1</code>, and keeping ACLGraph replay at <code>0</code> Triton recompiles.</span></td>
+              <td>
+                <span class="lang-zh">DSpark 在 <code>K=7/8</code> 下的二维 <code>ssm_state_indices</code> 宽度大于 <code>8</code>；<code>fla_npu</code> AscendC 递推核存在 8 槽上限，超限后不抛异常直接返回，下游读取未写入的输出缓冲，确定性提示词 <code>17*23</code> 产生 <code>256</code> 个 <code>U+FFFD</code> 乱码，接收率降至 <code>0%</code>（<code>0/2040</code>）。</span>
+                <span class="lang-en">DSpark <code>K=7/8</code> yields 2-D <code>ssm_state_indices</code> wider than <code>8</code> slots; <code>fla_npu</code> AscendC returns silently without writing the output buffer when width exceeds <code>8</code>. Downstream layers read uninitialized data: prompt <code>17*23</code> emits <code>256</code> <code>U+FFFD</code> replacement characters and acceptance drops to <code>0%</code> (<code>0/2040</code>).</span>
+              </td>
             </tr>
             <tr>
-              <td><strong><span class="lang-zh">门禁与实测</span><span class="lang-en">CI &amp; Measurements</span></strong></td>
-              <td><span class="lang-zh">实查已 <b>MERGED</b>（APPROVED）；合入前门禁 28 pass（<code>pre-commit</code> / 双基线 <code>cpu-ut</code> + <code>ci-gate</code> 绿）；本地 <code>vllm@v0.32.0</code>（<code>5df63a7203cd</code>）回归单测修前 <code>3 failed</code> → 修后 <code>3 passed</code>。</span><span class="lang-en">Live status: <b>MERGED</b> (APPROVED); pre-merge CI had 28 pass (<code>pre-commit</code>, dual <code>cpu-ut</code> &amp; primary <code>ci-gate</code> green); local <code>vllm@v0.32.0</code> (<code>5df63a7203cd</code>) unit tests went from <code>3 failed</code> before fix to <code>3 passed</code> after fix.</span></td>
+              <td><strong><span class="lang-zh">修复与实测</span><span class="lang-en">Fix &amp; Measurements</span></strong></td>
+              <td>
+                <span class="lang-zh">在 <code>vllm_ascend/ops/gdn.py</code> 先执行一次外层 <code>l2norm_fwd(query_spec/key_spec)</code>；当二维窗口宽度 <code>&gt; 8</code> 或显式开启标志时，透传二维 <code>ssm_state_indices</code> 调用 FLA Triton <code>fused_recurrent_gated_delta_rule</code>（<code>use_qk_l2norm_in_kernel=False</code>）。Atlas A3 实测 <code>K=7</code>（<code>192.61 tok/s</code>，接收率 <code>25.87%</code>）与 <code>K=8</code>（<code>126.65 tok/s</code>，接收率 <code>25.33%</code>）均准确输出 <code>391</code>，ACLGraph 重编译次数为 <code>0</code>。</span>
+                <span class="lang-en">In <code>vllm_ascend/ops/gdn.py</code>, outer <code>l2norm_fwd</code> runs once; 2-D windows wider than <code>8</code> (or explicit flag) forward 2-D <code>ssm_state_indices</code> to FLA Triton <code>fused_recurrent_gated_delta_rule</code> (<code>use_qk_l2norm_in_kernel=False</code>). On Atlas A3, both <code>K=7</code> (<code>192.61 tok/s</code>, <code>25.87%</code> accept) and <code>K=8</code> (<code>126.65 tok/s</code>, <code>25.33%</code> accept) output exact <code>391</code> with <code>0</code> ACLGraph recompiles.</span>
+              </td>
             </tr>
             <tr>
-              <td><strong><span class="lang-zh">合入状态</span><span class="lang-en">Merge Status</span></strong></td>
-              <td><span class="lang-zh">已获 APPROVED 并于 2026-11-27 16:52 CST（08:52 UTC）由 @wxsIcey 正式合入 releases/v0.32.0rc（HEAD 34daea6001，3 文件 +136/-19，生产仅 vllm_ascend/ops/gdn.py +50/-19，含 11641.yaml 发布说明）；保留本页供复盘冻结分支定向热修范本。</span><span class="lang-en">APPROVED and merged by @wxsIcey into releases/v0.32.0rc on 2026-11-27 16:52 CST (08:52 UTC; HEAD 34daea6001, 3 files +136/-19, prod only vllm_ascend/ops/gdn.py +50/-19, incl. release_notes/fragments/11641.yaml); kept here as a targeted release-hotfix reference.</span></td>
+              <td><strong><span class="lang-zh">门禁与合入状态</span><span class="lang-en">CI &amp; Merge Status</span></strong></td>
+              <td>
+                <span class="lang-zh">新增单测 <code>test_spec_recurrent_dispatches_by_window_width</code> 修复前 <code>3 failed</code>、修复后 <code>3 passed</code>（<code>test_gdn*.py</code> <code>169 passed</code>）；合入前 CI <code>28 pass</code>（<code>pre-commit</code>、双基线 <code>cpu-ut</code>、<code>ci-gate</code>），已于 2026-11-27 合入 <code>releases/v0.32.0rc</code>。</span>
+                <span class="lang-en">Unit test <code>test_spec_recurrent_dispatches_by_window_width</code> transitions <code>3 failed -&gt; 3 passed</code> (<code>169 passed</code> across <code>test_gdn*.py</code>); pre-merge CI scored <code>28 pass</code> (<code>pre-commit</code>, dual-baseline <code>cpu-ut</code>, <code>ci-gate</code>). Merged into <code>releases/v0.32.0rc</code> on 2026-11-27.</span>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- SECTION 1: 4-PANEL TECHNICAL COMIC -->
-    <section class="section" id="sec-11641-comic">
+    <!-- SECTION 1: ROOT CAUSE & 8-SLOT DISPATCH MECHANISM -->
+    <section class="section" id="sec-11641-mech">
       <div class="section-head">
-        <h2><span class="lang-zh">1. 四格机制图解：9 格触发上限乱码 → 8 槽分流条件分流 → 3 重护栏防坑 → 3 文件热修合入</span><span class="lang-en">1. 4-Panel Mechanics: 9-Slot Crash → 8-Slot Dispatch Gate → 3 Guardrails → 3-File Merged Hotfix</span></h2>
-        <span class="sec-sub"><span class="lang-zh">主旨四格 · PR #11641（已合入）</span><span class="lang-en">4-Panel Core Thesis · PR #11641 (MERGED)</span></span>
+        <h2>
+          <span class="lang-zh">1. 根因与 8 槽分流机制</span>
+          <span class="lang-en">1. Root Cause &amp; 8-Slot Dispatch Mechanism</span>
+        </h2>
+        <span class="sec-sub">
+          <span class="lang-zh">外层单次 L2-Norm · &le;8 保持 AscendC · &gt;8 路由至 FLA Triton</span>
+          <span class="lang-en">Single outer L2-Norm · &le;8 AscendC · &gt;8 FLA Triton</span>
+        </span>
       </div>
 
-      <div class="callout" style="margin-top:0;margin-bottom:16px;">
-        <strong><span class="lang-zh">机制概要：</span><span class="lang-en">Core Mechanism: </span></strong>
-        <span class="lang-zh">昇腾原生 GDN AscendC 核固定为 <code>≤8 槽</code> 硬上限，投机猜词拉到 <code>K=7/8</code>（9 格）直接触发上限吐乱码、接收率下降 <code>0%</code>，PR #11641 在冻结分支做最小小范围修复（生产仅改 1 文件 <code>gdn.py</code> <code>+50/-19</code>）：<code>≤8 槽</code>稳走原生快路，<code>&gt;8 槽</code>自动切到无上限 FLA Triton 2-D 核，并守住「单次 L2-Norm · 跳过 <code>-1</code> 空槽 · 0 次图重编译」3 条红线，反证 3 败转 3 胜正式合入。</span>
-        <span class="lang-en">Native AscendC GDN kernel hard-caps at <code>&lt;=8</code> slots, so <code>K=7/8</code> (9 slots) corrupts output into garbage with 0% acceptance. PR #11641 makes a targeted 1-file fix in <code>gdn.py</code> (<code>+50/-19</code>): keep <code>&lt;=8</code> on native AscendC, route <code>&gt;8</code> to unlimited FLA Triton 2-D with single L2-Norm, <code>-1</code> masking &amp; 0 ACLGraph recompiles—3 FAILED → 3 PASSED &amp; merged.</span>
-      </div>
-
-      <div class="comic-grid-2">
-        
-          <div class="comic-card">
-            <div class="comic-head">
-              <span class="badge b-blue">01 · PAIN · 8-SLOT WALL</span>
-              <h4>
-                <span class="lang-zh">痛点主旨：K=7/8（9 格）撞穿原生 8 槽墙 → 乱码 + 0% 接收。</span>
-                <span class="lang-en">Core Pain: K=7/8 (9 Slots) Hits Native 8-Slot Wall → Garbage & 0% Accept.</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>痛点主旨：K=7/8（9 格）撞穿原生 8 槽墙 → 乱码 + 0% 接收。</title>
-  <desc>好不容易把投机拉到 K=7/8 想冲高吞吐，结果原生核 8 槽一满直接写崩，整批吐乱码、接收率掉成 0%。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffafa" stroke="#dc2626" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#b91c1c"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">痛点现场：K=7/8 验证窗口 9 格 撞穿原生核 8 槽硬上限。</text><!-- Clear row showing 1..8 OK vs 9th slot hitting red wall --><rect x="20" y="58" width="388" height="62" rx="10" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.2"/><text x="214" y="82" text-anchor="middle" font-size="13.5" font-weight="900" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">原生 AscendC 核硬编码上限：最多 8 槽</text><text x="214" y="106" text-anchor="middle" font-size="13.5" font-weight="900" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">[T0] [D1] [D2] [D3] [D4] [D5] [D6] [D7]</text><line x1="418" y1="52" x2="418" y2="128" stroke="#dc2626" stroke-width="4" stroke-dasharray="6,3"/><rect x="428" y="58" width="112" height="62" rx="10" fill="#dc2626"/><text x="484" y="84" text-anchor="middle" font-size="15.5" font-weight="900" fill="#fef08a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">第 9 格</text><text x="484" y="108" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D8 越界触发上限.</text><text x="280" y="148" text-anchor="middle" font-size="18" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">⬇ 灾难后果（releases/v0.32.0rc 旧路径） ⬇</text><rect x="20" y="160" width="250" height="102" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/><text x="145" y="196" text-anchor="middle" font-size="22" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">#@?. 乱码</text><text x="145" y="226" text-anchor="middle" font-size="13.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">GDN 递推状态矩阵写崩</text><text x="145" y="248" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">Qwen3.6-35B-A3B + DSpark</text><rect x="290" y="160" width="250" height="102" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/><text x="415" y="198" text-anchor="middle" font-size="26" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">0% 接收率</text><text x="415" y="228" text-anchor="middle" font-size="13.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">草稿全部被主模型拒绝</text><text x="415" y="248" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">宽投机加速归零</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>Core Pain: K=7/8 (9 Slots) Hits Native 8-Slot Wall → Garbage &amp; 0% Accept.</title>
-  <desc>Turning K up to 7/8 crashes straight into native AscendC&#x27;s 8-slot ceiling—spitting garbage with 0% acceptance.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffafa" stroke="#dc2626" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#b91c1c"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Pain: 9-Slot Window (K=7/8) Crashes Native 8-Slot Limit.</text><rect x="20" y="58" width="388" height="62" rx="10" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.2"/><text x="214" y="82" text-anchor="middle" font-size="13.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Native AscendC Hard Cap: Max 8 Slots</text><text x="214" y="106" text-anchor="middle" font-size="13.5" font-weight="900" fill="#166534" font-family="'Segoe UI','Microsoft YaHei',sans-serif">[T0] [D1] [D2] [D3] [D4] [D5] [D6] [D7]</text><line x1="418" y1="52" x2="418" y2="128" stroke="#dc2626" stroke-width="4" stroke-dasharray="6,3"/><rect x="428" y="58" width="112" height="62" rx="10" fill="#dc2626"/><text x="484" y="84" text-anchor="middle" font-size="15" font-weight="900" fill="#fef08a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Slot #9</text><text x="484" y="108" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Overflow.</text><rect x="20" y="156" width="250" height="106" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/><text x="145" y="196" text-anchor="middle" font-size="22" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">#@?. Garbage</text><text x="145" y="232" text-anchor="middle" font-size="13.5" font-weight="800" fill="#7f1d1d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">GDN state matrix corrupted</text><rect x="290" y="156" width="250" height="106" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/><text x="415" y="198" text-anchor="middle" font-size="25" font-weight="900" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">0% Accept</text><text x="415" y="232" text-anchor="middle" font-size="13.5" font-weight="800" fill="#7f1d1d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">All speculative drafts rejected</text></svg></div>
-            </div>
-            <div class="comic-shout">
-              <span class="lang-zh">好不容易把投机拉到 K=7/8 想冲高吞吐，结果原生核 8 槽一满直接写崩，整批吐乱码、接收率掉成 0%。</span>
-              <span class="lang-en">Turning K up to 7/8 crashes straight into native AscendC's 8-slot ceiling—spitting garbage with 0% acceptance.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">在 <code>releases/v0.32.0rc</code> 跑 <code>Qwen3.6-35B-A3B + DSpark</code> 时，只要把猜词数拉到 <code>K=7/8</code>（验证窗口达 <code>9 格 &gt; 8 槽</code>），原生 <code>fla_npu</code> AscendC 核超过 8 槽硬上限后状态错位，直接输出乱码、投机失效。</span>
-              <span class="lang-en">On <code>releases/v0.32.0rc</code> running <code>Qwen3.6-35B-A3B + DSpark</code>, setting <code>K=7/8</code> produces a 9-slot window (&gt;8 native limit), corrupting GDN state into garbage with 0% draft acceptance.</span>
-            </p>
-          </div>
-          <div class="comic-card">
-            <div class="comic-head">
-              <span class="badge b-blue">02 · CORE SOLUTION · SPLIT</span>
-              <h4>
-                <span class="lang-zh">核心主旨：gdn.py 一把分流条件分流——≤8 槽原生，>8 槽切 Triton。</span>
-                <span class="lang-en">Core Idea: One Dispatch Gate in gdn.py — <=8 Native, >8 FLA Triton.</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>核心主旨：gdn.py 一把分流条件分流——≤8 槽原生，&gt;8 槽切 Triton。</title>
-  <desc>这就是 PR #11641 的全部中心：用 MAX_RECURRENT_GDN_TOKENS = 8 精准分流，保住窄快路、打通宽窗口。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f7fbff" stroke="#2563eb" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#1d4ed8"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">核心方案（gdn.py）：按 8 槽分流条件双路精准分流</text><!-- Left Input --><rect x="20" y="96" width="128" height="106" rx="11" fill="#f1f5f9" stroke="#334155" stroke-width="2.2"/><text x="84" y="126" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">GDN 入口</text><text x="84" y="152" text-anchor="middle" font-size="12.5" font-weight="800" fill="#2563eb" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">先统一做 1 次</text><text x="84" y="172" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">L2-Norm(q, k)</text><text x="84" y="192" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">查 2-D 窗口宽度</text><text x="160" y="155" text-anchor="middle" font-size="20" font-weight="900" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">→</text><!-- Center Gate --><rect x="172" y="102" width="112" height="94" rx="12" fill="#fef08a" stroke="#1a202c" stroke-width="2.6"/><text x="228" y="131" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">分流分流条件</text><text x="228" y="156" text-anchor="middle" font-size="15" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">width &gt; 8 ?</text><text x="228" y="180" text-anchor="middle" font-size="11.5" font-weight="800" fill="#334155" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">或显式指定 Triton</text><!-- Upper Lane: <= 8 --><path d="M 284 128 L 316 94" stroke="#16a34a" stroke-width="3" fill="none"/><rect x="318" y="56" width="222" height="86" rx="11" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.5"/><text x="429" y="81" text-anchor="middle" font-size="14" font-weight="900" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">NO（≤ 8 槽）→ 原生快路</text><text x="429" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">fla_npu AscendC 递推核</text><text x="429" y="128" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">零改动 · 常规并发 0 回归</text><!-- Lower Lane: >8 --><path d="M 284 170 L 316 204" stroke="#2563eb" stroke-width="3" fill="none"/><rect x="318" y="156" width="222" height="106" rx="11" fill="#eff6ff" stroke="#2563eb" stroke-width="2.8"/><text x="429" y="181" text-anchor="middle" font-size="14" font-weight="900" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">YES（&gt; 8 槽）→ 安全宽路</text><text x="429" y="206" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">FLA Triton 2-D 递推核</text><text x="429" y="230" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e40af" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">无槽数上限（K=7/8/15 全通）</text><text x="429" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#047857" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">原样透传 2-D state_indices</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>Core Idea: One Dispatch Gate in gdn.py — &lt;=8 Native, &gt;8 FLA Triton.</title>
-  <desc>The entire core idea in one gate: MAX_RECURRENT_GDN_TOKENS = 8 keeps &lt;=8 fast on AscendC and sends &gt;8 to unlimited FLA Triton.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f7fbff" stroke="#2563eb" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#1d4ed8"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Core Solution (gdn.py): Clean 8-Slot Dispatch Gate</text><rect x="20" y="96" width="128" height="106" rx="11" fill="#f1f5f9" stroke="#334155" stroke-width="2.2"/><text x="84" y="130" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">GDN Entry</text><text x="84" y="158" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">1× L2-Norm(q,k)</text><text x="84" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Check 2-D width</text><rect x="172" y="102" width="112" height="94" rx="12" fill="#fef08a" stroke="#1a202c" stroke-width="2.6"/><text x="228" y="134" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Gate</text><text x="228" y="160" text-anchor="middle" font-size="15" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">width &gt; 8?</text><rect x="318" y="56" width="222" height="86" rx="11" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.5"/><text x="429" y="84" text-anchor="middle" font-size="13.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">NO (&lt;= 8) → Native Fast</text><text x="429" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#166534" font-family="'Segoe UI','Microsoft YaHei',sans-serif">fla_npu AscendC (0 reg)</text><rect x="318" y="156" width="222" height="106" rx="11" fill="#eff6ff" stroke="#2563eb" stroke-width="2.8"/><text x="429" y="184" text-anchor="middle" font-size="13.5" font-weight="900" fill="#1d4ed8" font-family="'Segoe UI','Microsoft YaHei',sans-serif">YES (&gt; 8) → Safe Wide</text><text x="429" y="214" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">FLA Triton 2-D Kernel</text><text x="429" y="242" text-anchor="middle" font-size="12.5" font-weight="800" fill="#047857" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Unlimited slots · K=7/8/15</text></svg></div>
-            </div>
-            <div class="comic-shout">
-              <span class="lang-zh">这就是 PR #11641 的全部中心：用 MAX_RECURRENT_GDN_TOKENS = 8 精准分流，保住窄快路、打通宽窗口。</span>
-              <span class="lang-en">The entire core idea in one gate: MAX_RECURRENT_GDN_TOKENS = 8 keeps <=8 fast on AscendC and sends >8 to unlimited FLA Triton.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">在 <code>vllm_ascend/ops/gdn.py</code> 声明 <code>_MAX_RECURRENT_GDN_TOKENS = 8</code>：当窗口宽度 <code>&lt;= 8</code> 时继续走原生 <code>fla_npu</code> AscendC 快路；一旦 <code>width &gt; 8</code>（或上游显式要求），自动切入无槽数上限的 <code>FLA Triton fused_recurrent_gated_delta_rule</code>。</span>
-              <span class="lang-en">Defines <code>_MAX_RECURRENT_GDN_TOKENS = 8</code> in <code>vllm_ascend/ops/gdn.py</code>: windows <code>&lt;= 8</code> stay on native AscendC, while <code>&gt; 8</code> (or explicit flag) dispatches to unlimited FLA Triton.</span>
-            </p>
-          </div>
-          <div class="comic-card">
-            <div class="comic-head">
-              <span class="badge b-blue">03 · 3 GUARDRAILS</span>
-              <h4>
-                <span class="lang-zh">切核避坑：同步拆掉 3 颗边界限制（单 Norm · 跳 -1 · 0 重编）</span>
-                <span class="lang-en">3 Guardrails on the Wide Path: Single Norm · Skip -1 · 0 Recompiles</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>切核避坑：同步拆掉 3 颗边界限制（单 Norm · 跳 -1 · 0 重编）</title>
-  <desc>光换 Triton 核还不够，必须同时锁死「不重复归一化、跳过 -1 空槽、定形 0 重编译」3 条底线。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f6fef9" stroke="#059669" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#047857"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">切去 FLA Triton 必守 3 条护栏（少 1 条都会踩雷，）</text><!-- 3 Big Clean Guardrail Cards --><rect x="18" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.2"/><rect x="18" y="58" width="166" height="32" rx="10" fill="#dc2626"/><text x="101" y="79" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">护栏 ① 单次 Norm</text><text x="101" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">外层已做 L2-Norm</text><text x="101" y="138" text-anchor="middle" font-size="13" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">核内绝不再做 2 遍.</text><rect x="28" y="156" width="146" height="44" rx="7" fill="#fef2f2"/><text x="101" y="175" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">关掉核内 L2-Norm</text><text x="101" y="193" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">数值 0 漂移</text><rect x="197" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/><rect x="197" y="58" width="166" height="32" rx="10" fill="#d97706"/><text x="280" y="79" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">护栏 ② 隔离 -1 槽</text><text x="280" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">原样传 2-D 步长</text><text x="280" y="138" text-anchor="middle" font-size="13" font-weight="900" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">遇 -1 空槽直接跳过</text><rect x="207" y="156" width="146" height="44" rx="7" fill="#fffbeb"/><text x="280" y="175" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">绝不写穿 pool[-1]</text><text x="280" y="193" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">混批 0 串台</text><rect x="376" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/><rect x="376" y="58" width="166" height="32" rx="10" fill="#2563eb"/><text x="459" y="79" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">护栏 ③ 0 次重编</text><text x="459" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">参数 dtype/shape</text><text x="459" y="138" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">严格对齐静态图定形</text><rect x="386" y="156" width="146" height="44" rx="7" fill="#eff6ff"/><text x="459" y="175" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">ACLGraph 稳稳重放</text><text x="459" y="193" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">0 次 Triton 抖动</text><rect x="18" y="224" width="524" height="40" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="280" y="250" text-anchor="middle" font-size="13.8" font-weight="900" fill="#14532d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">结果：宽窗口精度、混批隔离与静态图性能三大指标一次拉满。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>3 Guardrails on the Wide Path: Single Norm · Skip -1 · 0 Recompiles</title>
-  <desc>Switching kernels alone isn&#x27;t enough—we lock down single L2-Norm, -1 slot masking, and 0 ACLGraph recompiles.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f6fef9" stroke="#059669" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#047857"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">3 Mandatory Guardrails on the Wide FLA Triton Path</text><rect x="18" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.2"/><rect x="18" y="58" width="166" height="32" rx="10" fill="#dc2626"/><text x="101" y="79" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">1. Single Norm</text><text x="101" y="120" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Outer L2-Norm ran</text><text x="101" y="150" text-anchor="middle" font-size="13" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">No 2nd norm inside</text><text x="101" y="186" text-anchor="middle" font-size="12.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Exact Scale</text><rect x="197" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/><rect x="197" y="58" width="166" height="32" rx="10" fill="#d97706"/><text x="280" y="79" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">2. Skip -1 Slots</text><text x="280" y="120" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Keep 2-D strides</text><text x="280" y="150" text-anchor="middle" font-size="13" font-weight="900" fill="#92400e" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Mask PAD_SLOT=-1</text><text x="280" y="186" text-anchor="middle" font-size="12.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">0 Corruption</text><rect x="376" y="58" width="166" height="156" rx="11" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/><rect x="376" y="58" width="166" height="32" rx="10" fill="#2563eb"/><text x="459" y="79" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">3. 0 Recompiles</text><text x="459" y="120" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Fixed shape/dtype</text><text x="459" y="150" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8" font-family="'Segoe UI','Microsoft YaHei',sans-serif">ACLGraph replay</text><text x="459" y="186" text-anchor="middle" font-size="12.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Zero Jitter</text><rect x="18" y="224" width="524" height="40" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="280" y="250" text-anchor="middle" font-size="13.5" font-weight="900" fill="#14532d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Accuracy, batch isolation &amp; static-graph speed all locked in.</text></svg></div>
-            </div>
-            <div class="comic-shout">
-              <span class="lang-zh">光换 Triton 核还不够，必须同时锁死「不重复归一化、跳过 -1 空槽、定形 0 重编译」3 条底线。</span>
-              <span class="lang-en">Switching kernels alone isn't enough—we lock down single L2-Norm, -1 slot masking, and 0 ACLGraph recompiles.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">严格对齐上游 FLA Triton 算子契约：① 外层 <code>l2norm_fwd</code> 已归一化，核内设 <code>use_qk_l2norm_in_kernel=False</code> 防精度漂移；② 原样透传 2-D <code>ssm_state_indices</code> 与真实步长，自动跳过 <code>-1</code> 空槽；③ 固定输入 dtype/shape 保障 ACLGraph 重放 0 次 Triton 重编译。</span>
-              <span class="lang-en">Matches upstream FLA contract: (1) disable duplicate in-kernel L2-Norm since outer <code>l2norm_fwd</code> already ran; (2) pass 2-D <code>ssm_state_indices</code> &amp; strides intact to mask <code>-1</code>; (3) keep shapes fixed for 0 ACLGraph recompiles.</span>
-            </p>
-          </div>
-          <div class="comic-card">
-            <div class="comic-head">
-              <span class="badge b-blue">04 · MERGED · 3 FILES</span>
-              <h4>
-                <span class="lang-zh">精简战果：仅 3 文件 (+136/-19) · 3 败转 3 胜 · 正式合入。</span>
-                <span class="lang-en">Targeted Win: 3 Files (+136/-19) · 3 Failed → 3 Passed · MERGED.</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>精简战果：仅 3 文件 (+136/-19) · 3 败转 3 胜 · 正式合入。</title>
-  <desc>冻结分支定向热修典范：生产只动 gdn.py 1 个文件 50 行，反证单测 3 败转 3 胜、28 CI 全绿合入。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffdf5" stroke="#16a34a" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#15803d"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">已正式 MERGED · releases/v0.32.0rc（34daea6001）</text><!-- Big Before vs After --><rect x="20" y="58" width="218" height="100" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4"/><text x="129" y="83" text-anchor="middle" font-size="13.5" font-weight="900" fill="#991b1b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">修复前（v0.32.0rc）</text><text x="129" y="118" text-anchor="middle" font-size="24" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">3 FAILED</text><text x="129" y="145" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">&gt;8 槽乱码 · 0% 接收</text><text x="260" y="116" text-anchor="middle" font-size="28" font-weight="900" fill="#16a34a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">→</text><rect x="282" y="58" width="258" height="100" rx="11" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.6"/><text x="411" y="83" text-anchor="middle" font-size="13.5" font-weight="900" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">修复后（@wxsIcey 合入）</text><text x="411" y="118" text-anchor="middle" font-size="23" font-weight="900" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">3 PASSED · 28 绿</text><text x="411" y="145" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">8/9/16 槽全通 · 0 重编译</text><!-- Bottom 3-File Summary --><rect x="20" y="172" width="520" height="90" rx="11" fill="#ffffff" stroke="#16a34a" stroke-width="2"/><text x="280" y="198" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">精简 3 文件定向热修（总计 +136/-19 · 生产仅 1 文件）</text><text x="280" y="224" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">① ops/gdn.py (+50/-19) ② test_gdn_spec_recurrent_dispatch.py (+82)</text><text x="280" y="248" text-anchor="middle" font-size="12.8" font-weight="800" fill="#047857" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">③ release_notes/fragments/11641.yaml (+4) · 复盘标杆。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>Targeted Win: 3 Files (+136/-19) · 3 Failed → 3 Passed · MERGED.</title>
-  <desc>Textbook frozen-branch hotfix: 1 prod file (+50L), 3 FAILED → 3 PASSED regression proof, 28 CI green &amp; merged.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffdf5" stroke="#16a34a" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#15803d"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">MERGED to releases/v0.32.0rc (34daea6001)</text><rect x="20" y="58" width="218" height="100" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4"/><text x="129" y="83" text-anchor="middle" font-size="13" font-weight="900" fill="#991b1b" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Before (v0.32.0rc)</text><text x="129" y="118" text-anchor="middle" font-size="23" font-weight="900" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">3 FAILED</text><text x="129" y="145" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7f1d1d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">&gt;8 slots garbage · 0%</text><text x="260" y="116" text-anchor="middle" font-size="28" font-weight="900" fill="#16a34a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">→</text><rect x="282" y="58" width="258" height="100" rx="11" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.6"/><text x="411" y="83" text-anchor="middle" font-size="13" font-weight="900" fill="#166534" font-family="'Segoe UI','Microsoft YaHei',sans-serif">After (@wxsIcey Merged)</text><text x="411" y="118" text-anchor="middle" font-size="22" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">3 PASSED · 28 CI</text><text x="411" y="145" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46" font-family="'Segoe UI','Microsoft YaHei',sans-serif">8/9/16 slots exact · 0 recompile</text><rect x="20" y="172" width="520" height="90" rx="11" fill="#ffffff" stroke="#16a34a" stroke-width="2"/><text x="280" y="200" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Targeted 3-File Hotfix (+136/-19 · 1 Prod File)</text><text x="280" y="232" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8" font-family="'Segoe UI','Microsoft YaHei',sans-serif">gdn.py (+50/-19) · regression UT (+82) · 11641.yaml (+4)</text></svg></div>
-            </div>
-            <div class="comic-shout">
-              <span class="lang-zh">冻结分支定向热修典范：生产只动 gdn.py 1 个文件 50 行，反证单测 3 败转 3 胜、28 CI 全绿合入。</span>
-              <span class="lang-en">Textbook frozen-branch hotfix: 1 prod file (+50L), 3 FAILED → 3 PASSED regression proof, 28 CI green & merged.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">新增 <code>test_gdn_spec_recurrent_dispatch.py</code>（<code>+82L</code>）实证“修前 <code>3 failed</code> → 修后 <code>3 passed</code>”，全量 28 项 CI 全绿，已于 <code>2026-11-27 16:52 CST</code> 由 <code>@wxsIcey</code> 合入 <code>releases/v0.32.0rc</code>（<code>34daea6001</code>）。</span>
-              <span class="lang-en">Added <code>test_gdn_spec_recurrent_dispatch.py</code> (<code>+82L</code>) proving <code>3 failed → 3 passed</code>; 28/28 CI green and merged into <code>releases/v0.32.0rc</code> (<code>34daea6001</code>) by <code>@wxsIcey</code>.</span>
-            </p>
-          </div>
-      </div>
-    </section>
-
-    <!-- SECTION 2: BACKGROUND & PREREQUISITES -->
-    <section class="section" id="sec-11641-prereq">
-      <div class="section-head">
-        <h2><span class="lang-zh">2. 背景、误区澄清与前置知识</span><span class="lang-en">2. Background, Pitfall Clarification &amp; Prerequisites</span></h2>
-        <span class="sec-sub"><span class="lang-zh">GDN 线性状态、8 槽硬限与冻结分支最小分流原则</span><span class="lang-en">GDN linear state, 8-slot ceiling, and targeted branching</span></span>
-      </div>
-
-      <p style="font-size:14px;color:var(--ink);margin:0 0 12px;">
-        <span class="lang-zh">在冻结发布分支 <code>releases/v0.32.0rc</code> 上运行线性注意力混合模型（如 <b>Qwen3.6-35B-A3B + DSpark</b>）并把投机猜词数拉宽到 <code>K=7/8</code>（验证窗超过 8 槽）时，模型输出会突然变成一长串乱码，草稿接收率直接跌到 <code>0%</code>。<b>PR #11641</b> 定位到原生递推核的 8 槽硬上限，仅用 3 个文件小范围热修把宽窗口安全切入无上限的 2D 跨步递推核，恢复精准输出与高吞吐。</span>
-        <span class="lang-en">On the frozen release branch <code>releases/v0.32.0rc</code>, running hybrid linear-attention models (e.g., <b>Qwen3.6-35B-A3B + DSpark</b>) with wide speculative verification windows (<code>K=7/8</code>, exceeding 8 slots) suddenly produced garbled tokens and dropped draft acceptance to <code>0%</code>. <b>PR #11641</b> pinpointed the 8-slot silent cap in the native recurrent kernel and applied a targeted 3-file hotfix routing wide 2D windows to the uncapped strided recurrent path, restoring exact answers and high throughput.</span>
-      </p>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <span class="token-chip is-ok"><code>Window &lt;= 8</code> · <span class="lang-zh">原生快路径</span><span class="lang-en">Native Fast</span></span><span class="token-chip is-err"><code>Window &gt; 8</code> · <span class="lang-zh">原生静默丢写</span><span class="lang-en">Silent Drop</span></span><span class="token-chip is-mod"><code>2D Strided Path</code> · <span class="lang-zh">无上限安全核</span><span class="lang-en">Safe 2D Path</span></span><span class="token-chip is-warn"><code>PAD = -1 Guard</code> · <span class="lang-zh">空槽隔离</span><span class="lang-en">Pad Guard</span></span><span class="token-chip is-ok"><code>0 Recompiles</code> · <span class="lang-zh">图重放稳定</span><span class="lang-en">Graph Safe</span></span>
-      </div>
-
-      <div class="callout is-warn" style="margin-bottom:16px;">
-        <strong><span class="lang-zh">常见误区澄清：为什么不是“全部一律换 Triton 核”，而是以 8 槽为界精准分流？</span><span class="lang-en">Common Pitfall: Why Split at 8 Slots Instead of Replacing All GDN Paths?</span></strong><br />
-        <span class="lang-zh">冻结分支热修第一原则是最小影响面：<code><= 8</code> 槽的窄验证窗与 1D 状态表原本就稳定跑在原生 AscendC 快路径上，完全没必要冒回退风险去改它；只在 <code>> 8</code> 槽或显式标记要求时切入安全 2D 路径。</span>
-        <span class="lang-en">Targeted hotfixes on frozen release branches minimize blast radius: narrow <code><= 8</code>-slot windows and 1D tables already run fast and safely on native AscendC. Only 2D windows wider than 8 slots (or explicitly flagged steps) route to the uncapped FLA Triton kernel.</span>
-      </div>
-
-      <div class="comic-grid-2">
-        
-          <div class="comic-card is-prereq-card">
-            <div class="comic-head">
-              <h4>
-                <span class="lang-zh">① GDN 线性注意力：把历史压进 1 块固定矩阵 S</span>
-                <span class="lang-en">1. GDN Linear Attention: Compress History into Fixed Matrix S</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>① GDN 线性注意力：把历史压进 1 块固定矩阵 S</title>
-  <desc>传统注意力越长越慢，GDN 把所有历史滚进一块固定大小矩阵 S——省显存又极速，但容不得半点写错位。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f8faff" stroke="#2563eb" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#1d4ed8"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">GDN 线性递推：把长上下文压进 1 块固定矩阵 S</text><rect x="20" y="58" width="218" height="116" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/><text x="129" y="81" text-anchor="middle" font-size="13.5" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">传统 Attention · 越长越慢</text><rect x="34" y="92" width="38" height="28" rx="6" fill="#fecaca" stroke="#dc2626" stroke-width="1.5"/><text x="53" y="111" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">K1</text><rect x="78" y="92" width="38" height="28" rx="6" fill="#fecaca" stroke="#dc2626" stroke-width="1.5"/><text x="97" y="111" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">K2</text><rect x="122" y="92" width="38" height="28" rx="6" fill="#fecaca" stroke="#dc2626" stroke-width="1.5"/><text x="141" y="111" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">...</text><rect x="166" y="92" width="56" height="28" rx="6" fill="#dc2626"/><text x="194" y="111" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">128K.</text><text x="129" y="143" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">每生成 1 词都要回头扫全部 KV</text><text x="129" y="162" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">显存 &amp; 耗时随长度暴涨</text><text x="256" y="122" text-anchor="middle" font-size="22" font-weight="900" fill="#2563eb" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">→</text><rect x="274" y="58" width="266" height="116" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/><text x="407" y="81" text-anchor="middle" font-size="13.5" font-weight="900" fill="#047857" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">GDN 递推 · 恒定大小矩阵 S</text><rect x="288" y="92" width="66" height="44" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="321" y="119" text-anchor="middle" font-size="14" font-weight="900" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">S_old</text><text x="370" y="119" text-anchor="middle" font-size="18" font-weight="900" fill="#059669" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">+</text><rect x="386" y="92" width="64" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="418" y="119" text-anchor="middle" font-size="13.5" font-weight="900" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">新词</text><text x="462" y="119" text-anchor="middle" font-size="17" font-weight="900" fill="#059669" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">=</text><rect x="474" y="92" width="54" height="44" rx="8" fill="#059669"/><text x="501" y="119" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">S_new</text><text x="407" y="160" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">尺寸永不膨胀 · O(N) 极速滚雪球</text><rect x="20" y="188" width="520" height="74" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/><text x="280" y="213" text-anchor="middle" font-size="13.5" font-weight="900" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">滚雪球式更新：S0 → S1 → S2 → ... → S_t（每步严丝合缝）</text><text x="280" y="242" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">致命弱点：一旦状态矩阵写错位置或漏写，后面全崩成乱码。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>1. GDN Linear Attention: Compress History into Fixed Matrix S</title>
-  <desc>Instead of growing KV cache forever, GDN rolls all history into one fixed matrix S—fast and lean, yet zero tolerance for miswritten slots.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f8faff" stroke="#2563eb" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#1d4ed8"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">GDN Linear Recurrence: Fixed State Matrix S Instead of Growing KV</text><rect x="20" y="58" width="224" height="116" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/><text x="132" y="82" text-anchor="middle" font-size="13.5" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Standard Attention · O(N²)</text><text x="132" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#7f1d1d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">[K1] [K2] ... [128K.]</text><text x="132" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Memory &amp; latency grow with length</text><text x="260" y="122" text-anchor="middle" font-size="22" font-weight="900" fill="#2563eb" font-family="'Segoe UI','Microsoft YaHei',sans-serif">→</text><rect x="278" y="58" width="262" height="116" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/><text x="409" y="82" text-anchor="middle" font-size="13.5" font-weight="900" fill="#047857" font-family="'Segoe UI','Microsoft YaHei',sans-serif">GDN Recurrence · Constant S</text><text x="409" y="116" text-anchor="middle" font-size="14" font-weight="900" fill="#065f46" font-family="'Segoe UI','Microsoft YaHei',sans-serif">S_old + Token → S_new</text><text x="409" y="148" text-anchor="middle" font-size="12.5" font-weight="800" fill="#047857" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Fixed footprint · O(N) fast rollout</text><rect x="20" y="188" width="520" height="74" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/><text x="280" y="216" text-anchor="middle" font-size="13.5" font-weight="900" fill="#1e3a8a" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Snowball Chain: S0 → S1 → S2 → ... → S_t</text><text x="280" y="244" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Key Risk: Any slot miswrite instantly turns all subsequent tokens to garbage.</text></svg></div>
-            </div>
-            <div class="comic-shout is-blue">
-              <span class="lang-zh">传统注意力越长越慢，GDN 把所有历史滚进一块固定大小矩阵 S——省显存又极速，但容不得半点写错位。</span>
-              <span class="lang-en">Instead of growing KV cache forever, GDN rolls all history into one fixed matrix S—fast and lean, yet zero tolerance for miswritten slots.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">GDN（Gated DeltaNet）不再保存不断膨胀的 KV Cache，而是每来 1 个词就按 <code>S_t = α·S_{t-1} + Δ(k,v)</code> 滚雪球更新定长状态矩阵 <code>S</code>；速度快、显存恒定，但只要写错槽位就会立刻污染后续全部输出。</span>
-              <span class="lang-en">GDN updates a constant-size state matrix <code>S_t = α·S_{t-1} + Δ(k,v)</code> per token. Memory stays O(1), so any misindexed slot corrupts every future token.</span>
-            </p>
-          </div>
-          <div class="comic-card is-prereq-card">
-            <div class="comic-head">
-              <h4>
-                <span class="lang-zh">② 宽投机窗口 = 1 + K（K=7/8 就要 9 个状态槽，）</span>
-                <span class="lang-en">2. Wide Spec Window = 1 + K (K=7/8 Needs 9 State Slots.)</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>② 宽投机窗口 = 1 + K（K=7/8 就要 9 个状态槽，）</title>
-  <desc>投机解码一次验证 1 个现词 + K 个猜词，每走一步都得存快照，K=7/8 时整行直接冲到 9 格。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f6fef9" stroke="#059669" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#047857"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">投机验证窗口 = 1 现词 + K 猜词（K=8 → 9 个槽位，）</text><text x="24" y="68" font-size="13.5" font-weight="900" fill="#0f172a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">1 次前向验证 9 个候选词，按步存入 2-D 状态快照表：</text><!-- 9 clear wide slots --><rect x="20"  y="80" width="54" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="47"  y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#14532d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">T0</text><text x="47"  y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 1</text><rect x="78"  y="80" width="54" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="105" y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#14532d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D1</text><text x="105" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 2</text><rect x="136" y="80" width="54" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="163" y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#14532d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D2</text><text x="163" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 3</text><rect x="194" y="80" width="54" height="44" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/><text x="221" y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D3</text><text x="221" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 4</text><rect x="252" y="80" width="54" height="44" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="279" y="101" text-anchor="middle" font-size="13" font-weight="800" fill="#475569" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D4</text><text x="279" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 5</text><rect x="310" y="80" width="54" height="44" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="337" y="101" text-anchor="middle" font-size="13" font-weight="800" fill="#475569" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D5</text><text x="337" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 6</text><rect x="368" y="80" width="54" height="44" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="395" y="101" text-anchor="middle" font-size="13" font-weight="800" fill="#475569" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D6</text><text x="395" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 7</text><rect x="426" y="80" width="54" height="44" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="453" y="101" text-anchor="middle" font-size="13" font-weight="800" fill="#475569" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D7</text><text x="453" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽 8</text><rect x="484" y="80" width="56" height="44" rx="7" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="512" y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">D8.</text><text x="512" y="118" text-anchor="middle" font-size="11.5" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">槽9&gt;8.</text><!-- 8-slot wall line --><line x1="482" y1="70" x2="482" y2="140" stroke="#dc2626" stroke-width="3" stroke-dasharray="5,3"/><rect x="20" y="148" width="520" height="114" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/><text x="280" y="174" text-anchor="middle" font-size="14" font-weight="900" fill="#065f46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">为什么要存齐所有中间快照 S0 ~ S8？</text><text x="280" y="203" text-anchor="middle" font-size="13.2" font-weight="700" fill="#1e293b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">• 例：D4 猜错时，必须瞬间“读档”回滚到 D3 对应的快照 S3</text><text x="280" y="230" text-anchor="middle" font-size="13.2" font-weight="800" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">• 当 K=7/8 时验证窗口达 8~9 格 → 一超 8 槽就撞上旧核硬上限。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>2. Wide Spec Window = 1 + K (K=7/8 Needs 9 State Slots.)</title>
-  <desc>Speculative decode verifies 1 current + K draft tokens together and snapshots every step—K=8 hits 9 slots.</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f6fef9" stroke="#059669" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#047857"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Spec Verification Window = 1 + K (K=8 → 9 State Slots.)</text><rect x="20" y="72" width="448" height="54" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="244" y="105" text-anchor="middle" font-size="14.5" font-weight="900" fill="#14532d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Slots 1..8 : [T0] [D1] [D2] [D3 ] [D4] [D5] [D6] [D7]</text><rect x="478" y="72" width="62" height="54" rx="9" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="509" y="96" text-anchor="middle" font-size="13.5" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">D8.</text><text x="509" y="116" text-anchor="middle" font-size="11.5" font-weight="900" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">#9 &gt; 8</text><rect x="20" y="148" width="520" height="112" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/><text x="280" y="178" text-anchor="middle" font-size="14" font-weight="900" fill="#065f46" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Why Save Every Intermediate Snapshot S0..S8?</text><text x="280" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b" font-family="'Segoe UI','Microsoft YaHei',sans-serif">• If D4 is rejected, GDN rolls back cleanly to snapshot S3</text><text x="280" y="236" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">• At K=7/8, 9 slots exceed the native AscendC 8-slot ceiling.</text></svg></div>
-            </div>
-            <div class="comic-shout is-blue">
-              <span class="lang-zh">投机解码一次验证 1 个现词 + K 个猜词，每走一步都得存快照，K=7/8 时整行直接冲到 9 格。</span>
-              <span class="lang-en">Speculative decode verifies 1 current + K draft tokens together and snapshots every step—K=8 hits 9 slots.</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">配合 <b>DSpark / MTP 投机解码（草稿先猜 K 个词、主模型一次验真）</b>时，主模型一次并行验证 <code>1 + K</code> 个词；因为随时可能在第 3 词猜错回退，GDN 必须把每步中间矩阵 <code>S0..S8</code> 依次存入 2-D 状态表，方便猜错瞬间「读档回滚」。</span>
-              <span class="lang-en">With <b>DSpark / MTP speculative decoding (drafting K tokens for 1-pass verify)</b>, target verification may reject at step 4 and roll back to step 3, so GDN must store per-step snapshots <code>S0..S8</code> in a 2-D state table.</span>
-            </p>
-          </div>
-          <div class="comic-card is-prereq-card">
-            <div class="comic-head">
-              <h4>
-                <span class="lang-zh">③ 致命边界限制：原生 AscendC 核固定 ≤ 8 槽 & 负索引 -1</span>
-                <span class="lang-en">3. Two Hard Traps: Native 8-Slot Limit & PAD_SLOT_ID = -1</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>③ 致命边界限制：原生 AscendC 核固定 ≤ 8 槽 &amp; 负索引 -1</title>
-  <desc>原生 AscendC 核最多只认 8 格，超了直接崩；而切换新核时，空槽填充值 -1 更是会写穿尾槽。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f8fafc" stroke="#0f4c81" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#0f4c81"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">两大硬约束：8 槽硬天花板 + 空槽 PAD_SLOT_ID = -1</text><rect x="20" y="58" width="252" height="148" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/><text x="146" y="83" text-anchor="middle" font-size="14" font-weight="900" fill="#b91c1c" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">约束 A：原生核 8 槽上限</text><rect x="36" y="98" width="220" height="38" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/><text x="146" y="122" text-anchor="middle" font-size="13.5" font-weight="900" fill="#991b1b" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">fla_npu AscendC：最多 8 槽</text><text x="146" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">窗口 width &gt; 8（如 9 格）</text><text x="146" y="184" text-anchor="middle" font-size="13.5" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">→ 越界乱写 · 接收率掉 0%.</text><rect x="288" y="58" width="252" height="148" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/><text x="414" y="83" text-anchor="middle" font-size="14" font-weight="900" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">约束 B：空槽填充 -1 陷阱</text><rect x="304" y="98" width="220" height="38" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/><text x="414" y="122" text-anchor="middle" font-size="13" font-weight="900" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">state_indices = [12, 13, -1, -1]</text><text x="414" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">不加 idx &lt; 0 掩码拦截</text><text x="414" y="184" text-anchor="middle" font-size="13.5" font-weight="900" fill="#dc2626" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">→ 倒数写烂 pool[-1] 串台.</text><rect x="20" y="218" width="520" height="46" rx="10" fill="#eef4fa" stroke="#0f4c81" stroke-width="2"/><text x="280" y="247" text-anchor="middle" font-size="13.8" font-weight="900" fill="#0f4c81" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">结论：宽窗口必须切无上限核，同时原样传 2-D 步长并严格跳过 -1。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>3. Two Hard Traps: Native 8-Slot Limit &amp; PAD_SLOT_ID = -1</title>
-  <desc>Native AscendC hard-caps at 8 slots—and on the wide path, unmasked -1 padding slots overwrite pool[-1].</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#f8fafc" stroke="#0f4c81" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#0f4c81"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Two Hard Constraints: 8-Slot Cap &amp; PAD_SLOT_ID = -1</text><rect x="20" y="60" width="250" height="142" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/><text x="145" y="88" text-anchor="middle" font-size="14" font-weight="900" fill="#b91c1c" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Trap A: Native 8-Slot Cap</text><text x="145" y="124" text-anchor="middle" font-size="13.5" font-weight="800" fill="#991b1b" font-family="'Segoe UI','Microsoft YaHei',sans-serif">fla_npu AscendC: max 8</text><text x="145" y="162" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">width &gt; 8 → Garbage + 0%</text><rect x="290" y="60" width="250" height="142" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/><text x="415" y="88" text-anchor="middle" font-size="14" font-weight="900" fill="#92400e" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Trap B: Padding Slot = -1</text><text x="415" y="124" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e" font-family="'Segoe UI','Microsoft YaHei',sans-serif">indices = [12, 13, -1, -1]</text><text x="415" y="162" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Unmasked -1 → Corrupts pool[-1]</text><rect x="20" y="216" width="520" height="46" rx="10" fill="#eef4fa" stroke="#0f4c81" stroke-width="2"/><text x="280" y="245" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0f4c81" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Must route &gt;8 slots to unlimited FLA Triton while skipping -1 safely.</text></svg></div>
-            </div>
-            <div class="comic-shout is-blue">
-              <span class="lang-zh">原生 AscendC 核最多只认 8 格，超了直接崩；而切换新核时，空槽填充值 -1 更是会写穿尾槽。</span>
-              <span class="lang-en">Native AscendC hard-caps at 8 slots—and on the wide path, unmasked -1 padding slots overwrite pool[-1].</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">在 <code>releases/v0.32.0rc</code> 中，原生 <code>fla_npu</code> <b>AscendC（昇腾底层原生算子）</b>核硬编码了单请求最多 <code>8</code> 个槽位；而混批里不同请求的猜词数不等，空位会填 <code>PAD_SLOT_ID = -1</code>，若核内不拦截负索引，Python/张量寻址会直接写烂状态池最后一行。</span>
-              <span class="lang-en">Native <code>fla_npu</code> <b>AscendC (Ascend low-level kernel)</b> only supports <code>&lt;= 8</code> tokens/seq; meanwhile mixed-width batches pad empty entries with <code>PAD_SLOT_ID = -1</code>, which corrupts the tail slot if unguarded.</span>
-            </p>
-          </div>
-          <div class="comic-card is-prereq-card">
-            <div class="comic-head">
-              <h4>
-                <span class="lang-zh">④ 冻结分支铁律：≤8 槽不动，只做最小外科分流。</span>
-                <span class="lang-en">4. Frozen Release Rule: Keep <=8 Untouched, Route Only >8.</span>
-              </h4>
-            </div>
-            <div class="comic-svg-box">
-              <div class="lang-zh"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>④ 冻结分支铁律：≤8 槽不动，只做最小外科分流。</title>
-  <desc>冻结发布分支绝不大拆大改：≤8 槽稳吃原生 AscendC 快路，只在 &gt;8 槽时精准切去 FLA Triton（支持任意宽度的片上算子）。</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#b45309"/><text x="280" y="33" text-anchor="middle" font-size="14.5" font-weight="900" fill="#ffffff" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">冻结分支（v0.32.0rc）定向热修原则：零风险分流</text><rect x="20" y="58" width="250" height="122" rx="10" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.2"/><text x="145" y="84" text-anchor="middle" font-size="14.5" font-weight="900" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">窄窗口（≤ 8 槽）</text><text x="145" y="114" text-anchor="middle" font-size="13.5" font-weight="800" fill="#166534" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">100% 保留原生 AscendC</text><text x="145" y="142" text-anchor="middle" font-size="13" font-weight="700" fill="#334155" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">绝不碰已稳跑的主快路</text><text x="145" y="166" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">常规推理 0 回归风险.</text><rect x="290" y="58" width="250" height="122" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="415" y="84" text-anchor="middle" font-size="14.5" font-weight="900" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">宽窗口（&gt; 8 槽）</text><text x="415" y="114" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1e40af" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">安全切 FLA Triton 2-D 核</text><text x="415" y="142" text-anchor="middle" font-size="13" font-weight="700" fill="#334155" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">突破 8 槽硬上限 + 3 重护栏</text><text x="415" y="166" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">静态图 0 次重编译.</text><rect x="20" y="194" width="520" height="68" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/><text x="280" y="220" text-anchor="middle" font-size="14" font-weight="900" fill="#92400e" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">最小切口交付：生产仅 1 文件 gdn.py（+50/-19）+ 1 个反证单测</text><text x="280" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#334155" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">接下来 4 格漫画直击：如何触发上限 → 怎么分流 → 避哪 3 坑 → 3 败转 3 胜。</text></svg></div>
-              <div class="lang-en"><svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-  <title>4. Frozen Release Rule: Keep &lt;=8 Untouched, Route Only &gt;8.</title>
-  <desc>Never replace working code on a frozen release branch: keep &lt;=8 on native AscendC, route only &gt;8 to FLA Triton (flexible-width kernel).</desc><rect x="3" y="3" width="554" height="274" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="3"/><rect x="14" y="12" width="532" height="32" rx="8" fill="#b45309"/><text x="280" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Frozen Branch Targeted Rule: Zero-Risk Dispatch Split</text><rect x="20" y="58" width="250" height="122" rx="10" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.2"/><text x="145" y="88" text-anchor="middle" font-size="14.5" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Narrow (&lt;= 8 Slots)</text><text x="145" y="122" text-anchor="middle" font-size="13.5" font-weight="800" fill="#166534" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Keep Native AscendC</text><text x="145" y="156" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Zero regression risk.</text><rect x="290" y="58" width="250" height="122" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="415" y="88" text-anchor="middle" font-size="14.5" font-weight="900" fill="#1d4ed8" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Wide (&gt; 8 Slots)</text><text x="415" y="122" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1e40af" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Route to FLA Triton 2-D</text><text x="415" y="156" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Unlimited slots · 0 recompile.</text><rect x="20" y="194" width="520" height="68" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/><text x="280" y="234" text-anchor="middle" font-size="14" font-weight="900" fill="#92400e" font-family="'Segoe UI','Microsoft YaHei',sans-serif">Minimal Cut: Only 1 Prod File gdn.py (+50/-19) + 1 Regression UT</text></svg></div>
-            </div>
-            <div class="comic-shout is-blue">
-              <span class="lang-zh">冻结发布分支绝不大拆大改：≤8 槽稳吃原生 AscendC 快路，只在 >8 槽时精准切去 FLA Triton（支持任意宽度的片上算子）。</span>
-              <span class="lang-en">Never replace working code on a frozen release branch: keep <=8 on native AscendC, route only >8 to FLA Triton (flexible-width kernel).</span>
-            </div>
-            <p class="comic-detail">
-              <span class="lang-zh">面对即将发版的 <code>releases/v0.32.0rc</code> 冻结分支，最忌“全部换核引入回归风险”。PR #11641 坚持最小外科原则：生产仅改 <code>gdn.py</code> 1 个文件（<code>+50/-19</code>），按 <code>8 槽</code> 精准分流，窄路 0 变动、宽路全打通。</span>
-              <span class="lang-en">On frozen <code>releases/v0.32.0rc</code>, PR #11641 modifies only 1 production file (<code>gdn.py</code>, <code>+50/-19</code>) so narrow windows remain zero-regression.</span>
-            </p>
-          </div>
-      </div>
-    </section>
-
-    <!-- SECTION 3: ENGINEERING ARCHITECTURE, MEASUREMENTS & FILES -->
-    <section class="section" id="sec-11641-eng">
-      <div class="section-head">
-        <h2><span class="lang-zh">3. 工程架构、实测对比与代码改动清单</span><span class="lang-en">3. Engineering Architecture, Measurements &amp; Code Spec</span></h2>
-        <span class="sec-sub"><span class="lang-zh">单次 L2-Norm · ≤8 走 AscendC · &gt;8 切 FLA Triton 2D · 0 重编译</span><span class="lang-en">Single L2-Norm · ≤8 AscendC · &gt;8 FLA Triton 2D · 0 Recompiles</span></span>
-      </div>
-
-      <p style="font-size:13.8px;color:var(--muted);margin:0 0 14px;">
-        <span class="lang-zh">源码级拆解（PR #11641 · 3f +136/-19 (生产 1f +50/-19) · HEAD 34daea6001）：① 改了哪些文件 → ② 咋对接上游/MRV2 → ③ 咋实现核心逻辑 + 架构图</span>
-        <span class="lang-en">Source Breakdown (PR #11641 · 3f +136/-19 (生产 1f +50/-19) · HEAD 34daea6001): ① Files Changed → ② Integration Hooks → ③ Core Implementation + Diagrams</span>
+      <p style="font-size:14px;color:var(--ink);margin:0 0 14px;">
+        <span class="lang-zh">在线性注意力（Gated Delta Net，GDN）的投机解码验证步中，每条序列不仅有 1 个常规解码位，还附加了 <code>K</code> 个草稿校验位（总窗口宽 <code>1 + K</code>）。常用草稿步数 <code>K=3/4</code>（宽 <code>4/5</code>）未超过 <code>fla_npu</code> AscendC 核函数 <code>recurrent_gated_delta_rule</code> 的 8 槽上限，因此可正常计算；当 DSpark 启用 <code>K=7/8</code> 且宽窗口达到 <code>9</code> 槽时，AscendC 核函数在检测到超限后不抛异常直接返回，导致下游张量保持未写入状态并产生全量 <code>U+FFFD</code> 乱码。</span>
+        <span class="lang-en">During speculative verification in Gated Delta Net (GDN), each sequence carries <code>1 + K</code> verification tokens. Smaller draft widths such as <code>K=3/4</code> (width <code>4/5</code>) fit inside <code>fla_npu</code> AscendC kernel <code>recurrent_gated_delta_rule</code>'s hardcoded 8-slot ceiling. When DSpark uses <code>K=7/8</code> and 2-D <code>ssm_state_indices</code> reach width <code>&gt; 8</code>, the AscendC kernel returns silently without writing the output tensor, leaving garbage memory downstream.</span>
       </p>
 
       <div class="diagram-wrap">
-        <div class="lang-zh"><svg viewBox="0 0 680 326" role="img" aria-labelledby="pr11641-eng-zh-t" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-  <desc>源码级拆解（PR #11641 · 3f +136/-19 (生产 1f +50/-19) · HEAD 34daea6001）：① 改了哪些文件 → ② 咋对接上游/MRV2 → ③ 咋实现核心逻辑 + 架构图</desc><title id="pr11641-eng-zh-t">工程实现：AscendGatedDeltaNetAttention 宽窗口分流 (vllm_ascend/ops/gdn.py)</title><defs><marker id="pr11641-eng-zh-m-b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2563eb"/></marker><marker id="pr11641-eng-zh-m-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15803d"/></marker><marker id="pr11641-eng-zh-m-s" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker></defs><rect x="2" y="2" width="676" height="322" rx="12" fill="#f8fafc" stroke="#2563eb" stroke-width="1.8"/><rect x="14.0" y="48.0" width="652.0" height="228.0" rx="9" fill="#f3f5f8" stroke="#0f4c81" stroke-width="1.4" stroke-dasharray="5,3"/><line x1="208.0" y1="113.0" x2="240.0" y2="113.0" stroke="#2563eb" stroke-width="2.0" marker-end="url(#pr11641-eng-zh-m-b)"/><line x1="432.0" y1="113.0" x2="464.0" y2="113.0" stroke="#15803d" stroke-width="2.0" marker-end="url(#pr11641-eng-zh-m-g)"/><path d="M 337 150 L 337 188" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#pr11641-eng-zh-m-s)"/><rect x="12" y="10" width="656" height="32" rx="8" fill="#1d4ed8"/><text x="340.0" y="30.7" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">工程实现：AscendGatedDeltaNetAttention 宽窗口分流 (vllm_ascend/ops/gdn.py)</text><text x="25.0" y="65.0" text-anchor="start" font-size="11.0" font-weight="800" fill="#0f4c81" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">releases/v0.32.0rc · AscendGatedDeltaNetAttention (3f +136/-19 · MERGED 34daea60)</text><rect x="26.0" y="76.0" width="180.0" height="74.0" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><rect x="26.0" y="76.0" width="180.0" height="24" rx="8" fill="#dbeafe"/><rect x="26.0" y="94.0" width="180.0" height="6" fill="#dbeafe"/><line x1="26.0" y1="100.0" x2="206.0" y2="100.0" stroke="#2563eb" stroke-width="1.1"/><text x="116.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">1. 外层 L2-Norm</text><text x="116.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">l2norm_fwd(q_spec)</text><text x="116.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">l2norm_fwd(k_spec)</text><rect x="244.0" y="76.0" width="186.0" height="74.0" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/><rect x="244.0" y="76.0" width="186.0" height="24" rx="8" fill="#fef3c7"/><rect x="244.0" y="94.0" width="186.0" height="6" fill="#fef3c7"/><line x1="244.0" y1="100.0" x2="430.0" y2="100.0" stroke="#d97706" stroke-width="1.1"/><text x="337.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">2. 宽窗阈值判定</text><text x="337.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">ndim==2 &amp; W &gt; 8</text><text x="337.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">_MAX_RECURRENT=8</text><rect x="468.0" y="76.0" width="186.0" height="74.0" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.6"/><rect x="468.0" y="76.0" width="186.0" height="24" rx="8" fill="#dcfce7"/><rect x="468.0" y="94.0" width="186.0" height="6" fill="#dcfce7"/><line x1="468.0" y1="100.0" x2="654.0" y2="100.0" stroke="#15803d" stroke-width="1.1"/><text x="561.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#14532d" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">3. &gt;8 槽安全路径</text><text x="561.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">fused_recurrent_</text><text x="561.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">gated_delta_rule</text><rect x="244.0" y="190.0" width="410.0" height="74.0" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/><rect x="244.0" y="190.0" width="410.0" height="24" rx="8" fill="#e2e8f0"/><rect x="244.0" y="208.0" width="410.0" height="6" fill="#e2e8f0"/><line x1="244.0" y1="214.0" x2="654.0" y2="214.0" stroke="#64748b" stroke-width="1.1"/><text x="449.0" y="205.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e293b" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">&lt;=8 槽窄窗 / 1D 保留原生 AscendC</text><text x="449.0" y="233.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">recurrent_gated_delta_rule + _flatten_recurrent_state_indices</text><text x="449.0" y="254.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">原样保持窄窗与语法裁剪路径零回归</text><rect x="12" y="286" width="656" height="30" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.3"/><text x="340.0" y="304.9" text-anchor="middle" font-size="11.0" font-weight="800" fill="#14532d" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">实证：CPU UT 3 failed-&gt;3 passed (169/169) · A3 K=7 192.61 tok/s · 0 次重编译</text></svg></div>
-        <div class="lang-en"><svg viewBox="0 0 680 326" role="img" aria-labelledby="pr11641-eng-en-t" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-  <desc>Source Breakdown (PR #11641 · 3f +136/-19 (生产 1f +50/-19) · HEAD 34daea6001): ① Files Changed → ② Integration Hooks → ③ Core Implementation + Diagrams</desc><title id="pr11641-eng-en-t">Engineering: AscendGatedDeltaNetAttention Wide-Window Dispatch (ops/gdn.py)</title><defs><marker id="pr11641-eng-en-m-b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2563eb"/></marker><marker id="pr11641-eng-en-m-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15803d"/></marker><marker id="pr11641-eng-en-m-s" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker></defs><rect x="2" y="2" width="676" height="322" rx="12" fill="#f8fafc" stroke="#2563eb" stroke-width="1.8"/><rect x="14.0" y="48.0" width="652.0" height="228.0" rx="9" fill="#f3f5f8" stroke="#0f4c81" stroke-width="1.4" stroke-dasharray="5,3"/><line x1="208.0" y1="113.0" x2="240.0" y2="113.0" stroke="#2563eb" stroke-width="2.0" marker-end="url(#pr11641-eng-en-m-b)"/><line x1="432.0" y1="113.0" x2="464.0" y2="113.0" stroke="#15803d" stroke-width="2.0" marker-end="url(#pr11641-eng-en-m-g)"/><path d="M 337 150 L 337 188" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#pr11641-eng-en-m-s)"/><rect x="12" y="10" width="656" height="32" rx="8" fill="#1d4ed8"/><text x="340.0" y="30.7" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">Engineering: AscendGatedDeltaNetAttention Wide-Window Dispatch (ops/gdn.py)</text><text x="25.0" y="65.0" text-anchor="start" font-size="11.0" font-weight="800" fill="#0f4c81" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">releases/v0.32.0rc · AscendGatedDeltaNetAttention (3f +136/-19 · MERGED 34daea60)</text><rect x="26.0" y="76.0" width="180.0" height="74.0" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><rect x="26.0" y="76.0" width="180.0" height="24" rx="8" fill="#dbeafe"/><rect x="26.0" y="94.0" width="180.0" height="6" fill="#dbeafe"/><line x1="26.0" y1="100.0" x2="206.0" y2="100.0" stroke="#2563eb" stroke-width="1.1"/><text x="116.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">1. Outer L2-Norm</text><text x="116.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">l2norm_fwd(q_spec)</text><text x="116.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">l2norm_fwd(k_spec)</text><rect x="244.0" y="76.0" width="186.0" height="74.0" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/><rect x="244.0" y="76.0" width="186.0" height="24" rx="8" fill="#fef3c7"/><rect x="244.0" y="94.0" width="186.0" height="6" fill="#fef3c7"/><line x1="244.0" y1="100.0" x2="430.0" y2="100.0" stroke="#d97706" stroke-width="1.1"/><text x="337.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">2. Width Guard</text><text x="337.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">ndim==2 &amp; W &gt; 8</text><text x="337.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">_MAX_RECURRENT=8</text><rect x="468.0" y="76.0" width="186.0" height="74.0" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.6"/><rect x="468.0" y="76.0" width="186.0" height="24" rx="8" fill="#dcfce7"/><rect x="468.0" y="94.0" width="186.0" height="6" fill="#dcfce7"/><line x1="468.0" y1="100.0" x2="654.0" y2="100.0" stroke="#15803d" stroke-width="1.1"/><text x="561.0" y="91.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#14532d" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">3. &gt;8 Safe Path</text><text x="561.0" y="119.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">fused_recurrent_</text><text x="561.0" y="140.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">gated_delta_rule</text><rect x="244.0" y="190.0" width="410.0" height="74.0" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/><rect x="244.0" y="190.0" width="410.0" height="24" rx="8" fill="#e2e8f0"/><rect x="244.0" y="208.0" width="410.0" height="6" fill="#e2e8f0"/><line x1="244.0" y1="214.0" x2="654.0" y2="214.0" stroke="#64748b" stroke-width="1.1"/><text x="449.0" y="205.9" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e293b" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">&lt;=8 Narrow / 1D Keeps Native AscendC</text><text x="449.0" y="233.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">recurrent_gated_delta_rule + _flatten_recurrent_state_indices</text><text x="449.0" y="254.1" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">Zero regression on narrow or 1D tables</text><rect x="12" y="286" width="656" height="30" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.3"/><text x="340.0" y="304.9" text-anchor="middle" font-size="11.0" font-weight="800" fill="#14532d" font-family="system-ui, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Segoe UI, Roboto, sans-serif">Proof: CPU UT 3 failed-&gt;3 passed (169/169) · A3 K=7 192.61 tok/s · 0 recompiles</text></svg></div>
+        <svg viewBox="0 0 1120 340" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
+          <title>PR #11641 8-slot GDN dispatch architecture in vllm_ascend/ops/gdn.py</title>
+          <desc>Shows outer single l2norm_fwd, _MAX_RECURRENT_GDN_TOKENS = 8 condition, unchanged AscendC path for &lt;= 8 slots, and FLA Triton 2-D path for &gt; 8 slots.</desc>
+          <defs>
+            <marker id="arr-p3a-navy" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#0f4c81" />
+            </marker>
+            <marker id="arr-p3a-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#065f46" />
+            </marker>
+            <marker id="arr-p3a-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#991b1b" />
+            </marker>
+          </defs>
+
+          <!-- Background band -->
+          <rect x="12" y="12" width="1096" height="316" rx="8" fill="#f8fafc" stroke="#e5e7eb" />
+          <text x="28" y="34" font-size="13" font-weight="700" fill="#111827" data-zh="图 3A：vllm_ascend/ops/gdn.py 中的 8 槽分流执行路径（spec_sequence_masks != None）" data-en="Figure 3A: 8-Slot Dispatch Flow inside vllm_ascend/ops/gdn.py (spec_sequence_masks != None)">图 3A：vllm_ascend/ops/gdn.py 中的 8 槽分流执行路径（spec_sequence_masks != None）</text>
+
+          <!-- Box 1: Entry -->
+          <rect x="28" y="64" width="215" height="214" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5" />
+          <text x="42" y="88" font-size="12.5" font-weight="700" fill="#0f4c81" data-zh="1. 验证步入口" data-en="1. Speculative Entry">1. 验证步入口</text>
+          <text x="42" y="110" font-size="11.5" font-weight="600" fill="#111827">AscendGatedDeltaNetAttention</text>
+          <text x="42" y="127" font-size="11.5" fill="#374151">._forward_core()</text>
+          <line x1="42" y1="140" x2="228" y2="140" stroke="#e5e7eb" />
+          <text x="42" y="160" font-size="11" fill="#374151">query_spec, key_spec, value</text>
+          <text x="42" y="178" font-size="11" fill="#374151">ssm_state_indices [B, W]</text>
+          <text x="42" y="196" font-size="11" fill="#374151">spec_sequence_masks != None</text>
+          <rect x="42" y="216" width="186" height="46" rx="4" fill="#eef4fa" stroke="#bfd4e8" />
+          <text x="52" y="235" font-size="11" font-weight="600" fill="#0f4c81" data-zh="常量阈值：" data-en="Threshold constant:">常量阈值：</text>
+          <text x="52" y="252" font-size="10.8" fill="#111827">_MAX_RECURRENT_GDN_TOKENS = 8</text>
+
+          <!-- Arrow 1 -> 2 -->
+          <line x1="243" y1="171" x2="275" y2="171" stroke="#0f4c81" stroke-width="1.8" marker-end="url(#arr-p3a-navy)" />
+
+          <!-- Box 2: Outer Single L2-Norm -->
+          <rect x="279" y="86" width="188" height="170" rx="6" fill="#eef4fa" stroke="#bfd4e8" stroke-width="1.5" />
+          <text x="293" y="110" font-size="12.5" font-weight="700" fill="#0f4c81" data-zh="2. 外层单次 L2-Norm" data-en="2. Single Outer L2-Norm">2. 外层单次 L2-Norm</text>
+          <text x="293" y="136" font-size="11.2" font-weight="600" fill="#111827">l2norm_fwd(query_spec)</text>
+          <text x="293" y="155" font-size="11.2" font-weight="600" fill="#111827">l2norm_fwd(key_spec)</text>
+          <line x1="293" y1="172" x2="452" y2="172" stroke="#bfd4e8" />
+          <text x="293" y="192" font-size="10.8" fill="#374151" data-zh="先于分流判断统一执行一次，" data-en="Executed once prior to dispatch">先于分流判断统一执行一次，</text>
+          <text x="293" y="209" font-size="10.8" fill="#374151" data-zh="两路分支均复用此归一化结果，" data-en="and shared by both kernel branches">两路分支均复用此归一化结果，</text>
+          <text x="293" y="226" font-size="10.8" fill="#374151" data-zh="保证数值缩放口径完全一致。" data-en="preserving identical q/k scaling.">保证数值缩放口径完全一致。</text>
+
+          <!-- Arrow 2 -> 3 -->
+          <line x1="467" y1="171" x2="499" y2="171" stroke="#0f4c81" stroke-width="1.8" marker-end="url(#arr-p3a-navy)" />
+
+          <!-- Box 3: Decision -->
+          <rect x="503" y="96" width="218" height="150" rx="6" fill="#ffffff" stroke="#0f4c81" stroke-width="1.8" />
+          <text x="517" y="120" font-size="12.5" font-weight="700" fill="#0f4c81" data-zh="3. 分流条件判定" data-en="3. Dispatch Predicate">3. 分流条件判定</text>
+          <text x="517" y="144" font-size="10.8" fill="#111827">use_upstream_recurrent =</text>
+          <text x="517" y="162" font-size="10.5" fill="#374151">getattr(spec_meta, "use_upstream_</text>
+          <text x="517" y="177" font-size="10.5" fill="#374151">recurrent", False)</text>
+          <text x="517" y="196" font-size="10.8" font-weight="700" fill="#0f4c81">or (ndim == 2 and shape[1] &gt; 8)</text>
+          <text x="517" y="222" font-size="10.5" fill="#5b6575" data-zh="按静态 shape 宽度判定，兼容 v0.32.0" data-en="Shape-based check, v0.32.0 compatible">按静态 shape 宽度判定，兼容 v0.32.0</text>
+
+          <!-- Branch NO (Top Right) -->
+          <path d="M 721 132 L 758 132 L 758 92 L 786 92" fill="none" stroke="#0f4c81" stroke-width="1.8" marker-end="url(#arr-p3a-navy)" />
+          <text x="727" y="114" font-size="10.5" font-weight="700" fill="#0f4c81">NO (&le;8 / 1-D)</text>
+
+          <rect x="790" y="46" width="298" height="114" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5" />
+          <text x="804" y="68" font-size="12.5" font-weight="700" fill="#111827" data-zh="4A. 原生快路：fla_npu AscendC（保持不变）" data-en="4A. Existing Path: fla_npu AscendC (Unchanged)">4A. 原生快路：fla_npu AscendC（保持不变）</text>
+          <text x="804" y="88" font-size="11" fill="#374151">_flatten_recurrent_state_indices() -> 1-D</text>
+          <text x="804" y="106" font-size="11" fill="#374151">fla_npu.recurrent_gated_delta_rule(...)</text>
+          <text x="804" y="126" font-size="10.8" fill="#5b6575" data-zh="常规 decode 与 K&le;7 单步逻辑完全零改动" data-en="Zero behavior change for standard &le;8 batches">常规 decode 与 K&le;7 单步逻辑完全零改动</text>
+          <text x="804" y="144" font-size="10.8" font-weight="600" fill="#991b1b" data-zh="注：未修改前 >8 会在此核内静默早退丢输出" data-en="Note: Before fix, width &gt; 8 silently returned early here">注：未修改前 &gt;8 会在此核内静默早退丢输出</text>
+
+          <!-- Branch YES (Bottom Right) -->
+          <path d="M 721 206 L 758 206 L 758 242 L 786 242" fill="none" stroke="#065f46" stroke-width="1.8" marker-end="url(#arr-p3a-green)" />
+          <text x="727" y="232" font-size="10.5" font-weight="700" fill="#065f46">YES (&gt;8, 2-D)</text>
+
+          <rect x="790" y="176" width="298" height="134" rx="6" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.6" />
+          <text x="804" y="198" font-size="12.5" font-weight="700" fill="#065f46" data-zh="4B. 宽窗口路径：FLA Triton 2-D 递推核" data-en="4B. Wide Path: FLA Triton 2-D Recurrent Kernel">4B. 宽窗口路径：FLA Triton 2-D 递推核</text>
+          <text x="804" y="218" font-size="11" font-weight="600" fill="#111827">fused_recurrent_gated_delta_rule(...)</text>
+          <text x="804" y="236" font-size="10.8" fill="#111827">use_qk_l2norm_in_kernel=False, scale=head_dim**-0.5</text>
+          <text x="804" y="254" font-size="10.8" fill="#111827">ssm_state_indices=spec_state_indices_tensor (2-D)</text>
+          <text x="804" y="272" font-size="10.8" fill="#111827">cu_seqlens=query_start_loc, num_accepted_tokens</text>
+          <text x="804" y="294" font-size="10.8" font-weight="600" fill="#065f46" data-zh="结果：K=7/8 输出精确 391 · 原生跳过 -1 · 0 次重编译" data-en="Result: Exact 391 for K=7/8 · Skips -1 · 0 recompiles">结果：K=7/8 输出精确 391 · 原生跳过 -1 · 0 次重编译</text>
+        </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 3A：PR #11641 在 <code>vllm_ascend/ops/gdn.py</code> 中的 8 槽分流架构（生产 +50/-19 行）</span>
-          <span class="lang-en">Figure 3A: PR #11641 8-slot dispatch architecture inside <code>vllm_ascend/ops/gdn.py</code> (+50/-19 production lines)</span>
+          <span class="lang-zh">图 3A：PR #11641 在 <code>vllm_ascend/ops/gdn.py</code> 中的 8 槽分流路径（生产代码仅改动单个文件 <code>+50/-19</code> 行）</span>
+          <span class="lang-en">Figure 3A: PR #11641 8-slot dispatch path inside <code>vllm_ascend/ops/gdn.py</code> (single production file modified, <code>+50/-19</code> lines)</span>
         </div>
       </div>
 
-      <div class="card-box blue" style="margin-bottom:16px;">
-        <h3><span class="lang-zh">4 步核心改动脉络</span><span class="lang-en">4-Step Engineering Flow</span></h3>
-        <ul><li><span class="lang-zh"><b>Step 1 · 锁定原生核上限（<code>vllm_ascend/ops/gdn.py</code>）</b>：明确定义 <code>_MAX_RECURRENT_GDN_TOKENS = 8</code>，记录 <code>fla_npu</code> AscendC <code>recurrent_gated_delta_rule</code> 在单序列超 8 token 时静默不写输出的硬边界。</span><span class="lang-en"><b>Step 1 · Document Native Cap (<code>vllm_ascend/ops/gdn.py</code>)</b>: Declares <code>_MAX_RECURRENT_GDN_TOKENS = 8</code> for the <code>fla_npu</code> AscendC <code>recurrent_gated_delta_rule</code> kernel, which silently returns without writing output when a sequence exceeds 8 tokens.</span></li><li><span class="lang-zh"><b>Step 2 · 精准条件路由（<code>AscendGatedDeltaNetAttention</code>）</b>：先统一执行外层 <code>l2norm_fwd(query_spec)</code> 与 <code>l2norm_fwd(key_spec)</code>；随后判定 <code>use_upstream_recurrent = getattr(attn_metadata.spec_decode_metadata, "use_upstream_recurrent", False) or (spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] > _MAX_RECURRENT_GDN_TOKENS)</code>。</span><span class="lang-en"><b>Step 2 · Width-Aware Branching (<code>AscendGatedDeltaNetAttention</code>)</b>: Applies outer <code>l2norm_fwd(query_spec)</code> and <code>l2norm_fwd(key_spec)</code> once, then computes <code>use_upstream_recurrent</code> from either metadata flag or <code>spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] > 8</code>.</span></li><li><span class="lang-zh"><b>Step 3 · 对齐 FLA Triton 契约</b>：宽窗分支调用 <code>fused_recurrent_gated_delta_rule(..., initial_state=ssm_state, inplace_final_state=True, cu_seqlens=spec_causal_conv1d_meta.query_start_loc, ssm_state_indices=spec_state_indices_tensor, num_accepted_tokens=spec_causal_conv1d_meta.num_accepted_tokens)</code>，默认 <code>use_qk_l2norm_in_kernel=False</code> 防双重归一化，原样保留 2D 页表步长并安全处理 <code>PAD_SLOT_ID = -1</code>。</span><span class="lang-en"><b>Step 3 · FLA Triton Parity</b>: Calls <code>fused_recurrent_gated_delta_rule</code> with <code>inplace_final_state=True</code>, unflattened 2D <code>ssm_state_indices</code>, and <code>use_qk_l2norm_in_kernel=False</code> (default) — preventing double L2-norm, preserving hybrid page strides, and guarding <code>PAD_SLOT_ID = -1</code>.</span></li><li><span class="lang-zh"><b>Step 4 · 反证单测与发布说明</b>：新增 <code>tests/ut/ops/test_gdn_spec_recurrent_dispatch.py</code>（修前 <code>3 failed</code> → 修后 <code>3 passed</code>，全量 <code>test_gdn*.py 169 passed</code>）与 <code>release_notes/fragments/11641.yaml</code>，合入冻结分支 <code>releases/v0.32.0rc</code>（<code>34daea60</code>）。</span><span class="lang-en"><b>Step 4 · Regression Proof & Release Note</b>: Adds <code>tests/ut/ops/test_gdn_spec_recurrent_dispatch.py</code> (<code>3 failed</code> -> <code>3 passed</code>; <code>test_gdn*.py 169 passed</code>) and <code>release_notes/fragments/11641.yaml</code>; merged into <code>releases/v0.32.0rc</code> (<code>34daea60</code>).</span></li></ul>
+      <h3 style="margin:0 0 10px;font-size:15.5px;color:var(--ink);">
+        <span class="lang-zh">切换至 FLA Triton 路径的 3 项关键约束</span>
+        <span class="lang-en">Three Implementation Constraints on the FLA Triton Path</span>
+      </h3>
+      <div class="grid-3">
+        <div class="takeaway-card">
+          <h4>
+            <span class="lang-zh">1. 单次 L2 归一化与显式缩放</span>
+            <span class="lang-en">1. Single L2-Normalization &amp; Scale</span>
+          </h4>
+          <p>
+            <span class="lang-zh">外层已完成 <code>l2norm_fwd(query_spec)</code> 与 <code>l2norm_fwd(key_spec)</code>。调用 FLA Triton 时必须保持 <code>use_qk_l2norm_in_kernel=False</code>（默认值），避免核内重复执行第二次 L2 归一化，同时显式传入 <code>scale=key_spec.shape[-1] ** -0.5</code> 对齐注意力缩放系数。</span>
+            <span class="lang-en">Outer <code>l2norm_fwd(query_spec)</code> and <code>l2norm_fwd(key_spec)</code> have already normalized q/k. The FLA Triton call keeps <code>use_qk_l2norm_in_kernel=False</code> so L2-normalization runs only once, and passes <code>scale=key_spec.shape[-1] ** -0.5</code> explicitly.</span>
+          </p>
+        </div>
+        <div class="takeaway-card">
+          <h4>
+            <span class="lang-zh">2. 二维索引透传与 -1 槽跳过</span>
+            <span class="lang-en">2. Direct 2-D Indices &amp; -1 Slot Skip</span>
+          </h4>
+          <p>
+            <span class="lang-zh">宽窗口分支不调用 <code>_flatten_recurrent_state_indices()</code>，直接把二维 <code>ssm_state_indices</code>、<code>cu_seqlens</code> 和 <code>num_accepted_tokens</code> 传入 <code>fused_recurrent_gated_delta_rule</code>。核函数保留混合批各请求的二维页步长，并在遇到 <code>PAD_SLOT_ID = -1</code> 时跳过状态读写，避免误写入有效状态池。</span>
+            <span class="lang-en">The wide branch skips <code>_flatten_recurrent_state_indices()</code> and passes 2-D <code>ssm_state_indices</code>, <code>cu_seqlens</code>, and <code>num_accepted_tokens</code> directly. This preserves per-request 2-D page strides and ensures <code>PAD_SLOT_ID = -1</code> entries are skipped without corrupting state memory.</span>
+          </p>
+        </div>
+        <div class="takeaway-card">
+          <h4>
+            <span class="lang-zh">3. ACLGraph 静态形态兼容</span>
+            <span class="lang-en">3. Static ACLGraph Shape Compatibility</span>
+          </h4>
+          <p>
+            <span class="lang-zh">分流条件仅取决于图捕获期即可确定的 <code>ssm_state_indices</code> 第二维宽度，且传给 Triton 核的张量 dtype、shape 与 <code>inplace_final_state=True</code> 参数在整次运行中保持静态一致。Atlas A3 在 <code>FULL_DECODE_ONLY</code> 模式下实测 <code>K=7</code> 与 <code>K=8</code> 动态重编译次数均为 <code>0</code>。</span>
+            <span class="lang-en">Branch selection depends solely on <code>ssm_state_indices.shape[1]</code> known at graph capture time, and tensor dtypes, shapes, and <code>inplace_final_state=True</code> remain fixed during replay. Atlas A3 verified <code>0</code> recompiles under <code>FULL_DECODE_ONLY</code> for both <code>K=7</code> and <code>K=8</code>.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 2-D INDEX BEHAVIOR, MEASUREMENTS & MODIFIED FILES -->
+    <section class="section" id="sec-11641-data">
+      <div class="section-head">
+        <h2>
+          <span class="lang-zh">2. 实测对照与代码改动清单</span>
+          <span class="lang-en">2. Measurements &amp; Code Changes</span>
+        </h2>
+        <span class="sec-sub">
+          <span class="lang-zh">Atlas A3 · Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY</span>
+          <span class="lang-en">Atlas A3 · Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY</span>
+        </span>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1120 265" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
+          <title>2-D ssm_state_indices handling across AscendC vs FLA Triton for width = 9</title>
+          <desc>Concrete example of 2-D ssm_state_indices matrix width=9 with PAD_SLOT_ID=-1 showing AscendC silent early return vs FLA Triton 2-D execution.</desc>
+          <defs>
+            <marker id="arr-p3b-slate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#334155" />
+            </marker>
+            <marker id="arr-p3b-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#991b1b" />
+            </marker>
+            <marker id="arr-p3b-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#065f46" />
+            </marker>
+          </defs>
+
+          <rect x="12" y="10" width="1096" height="245" rx="8" fill="#f8fafc" stroke="#e5e7eb" />
+          <text x="28" y="32" font-size="13" font-weight="700" fill="#111827" data-zh="图 3B：具体实例对照——当 2-D ssm_state_indices 宽度为 9（含 PAD_SLOT_ID = -1）时的两条路径行为" data-en="Figure 3B: Concrete Example — Execution Paths When 2-D ssm_state_indices Has Width 9 (with PAD_SLOT_ID = -1)">图 3B：具体实例对照——当 2-D ssm_state_indices 宽度为 9（含 PAD_SLOT_ID = -1）时的两条路径行为</text>
+
+          <!-- Left: 2-D Matrix Example -->
+          <rect x="28" y="48" width="430" height="190" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5" />
+          <text x="42" y="70" font-size="12" font-weight="700" fill="#0f4c81" data-zh="输入示例：ssm_state_indices.shape = [2, 9]（K=8 窗口宽 9 &gt; 8）" data-en="Input Example: ssm_state_indices.shape = [2, 9] (K=8 width 9 &gt; 8)">输入示例：ssm_state_indices.shape = [2, 9]（K=8 窗口宽 9 &gt; 8）</text>
+
+          <!-- Row 0 cells -->
+          <text x="42" y="102" font-size="11" font-weight="600" fill="#374151">seq 0</text>
+          <rect x="86" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="104" y="101" font-size="11" text-anchor="middle" fill="#111827">12</text>
+          <rect x="126" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="144" y="101" font-size="11" text-anchor="middle" fill="#111827">13</text>
+          <rect x="166" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="184" y="101" font-size="11" text-anchor="middle" fill="#111827">14</text>
+          <rect x="206" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="224" y="101" font-size="11" text-anchor="middle" fill="#111827">15</text>
+          <rect x="246" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="264" y="101" font-size="11" text-anchor="middle" fill="#111827">16</text>
+          <rect x="286" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="304" y="101" font-size="11" text-anchor="middle" fill="#111827">17</text>
+          <rect x="326" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="344" y="101" font-size="11" text-anchor="middle" fill="#111827">18</text>
+          <rect x="366" y="84" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="384" y="101" font-size="11" text-anchor="middle" fill="#111827">19</text>
+          <rect x="406" y="84" width="36" height="26" rx="3" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5" /><text x="424" y="101" font-size="11" font-weight="700" text-anchor="middle" fill="#065f46">20</text>
+
+          <!-- Row 1 cells with -1 -->
+          <text x="42" y="140" font-size="11" font-weight="600" fill="#374151">seq 1</text>
+          <rect x="86" y="122" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="104" y="139" font-size="11" text-anchor="middle" fill="#111827">31</text>
+          <rect x="126" y="122" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="144" y="139" font-size="11" text-anchor="middle" fill="#111827">32</text>
+          <rect x="166" y="122" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="184" y="139" font-size="11" text-anchor="middle" fill="#111827">33</text>
+          <rect x="206" y="122" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="224" y="139" font-size="11" text-anchor="middle" fill="#111827">34</text>
+          <rect x="246" y="122" width="36" height="26" rx="3" fill="#eef4fa" stroke="#bfd4e8" /><text x="264" y="139" font-size="11" text-anchor="middle" fill="#111827">35</text>
+          <rect x="286" y="122" width="36" height="26" rx="3" fill="#fffbeb" stroke="#fde68a" /><text x="304" y="139" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e">-1</text>
+          <rect x="326" y="122" width="36" height="26" rx="3" fill="#fffbeb" stroke="#fde68a" /><text x="344" y="139" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e">-1</text>
+          <rect x="366" y="122" width="36" height="26" rx="3" fill="#fffbeb" stroke="#fde68a" /><text x="384" y="139" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e">-1</text>
+          <rect x="406" y="122" width="36" height="26" rx="3" fill="#fffbeb" stroke="#fde68a" /><text x="424" y="139" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e">-1</text>
+
+          <!-- Bracket & annotations below -->
+          <line x1="86" y1="160" x2="402" y2="160" stroke="#94a3b8" stroke-width="1.2" />
+          <text x="244" y="177" font-size="10.5" text-anchor="middle" fill="#5b6575" data-zh="0..7 列（&le;8 槽）：AscendC 原生支持" data-en="Cols 0..7 (&le;8 slots): Supported by AscendC">0..7 列（&le;8 槽）：AscendC 原生支持</text>
+          <text x="424" y="177" font-size="10.5" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="第 9 槽" data-en="Slot 9">第 9 槽</text>
+          <text x="42" y="204" font-size="10.8" fill="#92400e" data-zh="注：seq 1 为混合批中较短请求，后 4 格填充 PAD_SLOT_ID = -1" data-en="Note: seq 1 is shorter in mixed batch; trailing 4 entries are PAD_SLOT_ID = -1">注：seq 1 为混合批中较短请求，后 4 格填充 PAD_SLOT_ID = -1</text>
+          <text x="42" y="222" font-size="10.8" fill="#374151" data-zh="因张量第 2 维 width=9 &gt; 8，整批触发宽度超限条件" data-en="Batch width=9 &gt; 8 triggers wide-window dispatch">因张量第 2 维 width=9 &gt; 8，整批触发宽度超限条件</text>
+
+          <!-- Arrows to Before & After -->
+          <path d="M 458 100 L 520 100" fill="none" stroke="#991b1b" stroke-width="1.8" marker-end="url(#arr-p3b-red)" />
+          <path d="M 458 188 L 520 188" fill="none" stroke="#065f46" stroke-width="1.8" marker-end="url(#arr-p3b-green)" />
+
+          <!-- Right Top: Before -->
+          <rect x="524" y="48" width="564" height="86" rx="6" fill="#fef2f2" stroke="#fecaca" stroke-width="1.5" />
+          <text x="538" y="70" font-size="12" font-weight="700" fill="#991b1b" data-zh="修复前（直接送入 fla_npu AscendC）" data-en="Before Fix (Passed to fla_npu AscendC)">修复前（直接送入 fla_npu AscendC）</text>
+          <text x="538" y="90" font-size="11" fill="#111827" data-zh="AscendC 核函数检测到每序列槽数 &gt; 8，未执行计算也未抛出异常即直接返回；" data-en="AscendC detects &gt;8 slots per sequence and returns early without writing output or raising;">AscendC 核函数检测到每序列槽数 &gt; 8，未执行计算也未抛出异常即直接返回；</text>
+          <text x="538" y="110" font-size="11" font-weight="600" fill="#991b1b" data-zh="输出缓冲保留垃圾值 -&gt; 下游生成 256 个 U+FFFD（17*23 测试），接收率降至 0%。" data-en="output buffer retains garbage -&gt; 256 x U+FFFD on prompt 17*23, 0% acceptance.">输出缓冲保留垃圾值 -&gt; 下游生成 256 个 U+FFFD（17*23 测试），接收率降至 0%。</text>
+
+          <!-- Right Bottom: After -->
+          <rect x="524" y="148" width="564" height="90" rx="6" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5" />
+          <text x="538" y="170" font-size="12" font-weight="700" fill="#065f46" data-zh="修复后（PR #11641 · 透传 2-D 至 FLA Triton）" data-en="After Fix (PR #11641 · Direct 2-D to FLA Triton)">修复后（PR #11641 · 透传 2-D 至 FLA Triton）</text>
+          <text x="538" y="190" font-size="11" fill="#111827" data-zh="外层单次 L2-Norm 后直入 fused_recurrent_gated_delta_rule（inplace_final_state=True）；" data-en="Outer single L2-Norm flows into fused_recurrent_gated_delta_rule (inplace_final_state=True);">外层单次 L2-Norm 后直入 fused_recurrent_gated_delta_rule（inplace_final_state=True）；</text>
+          <text x="538" y="210" font-size="11" font-weight="600" fill="#065f46" data-zh="核内按 2-D 步长读取 seq 0 全 9 槽并跳过 seq 1 的 -1 槽 -&gt; 输出精确 391，接收率 25.33%。" data-en="Kernel updates seq 0 across all 9 slots and skips seq 1's -1 slots -&gt; exact 391, 25.33% accept.">核内按 2-D 步长读取 seq 0 全 9 槽并跳过 seq 1 的 -1 槽 -&gt; 输出精确 391，接收率 25.33%。</text>
+        </svg>
+        <div class="diagram-caption">
+          <span class="lang-zh">图 3B：宽窗口二维索引矩阵实例（<code>[2, 9]</code>，包含 <code>PAD_SLOT_ID = -1</code>）在修复前后的实际处理对照</span>
+          <span class="lang-en">Figure 3B: Concrete 2-D state index matrix (<code>[2, 9]</code> with <code>PAD_SLOT_ID = -1</code>) before vs after PR #11641</span>
+        </div>
       </div>
 
       <h3 style="margin:0 0 10px;font-size:15.5px;color:var(--ink);">
-        <span class="lang-zh">表 1：Atlas A3 实测对照（Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY · v0.32.0）</span>
-        <span class="lang-en">Table 1: Atlas A3 Measurements (Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY · v0.32.0)</span>
+        <span class="lang-zh">Atlas A3 实测对比（Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY · v0.32.0，16 请求 / 并发 8）</span>
+        <span class="lang-en">Atlas A3 Measurements (Qwen3.6-35B-A3B + DSpark · TP2+EP · FULL_DECODE_ONLY · v0.32.0, 16 requests, concurrency=8)</span>
       </h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th><span class="lang-zh">配置</span><span class="lang-en">Config</span></th><th><span class="lang-zh">确定性校验 (17*23)</span><span class="lang-en">Deterministic (17*23)</span></th><th><span class="lang-zh">8 并发吞吐</span><span class="lang-en">Concurrency=8 Throughput</span></th><th><span class="lang-zh">草稿接收率 / 平均步长</span><span class="lang-en">Acceptance / Mean AL</span></th><th><span class="lang-zh">图/Triton 重编译</span><span class="lang-en">Graph/Triton Recompiles</span></th></tr></thead>
-          <tbody><tr><td><span class="lang-zh">修前 <code>K=8</code></span><span class="lang-en">Unfixed <code>K=8</code></span></td><td><span class="lang-zh">256 乱码 (U+FFFD) · 0% (0/2040)</span><span class="lang-en">256 garbled (U+FFFD) · 0% (0/2040)</span></td><td><span class="lang-zh"><code>118.56 tok/s</code></span><span class="lang-en"><code>118.56 tok/s</code></span></td><td><span class="lang-zh"><code>0.01%</code> / <code>1.00</code></span><span class="lang-en"><code>0.01%</code> / <code>1.00</code></span></td><td><span class="lang-zh">—</span><span class="lang-en">—</span></td></tr><tr><td><span class="lang-zh">修后 <code>K=7</code></span><span class="lang-en">Fixed <code>K=7</code></span></td><td><span class="lang-zh">精确 <code>391</code> (0 乱码 · 28.57%)</span><span class="lang-en">Exact <code>391</code> (0 U+FFFD · 28.57%)</span></td><td><span class="lang-zh"><b><code>192.61 tok/s</code></b></span><span class="lang-en"><b><code>192.61 tok/s</code></b></span></td><td><span class="lang-zh"><b><code>25.87%</code></b> / <code>2.81</code></span><span class="lang-en"><b><code>25.87%</code></b> / <code>2.81</code></span></td><td><span class="lang-zh"><code>0</code> 次</span><span class="lang-en"><code>0</code></span></td></tr><tr><td><span class="lang-zh">修后 <code>K=8</code></span><span class="lang-en">Fixed <code>K=8</code></span></td><td><span class="lang-zh">精确 <code>391</code> (0 乱码 · 25.00%)</span><span class="lang-en">Exact <code>391</code> (0 U+FFFD · 25.00%)</span></td><td><span class="lang-zh"><code>126.65 tok/s</code></span><span class="lang-en"><code>126.65 tok/s</code></span></td><td><span class="lang-zh"><b><code>25.33%</code></b> / <code>3.03</code></span><span class="lang-en"><b><code>25.33%</code></b> / <code>3.03</code></span></td><td><span class="lang-zh"><code>0</code> 次</span><span class="lang-en"><code>0</code></span></td></tr></tbody>
+          <thead>
+            <tr>
+              <th><span class="lang-zh">实验组</span><span class="lang-en">Configuration</span></th>
+              <th><span class="lang-zh">窗口宽度</span><span class="lang-en">Window Width</span></th>
+              <th><span class="lang-zh">确定性输出（17*23）</span><span class="lang-en">Deterministic Output (17*23)</span></th>
+              <th><span class="lang-zh">吞吐（c=8）</span><span class="lang-en">Throughput (c=8)</span></th>
+              <th><span class="lang-zh">接收率 / 平均接收长度</span><span class="lang-en">Accept Rate / Mean AL</span></th>
+              <th><span class="lang-zh">图重编译次数</span><span class="lang-en">Recompiles</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge b-red"><span class="lang-zh">修复前 · K=8</span><span class="lang-en">Unfixed · K=8</span></span></td>
+              <td>9 slots (&gt; 8)</td>
+              <td><code>256 x U+FFFD</code> · <span class="lang-zh">0%（0/2040）</span><span class="lang-en">0% (0/2040)</span></td>
+              <td>118.56 tok/s</td>
+              <td>0.01% / 1.00</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><span class="badge b-green"><span class="lang-zh">修复后 · K=7</span><span class="lang-en">Fixed · K=7</span></span></td>
+              <td>8 slots</td>
+              <td><code>391</code>（0 U+FFFD · 28.57%）</td>
+              <td><strong>192.61 tok/s</strong></td>
+              <td>25.87% / 2.81</td>
+              <td><strong>0</strong></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-green"><span class="lang-zh">修复后 · K=8</span><span class="lang-en">Fixed · K=8</span></span></td>
+              <td>9 slots (&gt; 8)</td>
+              <td><code>391</code>（0 U+FFFD · 25.00%）</td>
+              <td><strong>126.65 tok/s</strong></td>
+              <td>25.33% / 3.03</td>
+              <td><strong>0</strong></td>
+            </tr>
+          </tbody>
         </table>
       </div>
 
       <h3 style="margin:14px 0 10px;font-size:15.5px;color:var(--ink);">
-        <span class="lang-zh">涉及文件清单（3 个文件，<code>3f +136/-19 (生产 1f +50/-19)</code>）</span>
-        <span class="lang-en">Modified Files (3 files, <code>3f +136/-19 (生产 1f +50/-19)</code>)</span>
+        <span class="lang-zh">修改文件清单（3 个文件，总计 <code>+136/-19</code> 行）</span>
+        <span class="lang-en">Modified Files (3 files, <code>+136/-19</code> total)</span>
       </h3>
-      <div class="table-wrap" style="margin-bottom:0;">
+      <div class="table-wrap" style="margin-bottom:14px;">
         <table>
           <thead>
             <tr>
               <th><span class="lang-zh">文件路径</span><span class="lang-en">File Path</span></th>
               <th><span class="lang-zh">改动</span><span class="lang-en">Diff</span></th>
               <th><span class="lang-zh">职责定位</span><span class="lang-en">Role</span></th>
-              <th><span class="lang-zh">关键细节</span><span class="lang-en">Details</span></th>
+              <th><span class="lang-zh">关键实现细节</span><span class="lang-en">Key Implementation Details</span></th>
             </tr>
           </thead>
-          <tbody><tr>
+          <tbody>
+            <tr>
               <td><code>vllm_ascend/ops/gdn.py</code></td>
-              <td><span class="badge b-blue">+50/-19</span></td>
-              <td><span class="lang-zh">宽验证窗口 (>8 槽) FLA Triton 递推分发与契约对齐</span><span class="lang-en">Wide-window (>8 slots) FLA Triton dispatch & contract parity</span></td>
-              <td><span class="lang-zh">声明 _MAX_RECURRENT_GDN_TOKENS = 8，引入 fused_recurrent_gated_delta_rule；在 AscendGatedDeltaNetAttention._forward_core() 先统一做外层 l2norm_fwd(q/k)，再按 use_upstream_recurrent 或 2D shape[1] > 8 路由至 FLA Triton，原样传 2D ssm_state_indices 并保留 <=8 槽原生 AscendC 路径。</span><span class="lang-en">Declares _MAX_RECURRENT_GDN_TOKENS = 8 and imports fused_recurrent_gated_delta_rule; in AscendGatedDeltaNetAttention._forward_core(), runs outer l2norm_fwd(q/k) once and dispatches use_upstream_recurrent or 2D shape[1] > 8 directly to FLA Triton with unflattened 2D ssm_state_indices, keeping <=8 slots on AscendC.</span></td>
-            </tr><tr>
+              <td><span class="badge b-blue">+50 / -19</span></td>
+              <td><span class="lang-zh">生产逻辑（唯一）</span><span class="lang-en">Production (Only)</span></td>
+              <td>
+                <span class="lang-zh">定义 <code>_MAX_RECURRENT_GDN_TOKENS = 8</code>；外层单次调用 <code>l2norm_fwd</code>；二维宽度 <code>&gt; 8</code> 或 <code>use_upstream_recurrent</code> 时透传二维 <code>ssm_state_indices</code> 分流至 FLA Triton <code>fused_recurrent_gated_delta_rule</code>。</span>
+                <span class="lang-en">Defines <code>_MAX_RECURRENT_GDN_TOKENS = 8</code>; runs single outer <code>l2norm_fwd</code>; dispatches 2-D windows <code>&gt; 8</code> or <code>use_upstream_recurrent</code> directly to FLA Triton <code>fused_recurrent_gated_delta_rule</code>.</span>
+              </td>
+            </tr>
+            <tr>
               <td><code>tests/ut/ops/test_gdn_spec_recurrent_dispatch.py</code></td>
-              <td><span class="badge b-blue">+82/-0</span></td>
-              <td><span class="lang-zh">窗口宽度 8 / 9 / 16 反证式参数化单测</span><span class="lang-en">Fail-to-pass parametrized dispatch UT (window 8 / 9 / 16)</span></td>
-              <td><span class="lang-zh">test_spec_recurrent_dispatches_by_window_width 覆盖 window=8（走 AscendC）与 window=9/16（走 FLA Triton），校验 cu_seqlens、ssm_state_indices 与 num_accepted_tokens 原样传递（修前 3 failed → 修后 3 passed）。</span><span class="lang-en">test_spec_recurrent_dispatches_by_window_width tests window=8 (AscendC) vs 9/16 (FLA Triton), asserting exact forwarding of cu_seqlens, ssm_state_indices, and num_accepted_tokens (3 failed → 3 passed).</span></td>
-            </tr><tr>
+              <td><span class="badge b-blue">+82 / -0</span></td>
+              <td><span class="lang-zh">单元测试</span><span class="lang-en">Unit Test</span></td>
+              <td>
+                <span class="lang-zh">新增参数化单测 <code>test_spec_recurrent_dispatches_by_window_width</code>，验证窗口 <code>8</code> 走 AscendC、<code>9</code> 与 <code>16</code> 走 FLA Triton；修复前后 <code>3 failed -&gt; 3 passed</code>（全量 <code>test_gdn*.py</code> <code>169 passed</code>）。</span>
+                <span class="lang-en">Parametrized <code>test_spec_recurrent_dispatches_by_window_width</code> covering width <code>8</code> (AscendC) vs <code>9</code>/<code>16</code> (FLA Triton); fail-to-pass <code>3 failed -&gt; 3 passed</code> (<code>169 passed</code> across <code>test_gdn*.py</code>).</span>
+              </td>
+            </tr>
+            <tr>
               <td><code>release_notes/fragments/11641.yaml</code></td>
-              <td><span class="badge b-blue">+4/-0</span></td>
-              <td><span class="lang-zh">v0.32.0rc Bugfix 发布说明片段</span><span class="lang-en">Bugfix release note fragment for releases/v0.32.0rc</span></td>
-              <td><span class="lang-zh">按仓内规范登记 PR #11641 面向用户可感知的宽窗口 GDN 投机乱码修复说明。</span><span class="lang-en">User-facing bugfix release note entry documenting PR #11641's wide GDN verification window fix.</span></td>
-            </tr></tbody>
+              <td><span class="badge b-blue">+4 / -0</span></td>
+              <td><span class="lang-zh">发布说明</span><span class="lang-en">Release Note</span></td>
+              <td>
+                <span class="lang-zh">补充 <code>releases/v0.32.0rc</code> 用户可见 BugFix 条目，说明宽窗口 GDN 投机验证路径修复。</span>
+                <span class="lang-en">Adds user-facing bugfix fragment for <code>releases/v0.32.0rc</code> documenting wide GDN speculative window dispatch.</span>
+              </td>
+            </tr>
+          </tbody>
         </table>
+      </div>
+
+      <div class="callout">
+        <strong><span class="lang-zh">版本基线与门禁说明：</span><span class="lang-en">Branch Baseline &amp; CI Note: </span></strong>
+        <span class="lang-zh"><code>releases/v0.32.0rc</code> 固定对接 vLLM <code>v0.32.0</code>，其 <code>spec_decode_metadata</code> 可能尚未包含新字段，因此代码中使用 <code>getattr(attn_metadata.spec_decode_metadata, "use_upstream_recurrent", False)</code> 安全兜底。保留 <code>&le; 8</code> 槽走原生 AscendC 可确保常规并发零回归。合并前 CI <code>28 pass</code>（涵盖 <code>pre-commit</code>、双基线 <code>cpu-ut</code> 与 <code>ci-gate</code>）。</span>
+        <span class="lang-en">Because <code>releases/v0.32.0rc</code> pins vLLM <code>v0.32.0</code> where <code>spec_decode_metadata</code> may lack the field, dispatch safely checks <code>getattr(attn_metadata.spec_decode_metadata, "use_upstream_recurrent", False)</code>. Keeping <code>&le; 8</code> slots on native AscendC avoids any regression on standard traffic. Pre-merge CI achieved <code>28 pass</code> (<code>pre-commit</code>, dual-baseline <code>cpu-ut</code>, <code>ci-gate</code>).</span>
       </div>
     </section>
 
-    <!-- SECTION 4: INTERACTIVE SANDBOX & REVIEWER Q&A -->
+    <!-- SECTION 3: INTERACTIVE SANDBOX & TECHNICAL Q&A -->
     <section class="section" id="sec-11641-sim">
       <div class="section-head">
-        <h2><span class="lang-zh">4. 交互演练：宽窗口 GDN 投机验证分发对照台与检视问答</span><span class="lang-en">4. Interactive Sim: Wide-Window GDN Speculative Dispatch Sandbox &amp; Reviewer Q&amp;A</span></h2>
-        <span class="sec-sub"><span class="lang-zh">切换 3 组典型 GDN 投机解码场景，观察修复前后状态更新、L2 归一化、PAD 槽位与 ACLGraph 重放行为变化。</span><span class="lang-en">Switch across 3 GDN speculative decoding scenarios to compare state updates, L2-norm parity, PAD slot isolation, and ACLGraph replay before vs. after PR #11641.</span></span>
+        <h2>
+          <span class="lang-zh">3. 修复前后行为对照与技术问答</span>
+          <span class="lang-en">3. Before/After Behavior &amp; Technical Q&amp;A</span>
+        </h2>
+        <span class="sec-sub">
+          <span class="lang-zh">切换场景查看修复前后差异，或展开核对 5 项实现细节</span>
+          <span class="lang-en">Toggle scenarios/modes to compare behavior, or inspect 5 technical Q&amp;As</span>
+        </span>
       </div>
 
       <div class="sim-shell">
         <div class="sim-controls">
           <div class="sim-group">
-            <button type="button" class="sim-btn active" data-sim-sc="0" onclick="setSim11641Scenario(0)"><span class="lang-zh">Qwen3.6-35B-A3B + DSpark · K=7/8 宽窗口</span><span class="lang-en">Qwen3.6-35B-A3B + DSpark · K=7/8 Wide Window</span></button><button type="button" class="sim-btn" data-sim-sc="1" onclick="setSim11641Scenario(1)"><span class="lang-zh">混合页表 · PAD_SLOT_ID = -1 防护</span><span class="lang-en">Hybrid Page Table · PAD_SLOT_ID = -1 Guard</span></button><button type="button" class="sim-btn" data-sim-sc="2" onclick="setSim11641Scenario(2)"><span class="lang-zh">ACLGraph 动态重放 · 零重编译看护</span><span class="lang-en">ACLGraph Dynamic Replay · Zero Recompile</span></button>
+            <button type="button" class="sim-btn active" data-sim-sc="0" onclick="setSim11641Scenario(0)">
+              <span class="lang-zh">场景 A：K=7/8 宽窗口分流</span>
+              <span class="lang-en">Scenario A: K=7/8 Wide Window</span>
+            </button>
+            <button type="button" class="sim-btn" data-sim-sc="1" onclick="setSim11641Scenario(1)">
+              <span class="lang-zh">场景 B：混合页表 PAD_SLOT_ID = -1</span>
+              <span class="lang-en">Scenario B: Mixed Page Table (-1)</span>
+            </button>
+            <button type="button" class="sim-btn" data-sim-sc="2" onclick="setSim11641Scenario(2)">
+              <span class="lang-zh">场景 C：ACLGraph FULL_DECODE_ONLY</span>
+              <span class="lang-en">Scenario C: ACLGraph Replay</span>
+            </button>
           </div>
           <div class="sim-group">
             <button type="button" class="sim-btn" id="sim11641BeforeBtn" onclick="setSim11641Mode('before')">
-              <span class="lang-zh">修复前 (v0.32.0rc 基线)</span><span class="lang-en">Before Fix (v0.32.0rc Baseline)</span>
+              <span class="lang-zh">修复前（AscendC 越限无写入）</span><span class="lang-en">Before (AscendC Silent No-Op)</span>
             </button>
             <button type="button" class="sim-btn active is-good" id="sim11641AfterBtn" onclick="setSim11641Mode('after')">
-              <span class="lang-zh">修复后 (PR #11641 已合入)</span><span class="lang-en">After Fix (PR #11641 Merged)</span>
+              <span class="lang-zh">修复后（PR #11641 · 8 槽分流）</span><span class="lang-en">After (PR #11641 · 8-Slot Dispatch)</span>
             </button>
           </div>
         </div>
@@ -2193,77 +2188,81 @@
       </div>
 
       <h3 style="margin:20px 0 10px;font-size:15.5px;color:var(--ink);">
-        <span class="lang-zh">高频检视问答（5 项核查说明）</span>
-        <span class="lang-en">Maintainer Review Q&amp;A (5 Key Checks)</span>
+        <span class="lang-zh">关键技术问答（5 项核查要点）</span>
+        <span class="lang-en">Technical Q&amp;A (5 Key Verification Points)</span>
       </h3>
-      
-          <details class="qa-details">
-            <summary>
-              <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">8 槽根因</span><span class="lang-en">8-Slot Root Cause</span></span>
-              <span class="lang-zh">为什么同样是 GDN 投机解码，K=3/4 正常，一拉到 K=7/8 就直接全乱码且不报任何异常？</span>
-              <span class="lang-en">Why does GDN speculative decoding work fine at K=3/4 yet output garbled text with no exception at K=7/8?</span>
-            </summary>
-            <div class="qa-body">
-              <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">fla_npu 原生 AscendC recurrent_gated_delta_rule 在单序列超过 8 token 时静默早退不写输出缓冲，导致后续层读到垃圾值。</span><span class="lang-en">The fla_npu AscendC recurrent_gated_delta_rule kernel silently returns without writing output when a sequence exceeds 8 tokens.</span></p>
-              <p style="margin:0;"><span class="lang-zh">在 <code>vllm_ascend/ops/gdn.py</code> 中，原路径无条件把多 query 投机验证送入 <code>fla_npu</code> 的 <code>recurrent_gated_delta_rule</code>。该 AscendC 核在输入宽度超过 <code>_MAX_RECURRENT_GDN_TOKENS = 8</code> 时不会抛异常，而是静默返回不写输出张量，造成确定性算术题吐出 256 个 <code>U+FFFD</code> 且接收率归零（0/2040）。</span><span class="lang-en">In <code>vllm_ascend/ops/gdn.py</code>, all speculative multi-query batches unconditionally hit <code>recurrent_gated_delta_rule</code>. Past <code>_MAX_RECURRENT_GDN_TOKENS = 8</code>, the kernel returns silently without populating the output buffer, producing 256 <code>U+FFFD</code> tokens and <code>0 / 2040</code> acceptance.</span></p>
-            </div>
-          </details>
-          <details class="qa-details">
-            <summary>
-              <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">防重复归一</span><span class="lang-en">No Double Norm</span></span>
-              <span class="lang-zh">切到 FLA Triton fused_recurrent_gated_delta_rule 后，如何保证没有发生重复 L2 归一化？</span>
-              <span class="lang-en">How does routing to fused_recurrent_gated_delta_rule guarantee L2-normalization is not applied twice?</span>
-            </summary>
-            <div class="qa-body">
-              <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">外层先做 l2norm_fwd(query_spec/key_spec)，调用 fused_recurrent_gated_delta_rule 时不开启核内归一化（默认 False），与上游语义完全一致。</span><span class="lang-en">Outer l2norm_fwd runs once before the branch, and fused_recurrent_gated_delta_rule keeps use_qk_l2norm_in_kernel=False by default.</span></p>
-              <p style="margin:0;"><span class="lang-zh">两条分支在进入 <code>if use_upstream_recurrent</code> 前共享 <code>query_spec = l2norm_fwd(query_spec)</code> 与 <code>key_spec = l2norm_fwd(key_spec)</code>。调用 <code>fused_recurrent_gated_delta_rule</code> 时保持 <code>use_qk_l2norm_in_kernel=False</code> 默认值并显式传入 <code>scale=key_spec.shape[-1] ** -0.5</code>，避免二次归一化破坏注意力幅度。</span><span class="lang-en">Both branches share <code>query_spec = l2norm_fwd(query_spec)</code> and <code>key_spec = l2norm_fwd(key_spec)</code> right above the dispatch guard. Calling <code>fused_recurrent_gated_delta_rule</code> without enabling in-kernel norm preserves exact numerical scaling with <code>scale=key_spec.shape[-1] ** -0.5</code>.</span></p>
-            </div>
-          </details>
-          <details class="qa-details">
-            <summary>
-              <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">PAD_SLOT=-1</span><span class="lang-en">2D &amp; PAD=-1</span></span>
-              <span class="lang-zh">混批验证时部分槽位是 PAD_SLOT_ID=-1，为什么宽窗不走 _flatten_recurrent_state_indices() 而直接传 2D 表？</span>
-              <span class="lang-en">Why pass the unflattened 2D spec_state_indices_tensor instead of _flatten_recurrent_state_indices() on wide windows?</span>
-            </summary>
-            <div class="qa-body">
-              <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">1D packed API 既要求 accepted_prev <= query_len，又容易丢失 2D 页表步长；直接传 2D spec_state_indices_tensor 给 FLA Triton 核可原生处理 -1 与混合步长。</span><span class="lang-en">1D packed indices enforce accepted_prev <= query_len and discard 2D page strides; FLA Triton consumes 2D strided tables and safely guards PAD_SLOT_ID=-1.</span></p>
-              <p style="margin:0;"><span class="lang-zh">原生 <code>recurrent_gated_delta_rule</code> 只能接收压平后的 1D 索引（通过 <code>_flatten_recurrent_state_indices</code>），而上游 <code>fused_recurrent_gated_delta_rule</code> 原生支持 2D <code>ssm_state_indices</code>、<code>cu_seqlens</code> 与 <code>num_accepted_tokens</code>，内部正确忽略 <code>PAD_SLOT_ID = -1</code> 且按真实 2D stride 原地更新 <code>ssm_state</code>（<code>inplace_final_state=True</code>）。</span><span class="lang-en">Passing <code>ssm_state_indices=spec_state_indices_tensor</code> directly along with <code>cu_seqlens</code>, <code>num_accepted_tokens</code>, and <code>inplace_final_state=True</code> preserves hybrid page strides and avoids negative-index tail overwrites on padded slots.</span></p>
-            </div>
-          </details>
-          <details class="qa-details">
-            <summary>
-              <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">冻结分支边界</span><span class="lang-en">Frozen Branch</span></span>
-              <span class="lang-zh">本 PR 是直接面向 releases/v0.32.0rc 的，为什么使用 getattr(..., 'use_upstream_recurrent', False)？</span>
-              <span class="lang-en">Why keep a getattr fallback for use_upstream_recurrent on releases/v0.32.0rc?</span>
-            </summary>
-            <div class="qa-body">
-              <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">releases/v0.32.0rc 是冻结发布分支（固定 vLLM v0.32.0），spec_decode_metadata 尚未暴露该字段，需兼容已存在或未存在该字段的元数据对象。</span><span class="lang-en">Frozen release branch releases/v0.32.0rc pins vLLM v0.32.0 where spec_decode_metadata does not expose use_upstream_recurrent.</span></p>
-              <p style="margin:0;"><span class="lang-zh"><code>releases/v0.32.0rc</code> 豁免跟踪 <code>vLLM main</code>。在该冻结栈上 <code>spec_decode_metadata</code> 不一定具备 <code>use_upstream_recurrent</code> 属性，因此以 <code>getattr(..., "use_upstream_recurrent", False)</code> 叠加 <code>spec_state_indices_tensor.ndim == 2 and shape[1] > 8</code> 作为保护条件，同时确保窄窗（<code><= 8</code> 槽）和 1D 状态表 100% 保留原有 AscendC 路径。</span><span class="lang-en">Combining <code>getattr(spec_decode_metadata, "use_upstream_recurrent", False)</code> with <code>ndim == 2 and shape[1] > 8</code> keeps narrow (<code><= 8</code> slots) and 1D tables untouched on native AscendC while cleanly diverting wide windows on the frozen stack.</span></p>
-            </div>
-          </details>
-          <details class="qa-details">
-            <summary>
-              <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">ACLGraph 重放</span><span class="lang-en">Graph Replay</span></span>
-              <span class="lang-zh">宽窗口改走 Triton fused_recurrent_gated_delta_rule 后，在 FULL_DECODE_ONLY ACLGraph 下会触发动态重编译吗？</span>
-              <span class="lang-en">Does dispatching wide windows to FLA Triton trigger recompiles under FULL_DECODE_ONLY ACLGraph?</span>
-            </summary>
-            <div class="qa-body">
-              <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">不会，在 Atlas A3 TP2+EP 上实测 K=7 与 K=8 两种宽窗口，启动捕获后在线重放均记录 0 次图/Torch/Dynamo/Triton 重编译。</span><span class="lang-en">No — Atlas A3 TP2+EP measurements recorded 0 graph, Dynamo, or Triton recompiles after startup for both K=7 and K=8.</span></p>
-              <p style="margin:0;"><span class="lang-zh">宽验证窗口的张量维度与 2D 状态索引表在图捕获期已定形。Atlas A3 真实负载（16 请求、concurrency=8）下 <code>K=7</code> 达 <code>192.61 tok/s</code>（接收率 <code>25.87%</code>）、<code>K=8</code> 达 <code>126.65 tok/s</code>（接收率 <code>25.33%</code>），全程 <code>0</code> 次重编译。</span><span class="lang-en">Under real concurrency=8 serving on Atlas A3 (<code>Qwen3.6-35B-A3B</code> + DSpark), <code>K=7</code> achieved <code>192.61 tok/s</code> (25.87% accept) and <code>K=8</code> achieved <code>126.65 tok/s</code> (25.33% accept) with zero post-startup recompiles.</span></p>
-            </div>
-          </details>
+
+      <details class="qa-details">
+        <summary>
+          <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">根因定位</span><span class="lang-en">Root Cause</span></span>
+          <span class="lang-zh">1. 为什么 K=3/4 正常、K=7/8 却静默乱码而不抛出错误？</span>
+          <span class="lang-en">1. Why did K=3/4 work while K=7/8 produced garbled text without raising an error?</span>
+        </summary>
+        <div class="qa-body">
+          <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh"><code>fla_npu</code> AscendC 核函数对每序列最大递推步数限制为 8，超出时核内直接早退且不报异常。</span><span class="lang-en"><code>fla_npu</code> AscendC caps per-sequence recurrent steps at 8 and returns silently when exceeded.</span></p>
+          <p style="margin:0;"><span class="lang-zh"><code>K=3/4</code> 对应的验证窗口宽 <code>4/5 &le; 8</code>，完全落在核函数支持区间内；而 <code>K=7/8</code> 在批内产生宽达 <code>9</code> 槽的二维 <code>ssm_state_indices</code>，核函数检测到超限后未写入输出缓冲即退出，后续层读到未初始化数据导致 <code>17*23</code> 产生 <code>256</code> 个 <code>U+FFFD</code> 且接收率为 <code>0%</code>。</span><span class="lang-en"><code>K=3/4</code> spans <code>4/5 &le; 8</code> slots within the supported limit, whereas <code>K=7/8</code> reaches <code>9</code> slots; AscendC skips writing the output buffer and exits without exception, yielding <code>256</code> <code>U+FFFD</code> tokens and <code>0%</code> acceptance.</span></p>
+        </div>
+      </details>
+
+      <details class="qa-details">
+        <summary>
+          <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">数值对齐</span><span class="lang-en">Numerics</span></span>
+          <span class="lang-zh">2. 如何避免切换到 FLA Triton 后发生重复 L2 归一化导致精度漂移？</span>
+          <span class="lang-en">2. How is double L2-normalization prevented when switching to FLA Triton?</span>
+        </summary>
+        <div class="qa-body">
+          <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">外层先统一做一次 <code>l2norm_fwd</code>，并保持 Triton 默认 <code>use_qk_l2norm_in_kernel=False</code>。</span><span class="lang-en">Outer <code>l2norm_fwd</code> runs once while FLA Triton keeps <code>use_qk_l2norm_in_kernel=False</code>.</span></p>
+          <p style="margin:0;"><span class="lang-zh">在 <code>_forward_core()</code> 进入分支判断前先调用 <code>l2norm_fwd(query_spec)</code> 和 <code>l2norm_fwd(key_spec)</code>；宽窗分支传入 FLA Triton 时不开启核内归一化，同时显式指定 <code>scale=key_spec.shape[-1] ** -0.5</code>，确保与 AscendC 路径的缩放系数及归一化次数完全一致。</span><span class="lang-en"><code>l2norm_fwd(query_spec)</code> and <code>l2norm_fwd(key_spec)</code> execute once before branching; FLA Triton leaves in-kernel L2-norm disabled and passes <code>scale=key_spec.shape[-1] ** -0.5</code> explicitly to match the AscendC scaling convention.</span></p>
+        </div>
+      </details>
+
+      <details class="qa-details">
+        <summary>
+          <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">索引结构</span><span class="lang-en">Indexing</span></span>
+          <span class="lang-zh">3. 为什么宽窗口路径直接传 2-D ssm_state_indices，而不调用 _flatten_recurrent_state_indices()？</span>
+          <span class="lang-en">3. Why does the wide path forward 2-D ssm_state_indices directly instead of flattening?</span>
+        </summary>
+        <div class="qa-body">
+          <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">保留二维行步长以便在混合批中准确对齐页表并由 FLA Triton 原生跳过 <code>PAD_SLOT_ID = -1</code>。</span><span class="lang-en">Preserves per-sequence 2-D page strides and lets FLA Triton natively skip <code>PAD_SLOT_ID = -1</code>.</span></p>
+          <p style="margin:0;"><span class="lang-zh"><code>_flatten_recurrent_state_indices()</code> 是为 <code>fla_npu</code> 一维索引接口准备的；而 FLA Triton <code>fused_recurrent_gated_delta_rule</code> 原生接收二维 <code>ssm_state_indices</code>、<code>cu_seqlens</code> 与 <code>num_accepted_tokens</code>，可直接识别空槽位 <code>-1</code> 并跳过读写，防止混合批中短序列尾部的无效槽位影响状态池。</span><span class="lang-en"><code>_flatten_recurrent_state_indices()</code> serves the 1-D <code>fla_npu</code> signature. FLA Triton <code>fused_recurrent_gated_delta_rule</code> consumes 2-D <code>ssm_state_indices</code>, <code>cu_seqlens</code>, and <code>num_accepted_tokens</code> directly, ignoring <code>-1</code> padding entries without altering pool memory.</span></p>
+        </div>
+      </details>
+
+      <details class="qa-details">
+        <summary>
+          <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">版本兼容</span><span class="lang-en">Compatibility</span></span>
+          <span class="lang-zh">4. 为什么在 releases/v0.32.0rc 中要用 getattr(..., "use_upstream_recurrent", False)？</span>
+          <span class="lang-en">4. Why is getattr(..., "use_upstream_recurrent", False) used on releases/v0.32.0rc?</span>
+        </summary>
+        <div class="qa-body">
+          <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh"><code>releases/v0.32.0rc</code> 固定基于 <code>vLLM v0.32.0</code>，避免读取缺失属性引发 <code>AttributeError</code>。</span><span class="lang-en"><code>releases/v0.32.0rc</code> pins <code>vLLM v0.32.0</code>, avoiding <code>AttributeError</code> when the metadata attribute is absent.</span></p>
+          <p style="margin:0;"><span class="lang-zh">通过 <code>getattr</code> 兼容尚未暴露该字段的元数据结构，同时以 <code>(spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] &gt; _MAX_RECURRENT_GDN_TOKENS)</code> 作为直接触发条件，确保无论上游开关是否存在，宽窗口都能稳定切换到 FLA Triton。</span><span class="lang-en">Using <code>getattr</code> protects against metadata objects without <code>use_upstream_recurrent</code>, while checking <code>(spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] &gt; _MAX_RECURRENT_GDN_TOKENS)</code> ensures deterministic wide-window dispatch on <code>v0.32.0</code>.</span></p>
+        </div>
+      </details>
+
+      <details class="qa-details">
+        <summary>
+          <span class="badge b-amber" style="margin-right:8px;"><span class="lang-zh">静态图</span><span class="lang-en">ACLGraph</span></span>
+          <span class="lang-zh">5. 开启 FULL_DECODE_ONLY 后，FLA Triton 分支会引入 ACLGraph 动态重编译吗？</span>
+          <span class="lang-en">5. Does FLA Triton cause ACLGraph dynamic recompiles under FULL_DECODE_ONLY?</span>
+        </summary>
+        <div class="qa-body">
+          <p class="qa-sum"><strong><span class="lang-zh">结论：</span><span class="lang-en">Summary: </span></strong><span class="lang-zh">不会；Atlas A3 在 <code>K=7</code> 与 <code>K=8</code> 实测图重编译次数均为 <code>0</code>。</span><span class="lang-en">No; Atlas A3 recorded <code>0</code> recompiles for both <code>K=7</code> and <code>K=8</code>.</span></p>
+          <p style="margin:0;"><span class="lang-zh">输入张量维度与 <code>ssm_state_indices</code> 第二维宽度在 ACLGraph 捕获期已确定，重放阶段既不改变核函数分支也不改变张量 dtype/shape。16 请求 <code>c=8</code> 实测显示重编译计数为 <code>0</code>，<code>K=7</code> 达 <code>192.61 tok/s</code>（AL <code>2.81</code>）、<code>K=8</code> 达 <code>126.65 tok/s</code>（AL <code>3.03</code>）。</span><span class="lang-en">Tensor shapes and branch width are static at graph capture, keeping replay signatures identical. Across 16 requests at concurrency 8 on Atlas A3, recompiles remained <code>0</code>, with <code>192.61 tok/s</code> (AL <code>2.81</code>) at <code>K=7</code> and <code>126.65 tok/s</code> (AL <code>3.03</code>) at <code>K=8</code>.</span></p>
+        </div>
+      </details>
     </section>
 
     <footer>
-      <span class="lang-zh">依据 vLLM-Ascend <a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a>（HEAD <code>34daea6001</code>）及实测记录整理 · 已完成脱敏审查 · 2026-12-04</span>
-      <span class="lang-en">Compiled from vLLM-Ascend <a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a> (HEAD <code>34daea6001</code>) · Sanitized · 2026-12-04</span>
+      <span class="lang-zh">依据 vLLM-Ascend <a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a>（HEAD <code>34daea6001</code>）及 Atlas A3 实测记录整理 · 已完成脱敏审查 · 2026-12-04</span>
+      <span class="lang-en">Compiled from vLLM-Ascend <a href="https://github.com/vllm-project/vllm-ascend/pull/11641" target="_blank">https://github.com/vllm-project/vllm-ascend/pull/11641</a> (HEAD <code>34daea6001</code>) and Atlas A3 measurements · Sanitized · 2026-12-04</span>
     </footer>
 
     </div>
   </main>
 
   <script>
-    const SIM_11641 = {"titleZh": "交互演练：宽窗口 GDN 投机验证分发对照台", "titleEn": "Interactive Sim: Wide-Window GDN Speculative Dispatch Sandbox", "subZh": "切换 3 组典型 GDN 投机解码场景，观察修复前后状态更新、L2 归一化、PAD 槽位与 ACLGraph 重放行为变化。", "subEn": "Switch across 3 GDN speculative decoding scenarios to compare state updates, L2-norm parity, PAD slot isolation, and ACLGraph replay before vs. after PR #11641.", "beforeBtnZh": "修复前 (v0.32.0rc 基线)", "beforeBtnEn": "Before Fix (v0.32.0rc Baseline)", "afterBtnZh": "修复后 (PR #11641 已合入)", "afterBtnEn": "After Fix (PR #11641 Merged)", "scenarios": [{"labelZh": "Qwen3.6-35B-A3B + DSpark · K=7/8 宽窗口", "labelEn": "Qwen3.6-35B-A3B + DSpark · K=7/8 Wide Window", "beforeBadgeZh": "乱码 · 0% 接收率", "beforeBadgeEn": "GARBLED · 0% ACCEPTANCE", "beforeSummaryZh": "2-D 投机验证窗口超过 8 槽（K=7/8 → 8~9 槽）时，旧分发与 FLA 递推参数语义漂移并叠加重复 L2-Norm，导致输出乱码、草稿全部被拒。", "beforeSummaryEn": "When the 2-D verification window exceeds 8 slots (K=7/8), legacy dispatch drifts from FLA semantics and double-normalizes q/k, yielding garbled text and 0% draft acceptance.", "beforeStepsZh": ["构造 <code>K=7/8<\/code> 宽验证批次，2-D <code>ssm_state_indices<\/code> 宽度突破 <code>8<\/code> 槽上限。", "<code>q/k<\/code> 经过外层归一化后在递推核内再次 L2-Norm，状态更新幅度严重失真。", "所有草稿 token 校验失败，接收率跌至 <code>0%<\/code>，生成文本出现持续乱码。"], "beforeStepsEn": ["Build <code>K=7/8<\/code> wide verification batch with 2-D <code>ssm_state_indices<\/code> wider than <code>8<\/code> slots.", "<code>q/k<\/code> gets L2-normalized both outside and inside the recurrent kernel, distorting delta-rule updates.", "Every draft token fails verification (<code>0%<\/code> acceptance) and decoded output turns garbled."], "beforeMetrics": [{"kZh": "验证槽宽", "kEn": "Verify Width", "v": ">8 slots (K=7/8)"}, {"kZh": "L2-Norm 次数", "kEn": "L2-Norm Passes", "v": "2x (Double.)"}, {"kZh": "草稿接收率", "kEn": "Draft Accept", "v": "0% (Garbled)"}], "afterBadgeZh": "对齐 FLA · 正常接收", "afterBadgeEn": "FLA ALIGNED · HEALTHY", "afterSummaryZh": "宽 2-D 状态表直接对齐 FLA Triton fused_recurrent_gated_delta_rule 参数语义，取消重复 L2-Norm，恢复精确数值与正常投机接收。", "afterSummaryEn": "Wide 2-D state-table dispatch aligns cleanly with FLA Triton fused_recurrent_gated_delta_rule without double L2-norm, restoring exact outputs and speculative acceptance.", "afterStepsZh": ["检测宽 2-D 验证窗口，统一路由至与 FLA 对齐的 <code>fused_recurrent_gated_delta_rule<\/code>。", "关闭重复核内归一化并严格传递完整参数，单次 L2-Norm 与上游数值等价。", "<code>test_gdn_spec_recurrent_dispatch.py<\/code> 全部通过（<code>3/3 passed<\/code>），宽窗口语义完全恢复。"], "afterStepsEn": ["Detect wide 2-D verification window and dispatch to the aligned FLA <code>fused_recurrent_gated_delta_rule<\/code> path.", "Avoid double L2-normalization and match FLA kernel arguments exactly.", "<code>test_gdn_spec_recurrent_dispatch.py<\/code> flips from <code>3 failed<\/code> to <code>3 passed<\/code> with intact decoding."], "afterMetrics": [{"kZh": "验证槽宽", "kEn": "Verify Width", "v": ">8 slots (K=7/8)"}, {"kZh": "L2-Norm 次数", "kEn": "L2-Norm Passes", "v": "1x (Exact)"}, {"kZh": "回归单测", "kEn": "Unit Tests", "v": "3/3 PASS"}]}, {"labelZh": "混合页表 · PAD_SLOT_ID = -1 防护", "labelEn": "Hybrid Page Table · PAD_SLOT_ID = -1 Guard", "beforeBadgeZh": "负索引写脏尾槽", "beforeBadgeEn": "SLOT CLOBBER (-1)", "beforeSummaryZh": "批内变长填充产生 PAD_SLOT_ID = -1，未防护时直接索引负位置或破坏混合页表真实 stride，污染同批其他请求的 GDN 状态。", "beforeSummaryEn": "Variable-length batch padding injects PAD_SLOT_ID = -1; without guarding and stride preservation, writes clobber the last valid state page across requests.", "beforeStepsZh": ["混合 KV/GDN 页表中对短序列补齐 <code>PAD_SLOT_ID = -1<\/code>。", "旧路径未拦截 <code>-1<\/code> 槽位且未保留混合页真实 stride，发生越界/尾槽覆盖。", "正常请求的递推状态被污染，跨请求出现间歇性精度崩塌。"], "beforeStepsEn": ["Batch padding inserts <code>PAD_SLOT_ID = -1<\/code> entries into the hybrid GDN state table.", "Legacy dispatch fails to mask <code>-1<\/code> slots and loses hybrid page strides.", "Valid recurrent states in neighboring requests are silently overwritten."], "beforeMetrics": [{"kZh": "PAD=-1 防护", "kEn": "PAD=-1 Guard", "v": "Missing"}, {"kZh": "混合页步长", "kEn": "Hybrid Stride", "v": "Drifted"}, {"kZh": "状态隔离", "kEn": "State Safety", "v": "Corrupted"}], "afterBadgeZh": "-1 隔离 · 步长完好", "afterBadgeEn": "-1 MASKED · STRIDE SAFE", "afterSummaryZh": "显式防护 PAD_SLOT_ID = -1 填充槽位并原样保留混合页表 stride，零越界写脏、单测覆盖全部边界。", "afterSummaryEn": "Explicitly guards PAD_SLOT_ID = -1 slots and preserves hybrid page strides, guaranteeing zero cross-request clobbering.", "afterStepsZh": ["保留混合页表真实 stride 布局传入 FLA Triton 递推内核。", "对 <code>PAD_SLOT_ID = -1<\/code> 执行显式安全屏蔽，跳过无效槽位读写。", "边界单测验证合法状态槽位零污染、输出与参考实现一致。"], "afterStepsEn": ["Preserve exact hybrid page-table strides when invoking the FLA Triton recurrent kernel.", "Explicitly guard <code>PAD_SLOT_ID = -1<\/code> padding entries so no state slot is clobbered.", "Unit tests confirm zero state contamination and exact numerical parity."], "afterMetrics": [{"kZh": "PAD=-1 防护", "kEn": "PAD=-1 Guard", "v": "Guarded"}, {"kZh": "混合页步长", "kEn": "Hybrid Stride", "v": "Preserved"}, {"kZh": "状态隔离", "kEn": "State Safety", "v": "100% Clean"}]}, {"labelZh": "ACLGraph 动态重放 · 零重编译看护", "labelEn": "ACLGraph Dynamic Replay · Zero Recompile", "beforeBadgeZh": "动态形态易重编译", "beforeBadgeEn": "RECOMPILE RISK", "beforeSummaryZh": "若宽窗口回退路径把动态维度作为编译期常量传入 Triton，ACLGraph 连续重放时会反复触发 kernel 重编译与抖动。", "beforeSummaryEn": "Passing dynamic batch dimensions as Triton compile-time constants during fallback causes repeated kernel recompilations on ACLGraph replay.", "beforeStepsZh": ["投机解码每步激活不同有效长度与批量形态进入 ACLGraph 重放。", "不兼容的 Triton 参数签名触发缓存未命中与即时重编译。", "图重放流水线被打断，端到端尾延迟剧烈抖动。"], "beforeStepsEn": ["Speculative decode steps replay ACLGraph across changing active batch patterns.", "Mismatched Triton specialization triggers kernel cache misses and JIT recompiles.", "Graph replay stalls, spiking step-to-step tail latency."], "beforeMetrics": [{"kZh": "图重放重编译", "kEn": "Graph Recompiles", "v": ">0 (Jitter)"}, {"kZh": "改动规模", "kEn": "Patch Scope", "v": "Legacy Path"}, {"kZh": "合入状态", "kEn": "Merge Status", "v": "Broken on 0.32rc"}], "afterBadgeZh": "0 重编译 · 已合入", "afterBadgeEn": "0 RECOMPILES · MERGED", "afterSummaryZh": "按 ACLGraph 静态图约束统一内核签名与动态张量传递，实现动态重放 0 次 Triton 重编译，PR #11641 已正式合入 releases/v0.32.0rc。", "afterSummaryEn": "Maintains ACLGraph-friendly tensor dispatch with 0 Triton recompiles during dynamic replay; PR #11641 is merged into releases/v0.32.0rc.", "afterStepsZh": ["在 <code>gdn.py<\/code> 中保持与 ACLGraph 捕获一致的内核参数形态。", "连续动态重放全程保持 <code>0<\/code> 次 Triton 重编译，无额外 host 同步。", "仅 <code>+136/-19<\/code>（3 文件）精简改动已获 APPROVED 并合入 <code>releases/v0.32.0rc<\/code>。"], "afterStepsEn": ["Keep kernel dispatch signature stable across ACLGraph capture and dynamic replay in <code>gdn.py<\/code>.", "Maintain <code>0<\/code> Triton recompiles across continuous speculative decode replays.", "Minimal <code>+136/-19<\/code> (3 files) patch is APPROVED and merged into <code>releases/v0.32.0rc<\/code>."], "afterMetrics": [{"kZh": "图重放重编译", "kEn": "Graph Recompiles", "v": "0"}, {"kZh": "改动规模", "kEn": "Patch Scope", "v": "+136/-19 (3f)"}, {"kZh": "合入状态", "kEn": "Merge Status", "v": "MERGED"}]}]};
+    const SIM_11641 = {"beforeBtnZh": "修复前（AscendC 越限无写入）", "beforeBtnEn": "Before (AscendC Silent No-Op)", "afterBtnZh": "修复后（PR #11641 · 8 槽分流）", "afterBtnEn": "After (PR #11641 · 8-Slot Dispatch)", "scenarios": [{"labelZh": "场景 A：Qwen3.6-35B-A3B + DSpark（K=7/8 宽窗口）", "labelEn": "Scenario A: Qwen3.6-35B-A3B + DSpark (K=7/8 Wide Window)", "beforeBadgeZh": "输出乱码 · 0% 接收", "beforeBadgeEn": "Garbled Output · 0% Accept", "afterBadgeZh": "输出精确 · 25%+ 接收", "afterBadgeEn": "Exact Output · 25%+ Accept", "beforeSummaryZh": "当验证窗口宽度为 9（K=8）时，二维 ssm_state_indices 超过 fla_npu AscendC 核函数的 8 槽上限；核函数直接早退且不抛出异常，输出缓冲区保留未初始化内容。", "beforeSummaryEn": "At verification width 9 (K=8), 2-D ssm_state_indices exceed fla_npu AscendC's 8-slot limit; the kernel returns early without raising an error, leaving the output buffer uninitialized.", "afterSummaryZh": "外层先对 query_spec 与 key_spec 各执行一次 l2norm_fwd，检测 width > 8 后分流至 FLA Triton fused_recurrent_gated_delta_rule，核内保持 use_qk_l2norm_in_kernel=False。", "afterSummaryEn": "Outer l2norm_fwd normalizes query_spec and key_spec once; when width > 8, execution dispatches to FLA Triton fused_recurrent_gated_delta_rule with use_qk_l2norm_in_kernel=False.", "beforeStepsZh": ["传入 width = 9 > _MAX_RECURRENT_GDN_TOKENS (8) 到 fla_npu 核函数。", "核函数未写入输出缓冲区直接返回，进程不报错。", "17*23 推理输出 256 个 U+FFFD 替换字符，吞吐仅 118.56 tok/s。"], "beforeStepsEn": ["Passes width = 9 > _MAX_RECURRENT_GDN_TOKENS (8) to fla_npu kernel.", "Kernel skips writing the output buffer without raising an exception.", "Prompt 17*23 emits 256 U+FFFD replacement chars; throughput is 118.56 tok/s."], "afterStepsZh": ["外层完成单次 l2norm_fwd(query_spec) 与 l2norm_fwd(key_spec)。", "width > 8 触发 FLA Triton 2-D 递推路径，显式传入 scale=head_dim**-0.5。", "K=7 / K=8 均准确输出 391，接收率分别达 25.87% 与 25.33%。"], "afterStepsEn": ["Outer l2norm_fwd(query_spec) and l2norm_fwd(key_spec) run once.", "width > 8 dispatches to FLA Triton 2-D recurrence with explicit scale=head_dim**-0.5.", "Both K=7 and K=8 return exact 391 with 25.87% and 25.33% acceptance rates."], "beforeMetrics": [{"kZh": "17*23 输出", "kEn": "17*23 Output", "v": "256 x U+FFFD (0%)"}, {"kZh": "接收率 / AL", "kEn": "Accept / Mean AL", "v": "0.01% / 1.00"}, {"kZh": "并发 8 吞吐", "kEn": "Throughput (c=8)", "v": "118.56 tok/s"}], "afterMetrics": [{"kZh": "17*23 输出", "kEn": "17*23 Output", "v": "391 (0 U+FFFD)"}, {"kZh": "K=7 / K=8 接收率", "kEn": "K=7 / K=8 Accept", "v": "25.87% / 25.33%"}, {"kZh": "K=7 / K=8 吞吐", "kEn": "K=7 / K=8 Tput", "v": "192.61 / 126.65 tok/s"}]}, {"labelZh": "场景 B：混合页表与 PAD_SLOT_ID = -1 槽位", "labelEn": "Scenario B: Mixed Page Table & PAD_SLOT_ID = -1 Slots", "beforeBadgeZh": "展平丢失步长 · -1 越界风险", "beforeBadgeEn": "Flatten Loses Stride · -1 Risk", "afterBadgeZh": "2-D 透传 · 原生跳过 -1", "afterBadgeEn": "2-D Passthrough · -1 Skipped", "beforeSummaryZh": "若对宽窗口先调用 _flatten_recurrent_state_indices() 压成一维表，混合批中不同请求的页宽与填充位边界会丢失，且无效槽位 -1 需要额外清洗或掩码保护。", "beforeSummaryEn": "Calling _flatten_recurrent_state_indices() on wide windows flattens variable page rows into 1-D, losing 2-D row strides and requiring separate sanitization for PAD_SLOT_ID = -1.", "afterSummaryZh": "宽窗口（ndim == 2 且 width > 8）跳过一维展平函数，直接把 2-D ssm_state_indices、cu_seqlens 与 num_accepted_tokens 传入 FLA Triton；Triton 核遇到 -1 自动跳过状态读写。", "afterSummaryEn": "Wide windows (ndim == 2 and width > 8) bypass flattening and pass 2-D ssm_state_indices, cu_seqlens, and num_accepted_tokens directly so FLA Triton skips -1 slots natively.", "beforeStepsZh": ["常规 <= 8 路径依赖 _flatten_recurrent_state_indices() 压扁索引。", "直接将该模式套用到 > 8 混合批会破坏每条序列各自的 2-D 页行对齐。", "若 -1 槽位未过滤直接作为池下标，可能误读写状态池尾部数据。"], "beforeStepsEn": ["The <= 8 path flattens indices via _flatten_recurrent_state_indices().", "Applying 1-D flattening to > 8 mixed batches breaks per-sequence 2-D row alignment.", "Unfiltered -1 slot indices risk reading or overwriting unintended state pool entries."], "afterStepsZh": ["仅 1-D 或 width <= 8 时保留原有的 fla_npu 与展平逻辑，常规路径零改动。", "2-D width > 8 分支原样透传 ssm_state_indices，保留真实物理页步长。", "FLA Triton 内核原生判断槽位 == -1 并跳过状态加载与原位回写。"], "afterStepsEn": ["Existing fla_npu and 1-D flattening remain untouched for width <= 8 or 1-D tables.", "The 2-D width > 8 branch forwards ssm_state_indices intact with true row strides.", "FLA Triton checks for -1 slots natively and skips state loads/in-place updates."], "beforeMetrics": [{"kZh": "索引维度处理", "kEn": "Index Handling", "v": "1-D Flatten"}, {"kZh": "PAD_SLOT_ID = -1", "kEn": "PAD_SLOT_ID = -1", "v": "Needs Extra Guard"}, {"kZh": "常规 <=8 路径影响", "kEn": "<=8 Path Impact", "v": "Baseline"}], "afterMetrics": [{"kZh": "索引维度处理", "kEn": "Index Handling", "v": "Direct 2-D Stride"}, {"kZh": "PAD_SLOT_ID = -1", "kEn": "PAD_SLOT_ID = -1", "v": "Native Kernel Skip"}, {"kZh": "<=8 / >8 路由单测", "kEn": "Dispatch UT", "v": "3/3 Pass (169 Total)"}]}, {"labelZh": "场景 C：ACLGraph FULL_DECODE_ONLY 图重放", "labelEn": "Scenario C: ACLGraph FULL_DECODE_ONLY Graph Replay", "beforeBadgeZh": "潜在重编译风险", "beforeBadgeEn": "Recompile Risk", "afterBadgeZh": "0 次重编译", "afterBadgeEn": "0 Recompiles", "beforeSummaryZh": "在静态图 FULL_DECODE_ONLY 模式下，若分流分支导致输入张量维度、dtype 或核函数签名在图捕获与重放期间不一致，会触发 ACLGraph 或 Triton 动态重编译。", "beforeSummaryEn": "Under FULL_DECODE_ONLY graph mode, inconsistent tensor ranks, dtypes, or kernel signatures between capture and replay trigger ACLGraph or Triton recompilations.", "afterSummaryZh": "分流条件基于静态图捕获期即可确定的 ssm_state_indices 形状宽度（> 8），且 Triton 参数 dtype/shape 固定；Atlas A3 上 K=7 与 K=8 均实测 0 次重编译。", "afterSummaryEn": "Dispatch depends on ssm_state_indices shape width (> 8) fixed at graph capture, keeping Triton tensor shapes/dtypes constant; Atlas A3 measures 0 recompiles for K=7 and K=8.", "beforeStepsZh": ["图捕获期与在线推理期若出现形状或步长变化，易导致重编译卡顿。", "releases/v0.32.0rc 锁定 vLLM v0.32.0，需兼容无 use_upstream_recurrent 字段的元数据对象。"], "beforeStepsEn": ["Shape or stride drift across capture vs replay causes compilation stalls.", "releases/v0.32.0rc pins vLLM v0.32.0 where spec_decode_metadata may lack use_upstream_recurrent."], "afterStepsZh": ["通过 getattr(..., 'use_upstream_recurrent', False) 安全读取可选开关。", "外层复用统一 l2norm_fwd，宽窗 Triton 参数形态完全固定。", "Atlas A3 16 请求 c=8 压测实测 K=7 与 K=8 重编译计数均为 0。"], "afterStepsEn": ["Optional flag read safely via getattr(..., 'use_upstream_recurrent', False).", "Shared outer l2norm_fwd keeps Triton input tensor shapes/dtypes static.", "Atlas A3 (16 requests, concurrency=8) records 0 recompiles at K=7 and K=8."], "beforeMetrics": [{"kZh": "基线兼容性", "kEn": "v0.32.0 Compat", "v": "Requires Guard"}, {"kZh": "Diff 影响范围", "kEn": "Diff Scope", "v": "Unscoped"}, {"kZh": "重编译状态", "kEn": "Recompile State", "v": "Unverified"}], "afterMetrics": [{"kZh": "K=7 / K=8 重编译", "kEn": "K=7 / K=8 Recompiles", "v": "0 / 0"}, {"kZh": "代码修改体量", "kEn": "Diff Size", "v": "3 files (+136/-19)"}, {"kZh": "合入与门禁", "kEn": "Merge & CI", "v": "MERGED (28 Pass)"}]}]};
     let currentLang = localStorage.getItem("merged_retro_lang") || "zh";
     const rawHash = (window.location.hash || "").replace("#", "");
     const normalizedHash = rawHash === "mc2" ? "t126" : rawHash;
