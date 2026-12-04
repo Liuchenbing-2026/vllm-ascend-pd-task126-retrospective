@@ -1322,45 +1322,49 @@
           <rect x="36" y="328" width="196" height="32" rx="4" fill="#991B1B"/>
           <text x="134" y="348.5" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF" data-zh="单步 600 tokens (&gt; 512 阈值)" data-en="600 tokens / step (&gt; 512 Cap)">单步 600 tokens (&gt; 512 阈值)</text>
 
-          <line x1="250" y1="154" x2="274" y2="154" stroke="#065F46" stroke-width="2" marker-end="url(#arr-t2-green-a)"/>
-          <line x1="250" y1="307" x2="274" y2="307" stroke="#991B1B" stroke-width="2.2" marker-end="url(#arr-t2-red)"/>
+          <!-- Arrows Col 1 -> Col 2 -->
+          <line x1="250" y1="154" x2="268" y2="154" stroke="#065F46" stroke-width="2" marker-end="url(#arr-t2-green-a)"/>
+          <line x1="250" y1="307" x2="268" y2="307" stroke="#991B1B" stroke-width="2.2" marker-end="url(#arr-t2-red)"/>
 
-          <!-- Col 2 Top Row -->
-          <rect x="280" y="96" width="126" height="114" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.4"/>
-          <text x="343" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46" data-zh="无全局 max" data-en="No global max">无全局 max</text>
-          <text x="343" y="156" text-anchor="middle" font-size="11.8" font-weight="700" fill="#065F46" data-zh="本地 384 ≤ 512" data-en="Local 384 ≤ 512">本地 384 ≤ 512</text>
-          <text x="343" y="180" text-anchor="middle" font-size="11" fill="#374151" data-zh="按本地批大小选型" data-en="Local batch size">按本地批大小选型</text>
+          <!-- Col 2 Top Row: 15 ranks -> MC2 waiting on dispatch_v2 -->
+          <rect x="274" y="96" width="114" height="114" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.4"/>
+          <text x="331" y="132" text-anchor="middle" font-size="11.6" font-weight="700" fill="#065F46" data-zh="无全局 max" data-en="No global max">无全局 max</text>
+          <text x="331" y="156" text-anchor="middle" font-size="11.4" font-weight="700" fill="#065F46" data-zh="本地 384 ≤ 512" data-en="Local 384 ≤ 512">本地 384 ≤ 512</text>
+          <text x="331" y="180" text-anchor="middle" font-size="10.6" fill="#374151" data-zh="各自选 MC2" data-en="Selects MC2">各自选 MC2</text>
 
-          <line x1="406" y1="154" x2="430" y2="154" stroke="#065F46" stroke-width="2" marker-end="url(#arr-t2-green-a)"/>
+          <line x1="388" y1="154" x2="408" y2="154" stroke="#065F46" stroke-width="2" marker-end="url(#arr-t2-green-a)"/>
 
-          <rect x="436" y="96" width="198" height="114" rx="6" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
-          <text x="535" y="128" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46" data-zh="15 卡全部进入 MC2" data-en="15 Ranks Enter MC2">15 卡全部进入 MC2</text>
-          <text x="535" y="154" text-anchor="middle" font-size="11.4" font-weight="600" fill="#065F46" data-zh="Dispatch + Combine 融合" data-en="Fused Dispatch+Combine">Dispatch + Combine 融合</text>
-          <text x="535" y="177" text-anchor="middle" font-size="11" fill="#065F46" data-zh="1 次融合集合通信算子" data-en="Single fused kernel">1 次融合集合通信算子</text>
+          <rect x="414" y="96" width="224" height="114" rx="6" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
+          <text x="526" y="122" text-anchor="middle" font-size="12.2" font-weight="700" fill="#065F46" data-zh="15 卡调 dispatch_v2" data-en="15 Ranks Call dispatch_v2">15 卡调 dispatch_v2</text>
+          <text x="526" y="146" text-anchor="middle" font-size="10.8" font-weight="700" fill="#065F46" data-zh="在 ep_group 屏障等第 16 卡" data-en="Blocks on ep_group for rank 16">在 ep_group 屏障等第 16 卡</text>
+          <text x="526" y="168" text-anchor="middle" font-size="10.6" fill="#065F46" data-zh="等 r5 也进 dispatch_v2 握手" data-en="Waits for r5 in dispatch_v2">等 r5 也进 dispatch_v2 握手</text>
+          <text x="526" y="191" text-anchor="middle" font-size="10.4" font-weight="700" fill="#991B1B" data-zh="卡在核内，不会发 AllGather" data-en="Stuck; never issues AllGather">卡在核内，不会发 AllGather</text>
 
-          <!-- Col 2 Bottom Row -->
-          <rect x="280" y="246" width="126" height="122" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.4"/>
-          <text x="343" y="284" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B" data-zh="跳过同步" data-en="Sync skipped">跳过同步</text>
-          <text x="343" y="308" text-anchor="middle" font-size="11.8" font-weight="700" fill="#991B1B" data-zh="本地 600 &gt; 512" data-en="Local 600 &gt; 512">本地 600 &gt; 512</text>
-          <text x="343" y="332" text-anchor="middle" font-size="11" fill="#7F1D1D" data-zh="单卡越过 512 线" data-en="Single rank &gt; 512">单卡越过 512 线</text>
+          <!-- Col 2 Bottom Row: rank 5 -> ALLTOALL waiting on AllGather -->
+          <rect x="274" y="246" width="114" height="122" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.4"/>
+          <text x="331" y="284" text-anchor="middle" font-size="11.6" font-weight="700" fill="#991B1B" data-zh="跳过同步" data-en="Sync skipped">跳过同步</text>
+          <text x="331" y="308" text-anchor="middle" font-size="11.4" font-weight="700" fill="#991B1B" data-zh="本地 600 &gt; 512" data-en="Local 600 &gt; 512">本地 600 &gt; 512</text>
+          <text x="331" y="332" text-anchor="middle" font-size="10.6" fill="#7F1D1D" data-zh="单卡越过 512" data-en="Rank &gt; 512">单卡越过 512</text>
 
-          <line x1="406" y1="307" x2="430" y2="307" stroke="#991B1B" stroke-width="2.2" marker-end="url(#arr-t2-red)"/>
+          <line x1="388" y1="307" x2="408" y2="307" stroke="#991B1B" stroke-width="2.2" marker-end="url(#arr-t2-red)"/>
 
-          <rect x="436" y="246" width="198" height="122" rx="6" fill="#FEE2E2" stroke="#991B1B" stroke-width="1.5"/>
-          <text x="535" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B" data-zh="r5 单独进入 ALLTOALL" data-en="r5 Enters ALLTOALL">r5 单独进入 ALLTOALL</text>
-          <text x="535" y="304" text-anchor="middle" font-size="11.4" font-weight="600" fill="#991B1B" data-zh="Dispatch / Combine 两段" data-en="Two-phase Dispatch/Combine">Dispatch / Combine 两段</text>
-          <text x="535" y="328" text-anchor="middle" font-size="11" fill="#7F1D1D" data-zh="2 次独立通信 · 形状不同" data-en="2 kernels · Diff shape">2 次独立通信 · 形状不同</text>
+          <rect x="414" y="246" width="224" height="122" rx="6" fill="#FEE2E2" stroke="#991B1B" stroke-width="1.5"/>
+          <text x="526" y="272" text-anchor="middle" font-size="12.2" font-weight="700" fill="#991B1B" data-zh="r5 先在 ep_group 调 AllGather" data-en="r5 First Calls AllGather">r5 先在 ep_group 调 AllGather</text>
+          <text x="526" y="296" text-anchor="middle" font-size="10.8" font-weight="700" fill="#991B1B" data-zh="等 15 卡报专家计数算 splits" data-en="Waits 15 ranks for output_splits">等 15 卡报专家计数算 splits</text>
+          <text x="526" y="319" text-anchor="middle" font-size="10.5" fill="#7F1D1D" data-zh="算不出 output_splits 走不到 A2A" data-en="Cannot reach async_all_to_all">算不出 output_splits 走不到 A2A</text>
+          <text x="526" y="344" text-anchor="middle" font-size="10.4" font-weight="700" fill="#991B1B" data-zh="更不会进 dispatch_v2 握手" data-en="Never enters dispatch_v2">更不会进 dispatch_v2 握手</text>
 
           <!-- Clash Pillar -->
           <rect x="646" y="96" width="152" height="272" rx="6" fill="#991B1B"/>
-          <text x="722" y="152" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF" data-zh="算子不兼容" data-en="Op Mismatch">算子不兼容</text>
-          <text x="722" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#FEF08A" data-zh="15 卡 MC2" data-en="15x MC2">15 卡 MC2</text>
-          <text x="722" y="220" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">vs</text>
-          <text x="722" y="244" text-anchor="middle" font-size="13" font-weight="700" fill="#FEF08A" data-zh="1 卡 ALLTOALL" data-en="1x ALLTOALL">1 卡 ALLTOALL</text>
-          <text x="722" y="286" text-anchor="middle" font-size="11.4" font-weight="600" fill="#FECACA" data-zh="原语 · 通信次数 · 形状" data-en="Kernels · Counts · Shapes">原语 · 通信次数 · 形状</text>
-          <text x="722" y="308" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF" data-zh="无法匹配汇合" data-en="Cannot converge">无法匹配汇合</text>
-          <text x="722" y="344" text-anchor="middle" font-size="10.4" fill="#FEE2E2" data-zh="注：误打 _dummy_run(1)" data-en="Note: bad _dummy_run(1)">注：误打 _dummy_run(1)</text>
-          <text x="722" y="359" text-anchor="middle" font-size="10.4" fill="#FEE2E2" data-zh="也会引发圈号错位死等" data-en="also causes step drift">也会引发圈号错位死等</text>
+          <text x="722" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" data-zh="互等死锁" data-en="Deadlock Wait">互等死锁</text>
+          <text x="722" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#FEF08A" data-zh="15 卡等 dispatch_v2" data-en="15x wait dispatch_v2">15 卡等 dispatch_v2</text>
+          <text x="722" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">vs</text>
+          <text x="722" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#FEF08A" data-zh="r5 等 AllGather" data-en="r5 waits AllGather">r5 等 AllGather</text>
+          <text x="722" y="256" text-anchor="middle" font-size="11" font-weight="600" fill="#FECACA" data-zh="复用同一 ep_group" data-en="Same ep_group">复用同一 ep_group</text>
+          <text x="722" y="276" text-anchor="middle" font-size="11" font-weight="600" fill="#FECACA" data-zh="谁也发不出对方所等" data-en="Neither emits match">谁也发不出对方所等</text>
+          <text x="722" y="302" text-anchor="middle" font-size="11.2" font-weight="700" fill="#FFFFFF" data-zh="无超时 · 等不回来" data-en="No timeout · Stuck">无超时 · 等不回来</text>
+          <text x="722" y="340" text-anchor="middle" font-size="10.2" fill="#FEE2E2" data-zh="注：误打 _dummy_run(1)" data-en="Note: bad _dummy_run(1)">注：误打 _dummy_run(1)</text>
+          <text x="722" y="355" text-anchor="middle" font-size="10.2" fill="#FEE2E2" data-zh="也会引发圈号错位死等" data-en="also causes step drift">也会引发圈号错位死等</text>
 
           <line x1="798" y1="232" x2="816" y2="232" stroke="#991B1B" stroke-width="2.6" marker-end="url(#arr-t2-red)"/>
 
@@ -1387,7 +1391,7 @@
           <rect x="964" y="190" width="60" height="26" rx="4" fill="#B91C1C" stroke="#FCA5A5" stroke-width="1"/><text x="994" y="207" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">r14 MC2</text>
           <rect x="1028" y="190" width="60" height="26" rx="4" fill="#B91C1C" stroke="#FCA5A5" stroke-width="1"/><text x="1058" y="207" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">r15 MC2</text>
 
-          <text x="962" y="234" text-anchor="middle" font-size="11.2" font-weight="700" fill="#FEF08A" data-zh="15 个 MC2 die 等待进 ALLTOALL 的 r5" data-en="15 MC2 dies wait for r5 (ALLTOALL)">15 个 MC2 die 等待进 ALLTOALL 的 r5</text>
+          <text x="962" y="234" text-anchor="middle" font-size="11.2" font-weight="700" fill="#FEF08A" data-zh="15 卡等 dispatch_v2 · r5 等 AllGather" data-en="15 wait dispatch_v2 · r5 waits AllGather">15 卡等 dispatch_v2 · r5 等 AllGather</text>
 
           <rect x="836" y="246" width="252" height="36" rx="4" fill="#991B1B" stroke="#FCA5A5" stroke-width="1"/>
           <text x="962" y="268.5" text-anchor="middle" font-size="11.6" font-weight="600" fill="#FFFFFF" data-zh="num_requests_running 恒为 0" data-en="num_requests_running stuck at 0">num_requests_running 恒为 0</text>
@@ -1396,11 +1400,11 @@
           <text x="962" y="310.5" text-anchor="middle" font-size="11.6" font-weight="600" fill="#FFFFFF" data-zh="shm_broadcast 每 60s 刷屏超时" data-en="shm_broadcast 60s timeout spam">shm_broadcast 每 60s 刷屏超时</text>
 
           <rect x="836" y="330" width="252" height="36" rx="4" fill="#450A0A" stroke="#F87171" stroke-width="1.2"/>
-          <text x="962" y="352.5" text-anchor="middle" font-size="11.6" font-weight="700" fill="#FEE2E2" data-zh="进程不报错不退出 · 只能重启恢复" data-en="No Crash · No Exit · Restart Only">进程不报错不退出 · 只能重启恢复</text>
+          <text x="962" y="352.5" text-anchor="middle" font-size="11.6" font-weight="700" fill="#FEE2E2" data-zh="NPU 流永久阻塞 · 只能重启恢复" data-en="NPU Stream Blocked · Restart Only">NPU 流永久阻塞 · 只能重启恢复</text>
 
           <!-- Bottom Summary Banner -->
           <rect x="18" y="388" width="1084" height="38" rx="6" fill="#991B1B"/>
-          <text x="560" y="411.5" text-anchor="middle" font-size="12.6" font-weight="600" fill="#FFFFFF" data-zh="原因小结：健康探针绕过 P 直打 D 发来 &gt;512 tokens 请求 + 跳过 DP allreduce → 15 卡进 MC2、1 卡进 ALLTOALL 死锁（已修改探针逻辑）" data-en="Summary: Probe bypassing P hits D with &gt;512 tokens + skipped allreduce → 15 MC2 vs 1 ALLTOALL hang (Probe fixed)">原因小结：健康探针绕过 P 直打 D 发来 &gt;512 tokens 请求 + 跳过 DP allreduce → 15 卡进 MC2、1 卡进 ALLTOALL 死锁（已修改探针逻辑）</text>
+          <text x="560" y="411.5" text-anchor="middle" font-size="12.2" font-weight="600" fill="#FFFFFF" data-zh="为何等不回来：同一 ep_group 上 15 卡死等 dispatch_v2 握手、r5 死等 AllGather 算 output_splits，互不匹配且无超时退出" data-en="Why never returns: on the same ep_group, 15 ranks wait in dispatch_v2 while r5 waits in AllGather for output_splits forever">为何等不回来：同一 ep_group 上 15 卡死等 dispatch_v2 握手、r5 死等 AllGather 算 output_splits，互不匹配且无超时退出</text>
         </svg>
         <div class="diagram-caption">
           <span class="lang-zh">图 2A：健康探针直打 D 节点（&gt;512 tokens）在跳过 DP allreduce 时触发“15 卡 MC2 vs 1 卡 ALLTOALL”死锁过程</span>
@@ -1479,8 +1483,154 @@
     <!-- SECTION 2: ALLREDUCE + PAD EXPANDED & COMMUNITY REJECTION -->
     <section class="section" id="sec-pad">
       <div class="section-head">
-        <h2><span class="lang-zh">2. 对齐方案说明：<code>allreduce + pad</code> 三步流程与社区评审结论</span><span class="lang-en">2. Alignment Design: 3-Step <code>allreduce + pad</code> &amp; Upstream Review</span></h2>
-        <span class="sec-sub"><span class="lang-zh">三步同步机制及张量形状示例 · 社区未合入原因</span><span class="lang-en">3-step mechanics with worked example · community rejection</span></span>
+        <h2><span class="lang-zh">2. <code>allreduce + pad</code> 是什么、怎么工作与社区评审结论</span><span class="lang-en">2. What <code>allreduce + pad</code> Means, How It Works &amp; Upstream Review</span></h2>
+        <span class="sec-sub"><span class="lang-zh">先对齐决策数字（allreduce），再补齐张量行数并用 mask 屏蔽空行（pad）</span><span class="lang-en">First align batch size globally (allreduce), then equalize shapes with mask (pad)</span></span>
+      </div>
+
+      <!-- Plain-Language Breakdown -->
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card-box blue">
+          <h3><span class="lang-zh">什么是 <code>allreduce</code>：开算前先对表，统一选同一个算子</span><span class="lang-en">What <code>allreduce</code> Means: Sync Metadata Before Compute</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>不是交换模型激活张量：</strong>进入 MoE 计算前，16 张卡各自把“本步自己有多少 token”写进一张仅 <strong>384 字节（<code>6×16 int32</code>）</strong> 的控制表，通过 <code>dp_utils._run_ar()</code> 调用 <code>dist.all_reduce(MAX)</code>，求出全组最大 token 数 <code>max_num_tokens</code>（例如 <code>max(384, 0, 600) = 600</code>）。</span>
+              <span class="lang-en"><strong>Not passing activation tensors:</strong> Each of the 16 ranks writes its local token count into a tiny <strong>384-byte (<code>6×16 int32</code>)</strong> buffer and runs <code>dist.all_reduce(MAX)</code> so everyone obtains the same global <code>max_num_tokens</code> (e.g., <code>600</code>).</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>核心作用：</strong>让 16 张卡拿到<strong>同一个决策数字</strong>（0-token 空卡也必须参加同步并报 <code>0</code>）。只要全组都拿 <code>600 &gt; 512</code>，16 张卡就一起选 <code>ALLTOALL</code>；如果全组最大 ≤ 512，16 张卡就一起选 <code>MC2</code>，不会一边进 MC2、另一边进 ALLTOALL。</span>
+              <span class="lang-en"><strong>Why it matters:</strong> Every rank (including 0-token ranks) sees the exact same number and therefore selects the exact same kernel (all <code>MC2</code> or all <code>ALLTOALL</code>).</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-box green">
+          <h3><span class="lang-zh">什么是 <code>pad</code>：把短张量补成一样高，并用 <code>mask</code> 屏蔽空行</span><span class="lang-en">What <code>pad</code> Means: Equalize Heights with <code>x_active_mask</code></span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>光对表还不够：</strong>就算 16 张卡都决定走 <code>ALLTOALL</code> 或 <code>MC2</code>，各卡手里的数据行数仍不相等——有的是 <code>[384, H]</code>、空卡是 <code>[0, H]</code>、峰值卡是 <code>[600, H]</code>，空张量或不等高输入在静态图/融合算子下仍无法直接对齐执行。</span>
+              <span class="lang-en"><strong>Metadata alone is not enough:</strong> Even when all 16 pick the same kernel, tensor row counts differ (<code>[384, H]</code>, <code>[0, H]</code>, <code>[600, H]</code>), which fails static-shape or fused-kernel constraints.</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>补齐与屏蔽做法：</strong>行数不足 <code>max_num_tokens</code> 的卡往下补 0 占位行（<code>384</code> 补 <code>216</code> 行、<code>0</code> 补 <code>600</code> 行），把 16 张卡的张量全部拉齐为 <strong><code>[600, H]</code></strong>；同时附带一条布尔掩码 <code>x_active_mask</code>，真实 token 标 <code>True</code>、补出的空行标 <strong><code>False</code></strong>，算专家路由与输出时忽略 <code>False</code> 行，不影响精度。</span>
+              <span class="lang-en"><strong>Pad + mask mechanics:</strong> Short ranks append dummy rows (<code>384</code> pads <code>216</code>, <code>0</code> pads <code>600</code>) so all 16 tensors share <strong><code>[600, H]</code></strong>, while <code>x_active_mask</code> marks real rows <code>True</code> and padded rows <strong><code>False</code></strong> so MoE ignores dummies.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- FIGURE 2B: GEOMETRIC MATRIX + MASK CONCEPT DIAGRAM -->
+      <div class="diagram-wrap" style="margin-bottom:14px;">
+        <svg viewBox="0 0 1120 392" width="100%" style="max-width:1120px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+          <title>Geometric Matrix and Mask Diagram of allreduce + pad</title>
+          <desc>Side-by-side geometric illustration showing Left: allreduce exchanging 384-byte integer metadata across ranks with 384, 0, and 600 tokens to agree on max_num_tokens=600 (picking ALLTOALL together), and Right: padding the 384-row tensor (+216 dummy rows) and 0-row tensor (+600 dummy rows) to equal height [600, H] paired with x_active_mask strips distinguishing True real rows from False padded rows.</desc>
+          <defs>
+            <marker id="arr-t2c-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F4C81"/>
+            </marker>
+            <marker id="arr-t2c-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#065F46"/>
+            </marker>
+          </defs>
+
+          <rect x="1" y="1" width="1118" height="390" rx="8" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>
+          <rect x="1" y="1" width="1118" height="39" rx="8" fill="#EEF4FA"/>
+          <line x1="1" y1="40" x2="1119" y2="40" stroke="#BFD4E8" stroke-width="1.2"/>
+          <rect x="16" y="8" width="128" height="24" rx="4" fill="#0F4C81"/>
+          <text x="80" y="24.5" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF" data-zh="原理图解" data-en="Concept Diagram">原理图解</text>
+          <text x="158" y="25.5" font-size="14.5" font-weight="700" fill="#0F4C81" data-zh="一图看懂 allreduce 与 pad：左先对表取全局 max 选算子，右按 max 补齐等高矩阵并用 mask 屏蔽空行" data-en="allreduce vs pad Visually: Left Syncs Global Max Integer for Op Selection; Right Equalizes Tensor Heights with Mask">一图看懂 allreduce 与 pad：左先对表取全局 max 选算子，右按 max 补齐等高矩阵并用 mask 屏蔽空行</text>
+
+          <!-- LEFT PANEL: ALLREDUCE -->
+          <rect x="18" y="52" width="474" height="324" rx="8" fill="#F8FAFC" stroke="#BFD4E8" stroke-width="1.4"/>
+          <rect x="30" y="62" width="450" height="28" rx="4" fill="#DBEAFE"/>
+          <text x="255" y="81" text-anchor="middle" font-size="12.8" font-weight="700" fill="#0F4C81" data-zh="左半部分：allreduce = 先交换 384B 元数据取最大值" data-en="Left: allreduce = Exchange 384B Metadata for Global Max">左半部分：allreduce = 先交换 384B 元数据取最大值</text>
+
+          <!-- Before bars bottom baseline y=240; max height=130px corresponds to 600 tokens; 384 tokens => 83px -->
+          <text x="255" y="106" text-anchor="middle" font-size="11.2" font-weight="600" fill="#5B6575" data-zh="对齐前：各卡本地 token 行数高低不齐" data-en="Before sync: unequal local token heights">对齐前：各卡本地 token 行数高低不齐</text>
+
+          <line x1="44" y1="240" x2="274" y2="240" stroke="#9CA3AF" stroke-width="1.2"/>
+          <!-- Bar 1: r0..r14 = 384 rows -->
+          <rect x="58" y="157" width="48" height="83" rx="3" fill="#0F4C81"/>
+          <text x="82" y="198" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">384</text>
+          <text x="82" y="255" text-anchor="middle" font-size="10.8" font-weight="600" fill="#1F2937">r0..r14</text>
+
+          <!-- Bar 2: r5 = 0 rows -->
+          <rect x="135" y="232" width="48" height="8" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="159" y="225" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" data-zh="0 (空)" data-en="0 (idle)">0 (空)</text>
+          <text x="159" y="255" text-anchor="middle" font-size="10.8" font-weight="600" fill="#92400E">r5</text>
+
+          <!-- Bar 3: r15 = 600 rows -->
+          <rect x="212" y="114" width="48" height="126" rx="3" fill="#991B1B"/>
+          <text x="236" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">600</text>
+          <text x="236" y="255" text-anchor="middle" font-size="10.8" font-weight="600" fill="#991B1B">r15</text>
+
+          <!-- Metadata arrows to dist.all_reduce box -->
+          <line x1="268" y1="184" x2="314" y2="184" stroke="#0F4C81" stroke-width="2" marker-end="url(#arr-t2c-blue)"/>
+          <text x="291" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="#0F4C81">384,0,600</text>
+
+          <rect x="320" y="132" width="156" height="110" rx="6" fill="#FFFFFF" stroke="#0F4C81" stroke-width="1.6"/>
+          <text x="398" y="156" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0F4C81">dist.all_reduce(MAX)</text>
+          <text x="398" y="176" text-anchor="middle" font-size="10.8" fill="#374151" data-zh="仅传 384B 元数据表" data-en="Only 384B int32 table">仅传 384B 元数据表</text>
+          <rect x="332" y="188" width="132" height="42" rx="4" fill="#EEF4FA"/>
+          <text x="398" y="206" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F4C81" data-zh="输出同一最大值" data-en="Broadcasts max">输出同一最大值</text>
+          <text x="398" y="223" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">max = 600</text>
+
+          <!-- Outcome pill inside Left Panel -->
+          <rect x="30" y="274" width="450" height="88" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="255" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#0F4C81" data-zh="allreduce 结果：16 卡拿到同一个数字 max_num_tokens = 600" data-en="Result: All 16 ranks share exact max_num_tokens = 600">allreduce 结果：16 卡拿到同一个数字 max_num_tokens = 600</text>
+          <text x="255" y="321" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46" data-zh="600 &gt; 512 → 16 张卡统一进 ALLTOALL（步点与算子一致）" data-en="600 &gt; 512 → All 16 enter ALLTOALL together">600 &gt; 512 → 16 张卡统一进 ALLTOALL（步点与算子一致）</text>
+          <text x="255" y="344" text-anchor="middle" font-size="10.8" fill="#5B6575" data-zh="（若本步最大 ≤ 512，例如 384，则 16 张卡统一进 MC2）" data-en="(If max ≤ 512, e.g. 384, all 16 enter MC2 together)">（若本步最大 ≤ 512，例如 384，则 16 张卡统一进 MC2）</text>
+
+          <!-- RIGHT PANEL: PAD + X_ACTIVE_MASK -->
+          <rect x="506" y="52" width="596" height="324" rx="8" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.4"/>
+          <rect x="518" y="62" width="572" height="28" rx="4" fill="#D1FAE5"/>
+          <text x="804" y="81" text-anchor="middle" font-size="12.8" font-weight="700" fill="#065F46" data-zh="右半部分：pad + mask = 补齐等高矩阵 [600, H]，并用掩码屏蔽占位行" data-en="Right: pad + mask = Equalize Matrix Height [600, H] &amp; Ignore Dummy Rows">右半部分：pad + mask = 补齐等高矩阵 [600, H]，并用掩码屏蔽占位行</text>
+
+          <!-- Top & Bottom dashed alignment lines across all 3 equal-height matrix blocks (top y=114, bottom y=294, height=180) -->
+          <line x1="530" y1="114" x2="1080" y2="114" stroke="#065F46" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <line x1="530" y1="294" x2="1080" y2="294" stroke="#065F46" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <text x="804" y="106" text-anchor="middle" font-size="11.2" font-weight="700" fill="#065F46" data-zh="对齐后高度完全相同：每张卡均为 600 行 × H 维（总计 [600, H]）" data-en="Uniform tensor shape across all 16 ranks: [600, H]">对齐后高度完全相同：每张卡均为 600 行 × H 维（总计 [600, H]）</text>
+
+          <!-- Matrix Block 1: r0..r14 (384 real + 216 pad => 115px top + 65px bottom) -->
+          <rect x="546" y="114" width="110" height="115" fill="#0F4C81"/>
+          <text x="601" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF" data-zh="384 真实行" data-en="384 Real Rows">384 真实行</text>
+          <text x="601" y="184" text-anchor="middle" font-size="10.4" fill="#DBEAFE">[384, H]</text>
+          <rect x="546" y="229" width="110" height="65" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="601" y="259" text-anchor="middle" font-size="11" font-weight="700" fill="#374151" data-zh="pad 补 216 行" data-en="Pad +216 Rows">pad 补 216 行</text>
+          <text x="601" y="276" text-anchor="middle" font-size="10" fill="#5B6575" data-zh="(填 0 占位)" data-en="(dummy zeros)">(填 0 占位)</text>
+          <!-- Adjacent mask strip 1 -->
+          <rect x="662" y="114" width="38" height="115" fill="#065F46"/>
+          <text x="681" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">True</text>
+          <rect x="662" y="229" width="38" height="65" fill="#FEF2F2" stroke="#991B1B" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="681" y="265" text-anchor="middle" font-size="10" font-weight="700" fill="#991B1B">False</text>
+          <text x="623" y="311" text-anchor="middle" font-size="11.2" font-weight="700" fill="#111827">r0..r14 → [600, H]</text>
+
+          <!-- Matrix Block 2: r5 empty (0 real + 600 pad => full 180px) -->
+          <rect x="734" y="114" width="110" height="180" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <text x="789" y="196" text-anchor="middle" font-size="11.5" font-weight="700" fill="#374151" data-zh="pad 补 600 行" data-en="Pad +600 Rows">pad 补 600 行</text>
+          <text x="789" y="216" text-anchor="middle" font-size="10.4" fill="#5B6575" data-zh="(原为 0 行空卡)" data-en="(was 0-row rank)">(原为 0 行空卡)</text>
+          <!-- Adjacent mask strip 2 -->
+          <rect x="850" y="114" width="38" height="180" fill="#FEF2F2" stroke="#991B1B" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="869" y="208" text-anchor="middle" font-size="10" font-weight="700" fill="#991B1B">False</text>
+          <text x="811" y="311" text-anchor="middle" font-size="11.2" font-weight="700" fill="#92400E" data-zh="r5 空卡 → [600, H]" data-en="r5 idle → [600, H]">r5 空卡 → [600, H]</text>
+
+          <!-- Matrix Block 3: r15 (600 real + 0 pad => full 180px) -->
+          <rect x="922" y="114" width="110" height="180" fill="#0F4C81"/>
+          <text x="977" y="196" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF" data-zh="600 真实行" data-en="600 Real Rows">600 真实行</text>
+          <text x="977" y="216" text-anchor="middle" font-size="10.4" fill="#DBEAFE" data-zh="无需 pad (补 0)" data-en="No pad (+0 rows)">无需 pad (补 0)</text>
+          <!-- Adjacent mask strip 3 -->
+          <rect x="1038" y="114" width="38" height="180" fill="#065F46"/>
+          <text x="1057" y="208" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">True</text>
+          <text x="999" y="311" text-anchor="middle" font-size="11.2" font-weight="700" fill="#111827">r15 → [600, H]</text>
+
+          <!-- Legend box inside Right Panel -->
+          <rect x="518" y="322" width="572" height="42" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="804" y="340" text-anchor="middle" font-size="11.2" font-weight="700" fill="#111827" data-zh="右列细条 = x_active_mask（伴随掩码）：True 正常参与 MoE 计算，False 在计算与累加阶段屏蔽" data-en="Thin strip = x_active_mask: True enters MoE compute; False is masked out and ignored">右列细条 = x_active_mask（伴随掩码）：True 正常参与 MoE 计算，False 在计算与累加阶段屏蔽</text>
+          <text x="804" y="357" text-anchor="middle" font-size="10.8" fill="#065F46" data-zh="结果：16 张卡不仅选了同一个算子，连输入张量高度都是完全一致的 [600, H]，且空卡结果不受干扰" data-en="Outcome: All 16 ranks share one kernel AND identical [600, H] shape without polluting outputs">结果：16 张卡不仅选了同一个算子，连输入张量高度都是完全一致的 [600, H]，且空卡结果不受干扰</text>
+        </svg>
+        <div class="diagram-caption">
+          <span class="lang-zh">图 2B：<code>allreduce</code>（384B 元数据取全局最大）与 <code>pad + x_active_mask</code>（补齐等高 <code>[600, H]</code> 并屏蔽占位行）几何示意</span>
+          <span class="lang-en">Figure 2B: Geometric view of <code>allreduce</code> (384B metadata max) and <code>pad + x_active_mask</code> (equalizing heights to <code>[600, H]</code> while masking dummy rows)</span>
+        </div>
       </div>
 
       <div class="diagram-wrap">
@@ -1577,8 +1727,8 @@
           <text x="560" y="466.5" text-anchor="middle" font-size="12.6" font-weight="600" fill="#FFFFFF" data-zh="效果：步点、算子原语、通信次数与张量形状一致（技术可行，但社区评审认为正常部署不触发，未合入主干）" data-en="Effect: Step, kernel, count &amp; shape unified (technically feasible, rejected upstream as unneeded in normal PD setups)">效果：步点、算子原语、通信次数与张量形状一致（技术可行，但社区评审认为正常部署不触发，未合入主干）</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 2B：<code>allreduce + pad</code> 三步同步机制及 <code>[384/0/600, H] → [600, H]</code> 示例</span>
-          <span class="lang-en">Figure 2B: Three-step <code>allreduce + pad</code> synchronization with concrete tensor padding example</span>
+          <span class="lang-zh">图 2C：<code>allreduce + pad</code> 三步执行流水线及 <code>[384/0/600, H] → [600, H]</code> 数值流转对照</span>
+          <span class="lang-en">Figure 2C: Three-step <code>allreduce + pad</code> execution pipeline and tensor shape progression</span>
         </div>
       </div>
 
