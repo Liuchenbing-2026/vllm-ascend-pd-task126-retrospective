@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>vLLM-Ascend 问题复盘合集：PD P节点KV滞留480s &amp; 任务126步点错位 | Retrospectives</title>
+  <title>vLLM-Ascend 问题复盘合集：PD P节点KV滞留480s &amp; MC2/ALLTOALL 步点错位 | Retrospectives</title>
   <style>
     :root {
       --bg: #f6f8fc;
@@ -473,9 +473,8 @@
           <span class="tab-badge">v0.30 → v0.32</span>
         </button>
         <button class="tab-btn is-t126" id="tab-btn-t126" role="tab" aria-selected="false" onclick="switchTab('t126')">
-          <span class="lang-zh">② 任务 126 · MC2/ALLTOALL 步点错位</span>
-          <span class="lang-en">② Task 126 · MC2/ALLTOALL Step Drift</span>
-          <span class="tab-badge">A3 DP16/EP16</span>
+          <span class="lang-zh">② MC2/ALLTOALL 步点错位</span>
+          <span class="lang-en">② MC2/ALLTOALL Step Drift</span>
         </button>
       </div>
 
@@ -497,11 +496,9 @@
           <a href="#sec-verify"><span class="lang-zh">5. 实机验证与沉淀</span><span class="lang-en">5. Verification</span></a>
         </div>
         <div class="subnav-group" id="subnav-t126">
-          <a href="#sec-mech"><span class="lang-zh">1. 根因机制</span><span class="lang-en">1. Mechanism</span></a>
-          <a href="#sec-exp"><span class="lang-zh">2. 7组隔离实验</span><span class="lang-en">2. Isolation Matrix</span></a>
-          <a href="#sec-dual"><span class="lang-zh">3. 双故障辨析</span><span class="lang-en">3. Dual Faults</span></a>
-          <a href="#sec-fix"><span class="lang-zh">4. 修复与代价</span><span class="lang-en">4. Resolution</span></a>
-          <a href="#sec-evo"><span class="lang-zh">5. 演进与边界</span><span class="lang-en">5. Evolution</span></a>
+          <a href="#sec-mech"><span class="lang-zh">1. 冲突机理展开</span><span class="lang-en">1. Conflict Mechanism</span></a>
+          <a href="#sec-pad"><span class="lang-zh">2. allreduce+pad 与社区结论</span><span class="lang-en">2. allreduce+pad &amp; Community</span></a>
+          <a href="#sec-status"><span class="lang-zh">3. 健康探针处置与现状</span><span class="lang-en">3. Probe Fix &amp; Status</span></a>
         </div>
       </div>
     </div>
@@ -573,9 +570,9 @@
       </div>
 
       <div class="diagram-wrap" style="margin-bottom:14px;">
-        <svg viewBox="0 0 1120 355" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+        <svg viewBox="0 0 1120 392" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
           <title>v0.30.0 Prefill KV Retention Fault Sequence</title>
-          <desc>Full-width sequence diagram showing how v0.30.0 pins Prefill KV blocks in delayed_free_requests for 480s when Proxy rewrites max_tokens=1 and Decode rejects or aborts without calling back ZMQ DONE due to missing vllm#57035 and #20605.</desc>
+          <desc>Full-width sequence diagram with concrete token length examples (max_model_len=2048; input=1800, max_tokens=1000; input=10, max_tokens=3000) showing how v0.30.0 pins Prefill KV blocks in delayed_free_requests until VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT (default 480s) triggers Force freed expired.</desc>
           <defs>
             <marker id="arr-blue-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
@@ -585,64 +582,68 @@
             </marker>
           </defs>
 
-          <rect x="1" y="1" width="1118" height="353" rx="14" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2"/>
+          <rect x="1" y="1" width="1118" height="390" rx="14" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2"/>
           <path d="M 1 15 Q 1 1 15 1 L 1105 1 Q 1119 1 1119 15 L 1119 40 L 1 40 Z" fill="#FEE2E2"/>
           <line x1="1" y1="40" x2="1119" y2="40" stroke="#FCA5A5" stroke-width="1.5"/>
           <rect x="16" y="8" width="112" height="24" rx="12" fill="#B91C1C"/>
           <text x="72" y="24.5" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">✕  v0.30.0</text>
-          <text x="142" y="25.5" font-size="15.5" font-weight="700" fill="#7F1D1D" data-zh="故障全链路：D 拒收吞回调 → P 节点 KV 锁死 480s" data-en="Fault Chain: D Rejection Drops Callback → P KV Locked 480s">故障全链路：D 拒收吞回调 → P 节点 KV 锁死 480s</text>
+          <text x="142" y="25.5" font-size="15" font-weight="700" fill="#7F1D1D" data-zh="故障全链路：D 拒收吞回调 → P 等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT (480s)" data-en="Fault Chain: D Rejects &amp; Drops DONE → P Waits VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT (480s)">故障全链路：D 拒收吞回调 → P 等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT (480s)</text>
 
-          <line x1="130" y1="84" x2="130" y2="302" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="400" y1="84" x2="400" y2="302" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="695" y1="84" x2="695" y2="302" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="985" y1="84" x2="985" y2="302" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <!-- Concrete Example Pill Bar -->
+          <rect x="16" y="46" width="1088" height="24" rx="7" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+          <text x="560" y="62.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#9A3412" data-zh="统一示例前提：max_model_len = 2048 ｜ 例1 普通超长: input=1800, max_tokens=1000 (和2800&gt;2048) ｜ 例2 单参数超长: input=10, max_tokens=3000" data-en="Concrete Examples (max_model_len = 2048): Ex1 Normal Over-Length: input=1800, max_tokens=1000 (sum 2800&gt;2048) ｜ Ex2 Single-Param: input=10, max_tokens=3000">统一示例前提：max_model_len = 2048 ｜ 例1 普通超长: input=1800, max_tokens=1000 (和2800&gt;2048) ｜ 例2 单参数超长: input=10, max_tokens=3000</text>
 
-          <rect x="50"  y="50" width="160" height="34" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
-          <text x="130" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Client</text>
-          <rect x="300" y="50" width="200" height="34" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
-          <text x="400" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Proxy</text>
-          <rect x="590" y="50" width="210" height="34" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
-          <text x="695" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Prefill (P)</text>
-          <rect x="885" y="50" width="200" height="34" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/>
-          <text x="985" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Decode (D)</text>
+          <line x1="130" y1="112" x2="130" y2="338" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="400" y1="112" x2="400" y2="338" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="695" y1="112" x2="695" y2="338" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="985" y1="112" x2="985" y2="338" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
 
-          <line x1="130" y1="112" x2="390" y2="112" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
-          <text x="265" y="103" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1E3A8A" data-zh="① 普通超长 / 单参数超长请求" data-en="① Normal over-length / max_tokens limit request">① 普通超长 / 单参数超长请求</text>
+          <rect x="50"  y="78" width="160" height="34" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+          <text x="130" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Client</text>
+          <rect x="300" y="78" width="200" height="34" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+          <text x="400" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Proxy</text>
+          <rect x="590" y="78" width="210" height="34" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+          <text x="695" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Prefill (P)</text>
+          <rect x="885" y="78" width="200" height="34" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/>
+          <text x="985" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Decode (D)</text>
 
-          <line x1="400" y1="142" x2="685" y2="142" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
-          <rect x="438" y="122" width="220" height="17" rx="3" fill="#FFFFFF"/>
-          <text x="548" y="135" text-anchor="middle" font-size="13.2" font-weight="600" fill="#5B21B6" data-zh="② Proxy 强改 max_tokens=1 发 P" data-en="② Proxy forces max_tokens=1 → P">② Proxy 强改 max_tokens=1 发 P</text>
+          <line x1="130" y1="138" x2="390" y2="138" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
+          <text x="260" y="129" text-anchor="middle" font-size="12.4" font-weight="700" fill="#1E3A8A" data-zh="① 发请求：例1(in=1800, max=1000) 或 例2(in=10, max=3000)" data-en="① Req: Ex1(in=1800, max=1000) or Ex2(in=10, max=3000)">① 发请求：例1(in=1800, max=1000) 或 例2(in=10, max=3000)</text>
 
-          <rect x="505" y="151" width="380" height="46" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
-          <text x="695" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E" data-zh="③ P 返回 200（非 EOS → finish_reason=length）" data-en="③ P returns 200 (non-EOS → finish_reason=length)">③ P 返回 200（非 EOS → finish_reason=length）</text>
-          <text x="695" y="189" text-anchor="middle" font-size="12.2" font-weight="700" fill="#B91C1C" data-zh="pull_scheduler 锁入 delayed_free_requests (等 480s)" data-en="pull_scheduler pins KV in delayed_free_requests (480s)">pull_scheduler 锁入 delayed_free_requests (等 480s)</text>
+          <line x1="400" y1="168" x2="685" y2="168" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
+          <rect x="404" y="149" width="286" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="547" y="161.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#5B21B6" data-zh="② 强改 max_tokens=1 发 P（1800+1=1801 ≤ 2048 放行!）" data-en="② Proxy forces max_tokens=1 → P (1800+1≤2048 passes!)">② 强改 max_tokens=1 发 P（1800+1=1801 ≤ 2048 放行!）</text>
 
-          <line x1="400" y1="218" x2="975" y2="218" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
-          <rect x="492" y="200" width="320" height="17" rx="3" fill="#FFFFFF"/>
-          <text x="652" y="213" text-anchor="middle" font-size="13.2" font-weight="700" fill="#1E3A8A" data-zh="④ 原样透传完整超长参数给 D" data-en="④ Forward original payload to D">④ 原样透传完整超长参数给 D</text>
+          <rect x="460" y="177" width="470" height="48" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+          <text x="695" y="196" text-anchor="middle" font-size="12.6" font-weight="700" fill="#92400E" data-zh="③ P 算完 Prefill 返回 200（非 EOS → finish_reason=length）" data-en="③ P finishes Prefill → 200 OK (non-EOS → finish_reason=length)">③ P 算完 Prefill 返回 200（非 EOS → finish_reason=length）</text>
+          <text x="695" y="216" text-anchor="middle" font-size="11.6" font-weight="700" fill="#B91C1C" data-zh="锁入 delayed_free_requests · 超时=VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(默认480s)" data-en="Pinned in delayed_free_requests · Timeout=VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(480s)">锁入 delayed_free_requests · 超时=VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(默认480s)</text>
 
-          <rect x="832" y="226" width="272" height="45" rx="8" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
-          <text x="968" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B" data-zh="⑤ 缺 vllm#57035 + #20605" data-en="⑤ Missing vllm#57035 + #20605">⑤ 缺 vllm#57035 + #20605</text>
-          <text x="968" y="263" text-anchor="middle" font-size="12.5" font-weight="600" fill="#B91C1C" data-zh="D 侧入口校验直接报 HTTP 400" data-en="D entry validation rejects with HTTP 400">D 侧入口校验直接报 HTTP 400</text>
+          <line x1="400" y1="246" x2="975" y2="246" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-a)"/>
+          <rect x="470" y="229" width="388" height="15" rx="3" fill="#FFFFFF"/>
+          <text x="664" y="241" text-anchor="middle" font-size="12.4" font-weight="700" fill="#1E3A8A" data-zh="④ 原样透传完整原参数给 D（in=1800, max=1000 或 max=3000）" data-en="④ Forward raw payload to D (in=1800, max=1000 or max=3000)">④ 原样透传完整原参数给 D（in=1800, max=1000 或 max=3000）</text>
 
-          <line x1="980" y1="293" x2="706" y2="293" stroke="#DC2626" stroke-width="2.8" stroke-dasharray="7,5" marker-end="url(#arr-red-a)"/>
-          <circle cx="845" cy="293" r="11" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
-          <text x="845" y="297.5" text-anchor="middle" font-size="13" font-weight="800" fill="#DC2626">✕</text>
-          <text x="848" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626" data-zh="吞掉释放回调 · 不发 ZMQ DONE" data-en="Drops callback · Never sends ZMQ DONE">吞掉释放回调 · 不发 ZMQ DONE</text>
+          <rect x="752" y="254" width="352" height="47" rx="8" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+          <text x="928" y="273" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B" data-zh="⑤ 缺 #57035+#20605：例1 扣上限 2048-1000=1048&lt;1800 / 例2 3000&gt;2048" data-en="⑤ Missing #57035+#20605: Ex1 2048-1000=1048&lt;1800 / Ex2 3000&gt;2048">⑤ 缺 #57035+#20605：例1 扣上限 2048-1000=1048&lt;1800 / 例2 3000&gt;2048</text>
+          <text x="928" y="292" text-anchor="middle" font-size="12.2" font-weight="700" fill="#B91C1C" data-zh="D 侧入口校验直接报 HTTP 400 拒收" data-en="D entry validation rejects with HTTP 400">D 侧入口校验直接报 HTTP 400 拒收</text>
 
-          <rect x="16" y="308" width="1088" height="37" rx="9" fill="#B91C1C"/>
-          <text x="560" y="331" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" data-zh="无 DONE 通知 → P 节点 KV 锁死 480s（算力空闲 · WAITING 积压 · TTFT 飙升）" data-en="No DONE → P KV pinned for 480s (Idle NPU · WAITING queue buildup · TTFT spikes)">无 DONE 通知 → P 节点 KV 锁死 480s（算力空闲 · WAITING 积压 · TTFT 飙升）</text>
+          <line x1="980" y1="323" x2="706" y2="323" stroke="#DC2626" stroke-width="2.8" stroke-dasharray="7,5" marker-end="url(#arr-red-a)"/>
+          <circle cx="845" cy="323" r="11" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+          <text x="845" y="327.5" text-anchor="middle" font-size="13" font-weight="800" fill="#DC2626">✕</text>
+          <text x="848" y="310" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626" data-zh="吞掉释放回调 · 不发 ZMQ DONE" data-en="Drops callback · Never sends ZMQ DONE">吞掉释放回调 · 不发 ZMQ DONE</text>
+
+          <rect x="16" y="343" width="1088" height="39" rx="9" fill="#B91C1C"/>
+          <text x="560" y="367" text-anchor="middle" font-size="13.2" font-weight="700" fill="#FFFFFF" data-zh="无 DONE 通知 → 硬等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(默认480s) 到期 Force freed expired（算力空·WAITING积压）" data-en="No DONE → P waits VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT (480s) for Force freed expired (Idle NPU · WAITING piles up)">无 DONE 通知 → 硬等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(默认480s) 到期 Force freed expired（算力空·WAITING积压）</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 1A：<code>v0.30.0</code> 故障全链路（Proxy 两跳参数不对等 + <code>delayed_free_requests</code> + D 侧吞掉释放回调）</span>
-          <span class="lang-en">Figure 1A: Full <code>v0.30.0</code> fault sequence showing asymmetric two-hop params, <code>delayed_free_requests</code>, and dropped callback</span>
+          <span class="lang-zh">图 1A：<code>v0.30.0</code> 故障全链路（具象序列 <code>max_model_len=2048</code> ＋ Proxy 两跳参数不对等 ＋ 等 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code> 超时强释）</span>
+          <span class="lang-en">Figure 1A: <code>v0.30.0</code> fault chain with concrete lengths (<code>max_model_len=2048</code>) waiting for <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code></span>
         </div>
       </div>
 
-      <div class="diagram-wrap">
-        <svg viewBox="0 0 1120 400" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
-          <title>v0.32.0rc1 Dual-Path Fix Sequence</title>
-          <desc>Full-width sequence diagram showing how v0.32.0rc1 fixes PD Prefill KV retention via Path A (vllm#57035 auto-clamping to avoid 400) and Path B (OpenAIServing rejection cleanup hook plus vllm-ascend#20605 sending ZMQ DONE to free delayed_free_requests immediately).</desc>
+      <div class="diagram-wrap" style="margin-bottom:14px;">
+        <svg viewBox="0 0 1120 438" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+          <title>v0.32.0rc1 Dual-Path Fix Sequence (Fallback Closed Loop)</title>
+          <desc>Full-width sequence diagram with concrete token lengths showing how v0.32.0rc1 fixes KV retention via Path A (vllm#57035 clamping max_tokens from 1000 to 248) and Path B (OpenAIServing hook plus #20605 sending ZMQ DONE before VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s), while noting Path B still wastes one Prefill compute on P.</desc>
           <defs>
             <marker id="arr-blue-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
@@ -652,61 +653,161 @@
             </marker>
           </defs>
 
-          <rect x="1" y="1" width="1118" height="398" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2"/>
+          <rect x="1" y="1" width="1118" height="436" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2"/>
           <path d="M 1 15 Q 1 1 15 1 L 1105 1 Q 1119 1 1119 15 L 1119 40 L 1 40 Z" fill="#D1FAE5"/>
           <line x1="1" y1="40" x2="1119" y2="40" stroke="#6EE7B7" stroke-width="1.5"/>
           <rect x="16" y="8" width="134" height="24" rx="12" fill="#047857"/>
           <text x="83" y="24.5" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">✓  v0.32.0rc1</text>
-          <text x="164" y="25.5" font-size="15.5" font-weight="700" fill="#064E3B" data-zh="修复闭环：路径 A 源头不报错 + 路径 B 拒收必释放 → P 节点毫秒级归零" data-en="Fix Loop: Path A Auto-Clamp + Path B Active DONE → Millisecond P Release">修复闭环：路径 A 源头不报错 + 路径 B 拒收必释放 → P 节点毫秒级归零</text>
+          <text x="164" y="25.5" font-size="15" font-weight="700" fill="#064E3B" data-zh="保底闭环（不锁 KV，但路径 B 仍白算 P Prefill · 不等 480s 超时）" data-en="Fallback Loop (No KV Lock, but Path B Still Wastes P · Zero 480s Wait)">保底闭环（不锁 KV，但路径 B 仍白算 P Prefill · 不等 480s 超时）</text>
 
-          <line x1="130" y1="84" x2="130" y2="346" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="400" y1="84" x2="400" y2="346" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="695" y1="84" x2="695" y2="346" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
-          <line x1="985" y1="84" x2="985" y2="346" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <!-- Concrete Example Pill Bar -->
+          <rect x="16" y="46" width="1088" height="24" rx="7" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+          <text x="560" y="62.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#065F46" data-zh="统一示例：max_model_len = 2048 ｜ 路径 A: input=1800, max_tokens=1000 → 自动 clamp 为 248 ｜ 路径 B: input=10, max_tokens=3000" data-en="Concrete Examples (max_model_len = 2048): Path A: in=1800, max=1000 → clamped to 248 ｜ Path B: in=10, max=3000">统一示例：max_model_len = 2048 ｜ 路径 A: input=1800, max_tokens=1000 → 自动 clamp 为 248 ｜ 路径 B: input=10, max_tokens=3000</text>
 
-          <rect x="50"  y="50" width="160" height="34" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
-          <text x="130" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Client</text>
-          <rect x="300" y="50" width="200" height="34" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
-          <text x="400" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Proxy</text>
-          <rect x="590" y="50" width="210" height="34" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
-          <text x="695" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Prefill (P)</text>
-          <rect x="885" y="50" width="200" height="34" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.6"/>
-          <text x="985" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Decode (D)</text>
+          <line x1="130" y1="112" x2="130" y2="386" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="400" y1="112" x2="400" y2="386" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="695" y1="112" x2="695" y2="386" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="985" y1="112" x2="985" y2="386" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
 
-          <line x1="130" y1="110" x2="390" y2="110" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
-          <text x="265" y="102" text-anchor="middle" font-size="13.2" font-weight="600" fill="#1E3A8A" data-zh="① 普通超长 / 单参数超长请求" data-en="① Normal over-length / max_tokens limit request">① 普通超长 / 单参数超长请求</text>
+          <rect x="50"  y="78" width="160" height="34" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+          <text x="130" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Client</text>
+          <rect x="300" y="78" width="200" height="34" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+          <text x="400" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Proxy</text>
+          <rect x="590" y="78" width="210" height="34" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+          <text x="695" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Prefill (P)</text>
+          <rect x="885" y="78" width="200" height="34" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.6"/>
+          <text x="985" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Decode (D)</text>
 
-          <line x1="400" y1="136" x2="685" y2="136" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
-          <rect x="438" y="117" width="220" height="16" rx="3" fill="#FFFFFF"/>
-          <text x="548" y="130" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6" data-zh="② Proxy 强改 max_tokens=1 发 P" data-en="② Proxy forces max_tokens=1 → P">② Proxy 强改 max_tokens=1 发 P</text>
+          <line x1="130" y1="136" x2="390" y2="136" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
+          <text x="260" y="128" text-anchor="middle" font-size="12.4" font-weight="700" fill="#1E3A8A" data-zh="① 发请求：A(in=1800, max=1000) 或 B(in=10, max=3000)" data-en="① Req: A(in=1800, max=1000) or B(in=10, max=3000)">① 发请求：A(in=1800, max=1000) 或 B(in=10, max=3000)</text>
 
-          <rect x="555" y="144" width="280" height="30" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6"/>
-          <text x="695" y="164" text-anchor="middle" font-size="12.8" font-weight="700" fill="#92400E" data-zh="③ P 返回 200 · KV 暂锁 delayed_free" data-en="③ P returns 200 · Temp pin in delayed_free">③ P 返回 200 · KV 暂锁 delayed_free</text>
+          <line x1="400" y1="164" x2="685" y2="164" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
+          <rect x="425" y="146" width="246" height="15" rx="3" fill="#FFFFFF"/>
+          <text x="548" y="158" text-anchor="middle" font-size="12.4" font-weight="700" fill="#5B21B6" data-zh="② Proxy 未校验直接改 max_tokens=1 发 P" data-en="② Proxy skips check &amp; sends max_tokens=1 → P">② Proxy 未校验直接改 max_tokens=1 发 P</text>
 
-          <line x1="400" y1="194" x2="975" y2="194" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
-          <rect x="498" y="177" width="308" height="16" rx="3" fill="#FFFFFF"/>
-          <text x="652" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A" data-zh="④ 透传完整原参数 → D 接管并触发双保险" data-en="④ Forward original payload → D dual-guard">④ 透传完整原参数 → D 接管并触发双保险</text>
+          <rect x="470" y="172" width="450" height="34" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6"/>
+          <text x="695" y="193" text-anchor="middle" font-size="11.8" font-weight="700" fill="#92400E" data-zh="③ P 返回 200 · 暂锁 delayed_free（超时阈值 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s；路径B白算P）" data-en="③ P returns 200 · delayed_free (timeout VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s; Path B wastes P)">③ P 返回 200 · 暂锁 delayed_free（超时阈值 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s；路径B白算P）</text>
 
-          <rect x="706" y="206" width="398" height="52" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
-          <text x="905" y="226" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857" data-zh="路径 A · 普通超长（input+max_tokens &gt; max_len，最高频）" data-en="Path A · Normal over-length (input+max_tokens &gt; max_len)">路径 A · 普通超长（input+max_tokens &gt; max_len，最高频）</text>
-          <text x="905" y="246" text-anchor="middle" font-size="11.6" font-weight="600" fill="#065F46" data-zh="vllm#57035 取消扣减，get_max_tokens() 自动 clamp → 不报 400" data-en="vllm#57035 removes deduction; get_max_tokens() clamps → no 400">vllm#57035 取消扣减，get_max_tokens() 自动 clamp → 不报 400</text>
+          <line x1="400" y1="228" x2="975" y2="228" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-b)"/>
+          <rect x="478" y="211" width="356" height="15" rx="3" fill="#FFFFFF"/>
+          <text x="656" y="222.5" text-anchor="middle" font-size="12.4" font-weight="700" fill="#1E3A8A" data-zh="④ 透传完整原参数（max=1000 或 max=3000）→ D 触发双保险" data-en="④ Forward raw payload (max=1000 or 3000) → D dual-guard">④ 透传完整原参数（max=1000 或 max=3000）→ D 触发双保险</text>
 
-          <rect x="706" y="264" width="398" height="52" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
-          <text x="905" y="284" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857" data-zh="路径 B · 单参数超长（max_tokens &gt; max_model_len）" data-en="Path B · Single-param limit (max_tokens &gt; max_model_len)">路径 B · 单参数超长（max_tokens &gt; max_model_len）</text>
-          <text x="905" y="304" text-anchor="middle" font-size="11.6" font-weight="600" fill="#065F46" data-zh="OpenAIServing 钩子截获 400 + #20605 主动发 ZMQ DONE" data-en="OpenAIServing hook catches 400 + #20605 sends ZMQ DONE">OpenAIServing 钩子截获 400 + #20605 主动发 ZMQ DONE</text>
+          <rect x="706" y="238" width="398" height="52" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
+          <text x="905" y="258" text-anchor="middle" font-size="12.2" font-weight="700" fill="#047857" data-zh="路径 A · 普通超长（input=1800, max=1000 → 和 2800&gt;2048，最高频）" data-en="Path A · Normal over-length (in=1800, max=1000 → 2800&gt;2048)">路径 A · 普通超长（input=1800, max=1000 → 和 2800&gt;2048，最高频）</text>
+          <text x="905" y="278" text-anchor="middle" font-size="11.5" font-weight="600" fill="#065F46" data-zh="vllm#57035 自动 clamp 为 2048-1800=248 → D 正常 200 跑完（无浪费）" data-en="vllm#57035 clamps output to 2048-1800=248 → D finishes 200 OK">vllm#57035 自动 clamp 为 2048-1800=248 → D 正常 200 跑完（无浪费）</text>
 
-          <rect x="572" y="322" width="166" height="28" rx="7" fill="#D1FAE5" stroke="#059669" stroke-width="1.8"/>
-          <text x="655" y="341" text-anchor="middle" font-size="12.8" font-weight="700" fill="#065F46" data-zh="✓ 从 delayed_free 移除" data-en="✓ Evict delayed_free">✓ 从 delayed_free 移除</text>
+          <!-- Path B Amber Box to clearly highlight imperfection -->
+          <rect x="706" y="296" width="398" height="54" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+          <text x="905" y="316" text-anchor="middle" font-size="12.1" font-weight="700" fill="#B45309" data-zh="路径 B · 单参数超长（in=10, max=3000&gt;2048）· 不完美：P 已白算" data-en="Path B · Single-param (in=10, max=3000&gt;2048) · Imperfect: P wasted">路径 B · 单参数超长（in=10, max=3000&gt;2048）· 不完美：P 已白算</text>
+          <text x="905" y="336" text-anchor="middle" font-size="11.4" font-weight="600" fill="#92400E" data-zh="D 抛 400 → OpenAIServing 钩子 + #20605 主动回发 ZMQ DONE（事后救火释放）" data-en="D throws 400 → OpenAIServing hook + #20605 sends ZMQ DONE (post-hoc)">D 抛 400 → OpenAIServing 钩子 + #20605 主动回发 ZMQ DONE（事后救火释放）</text>
 
-          <line x1="985" y1="336" x2="746" y2="336" stroke="#059669" stroke-width="3" marker-end="url(#arr-green-b)"/>
-          <text x="868" y="328" text-anchor="middle" font-size="12.8" font-weight="700" fill="#047857" data-zh="主动回发 ZMQ DONE_RECVING_MSG" data-en="Actively send ZMQ DONE_RECVING_MSG">主动回发 ZMQ DONE_RECVING_MSG</text>
+          <rect x="570" y="357" width="174" height="28" rx="7" fill="#D1FAE5" stroke="#059669" stroke-width="1.8"/>
+          <text x="657" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#065F46" data-zh="✓ 秒摘 delayed_free" data-en="✓ Evict delayed_free">✓ 秒摘 delayed_free</text>
 
-          <rect x="16" y="355" width="1088" height="36" rx="9" fill="#047857"/>
-          <text x="560" y="378" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" data-zh="两条路径均闭环回发 ZMQ DONE → P 节点毫秒级释放 KV（A2 实测 Force freed expired = 0）" data-en="Both paths send ZMQ DONE → P frees KV in ms (Force freed expired = 0 on A2)">两条路径均闭环回发 ZMQ DONE → P 节点毫秒级释放 KV（A2 实测 Force freed expired = 0）</text>
+          <line x1="985" y1="371" x2="750" y2="371" stroke="#059669" stroke-width="3" marker-end="url(#arr-green-b)"/>
+          <text x="868" y="363" text-anchor="middle" font-size="12.2" font-weight="700" fill="#047857" data-zh="主动回发 ZMQ DONE_RECVING_MSG" data-en="Actively send ZMQ DONE_RECVING_MSG">主动回发 ZMQ DONE_RECVING_MSG</text>
+
+          <rect x="16" y="392" width="1088" height="37" rx="9" fill="#047857"/>
+          <text x="560" y="415" text-anchor="middle" font-size="13.2" font-weight="700" fill="#FFFFFF" data-zh="不等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(480s) 即毫秒释放（A2 实测 Force freed=0），但路径 B 仍白算 P → 见下图 1C 完美方案" data-en="Frees in ms before 480s timeout (A2 Force freed=0), yet Path B still wastes P compute → See Figure 1C below">不等 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT(480s) 即毫秒释放（A2 实测 Force freed=0），但路径 B 仍白算 P → 见下图 1C 完美方案</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 1B：<code>v0.32.0rc1</code> 双重保护闭环（路径 A 源头防 400 + 路径 B 异常必回传 ZMQ DONE）</span>
-          <span class="lang-en">Figure 1B: <code>v0.32.0rc1</code> dual-guard loop (Path A prevents 400 + Path B enforces ZMQ DONE on rejection/abort)</span>
+          <span class="lang-zh">图 1B：<code>v0.32.0rc1</code> 保底闭环（已彻底避免等待 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code>，但路径 B 在 P 节点白算一次 Prefill 仍不完美）</span>
+          <span class="lang-en">Figure 1B: <code>v0.32.0rc1</code> fallback loop (prevents 480s lock, yet Path B still wastes one Prefill pass on P)</span>
+        </div>
+      </div>
+
+      <!-- FIGURE 1C: PERFECT CLOSED-LOOP SOLUTION (OPTION B + ENGINE DUAL GUARD) -->
+      <div class="diagram-wrap" style="border-color:#a5b4fc;box-shadow:0 4px 18px rgba(67,56,202,0.08);">
+        <svg viewBox="0 0 1120 442" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+          <title>Perfect Solution: Proxy Pre-Prefill Guard (Commit 35e422f13) + v0.32 Engine Dual-Guard</title>
+          <desc>Full-width comparison diagram showing our verified Proxy fail-fast solution (fix/proxy-validate-max-tokens-before-prefill, Commit 35e422f13): Path B (input=10, max_tokens=3000 > 2048) is rejected immediately by Proxy before assign_instances() with 0 P/D hits and zero wasted compute, while Path A (input=1800, max_tokens=1000) succeeds with 200 OK via vllm#57035 auto-clamp (248) and ZMQ DONE release.</desc>
+          <defs>
+            <marker id="arr-blue-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="arr-purple-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D28D9"/>
+            </marker>
+            <marker id="arr-green-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+          </defs>
+
+          <rect x="1" y="1" width="1118" height="440" rx="14" fill="#FFFFFF" stroke="#818CF8" stroke-width="2.2"/>
+          <path d="M 1 15 Q 1 1 15 1 L 1105 1 Q 1119 1 1119 15 L 1119 40 L 1 40 Z" fill="#E0E7FF"/>
+          <line x1="1" y1="40" x2="1119" y2="40" stroke="#818CF8" stroke-width="1.5"/>
+          <rect x="16" y="8" width="118" height="24" rx="12" fill="#4338CA"/>
+          <text x="75" y="24.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">★  完美方案</text>
+          <text x="148" y="25.5" font-size="15" font-weight="700" fill="#1E1B4B" data-zh="方案 B Proxy 前置拦截（Commit 35e422f13）+ 引擎双保险 → 零锁死且零白算" data-en="Option B Proxy Pre-Prefill Guard (Commit 35e422f13) + Engine Dual-Guard → 0 Lock &amp; 0 Waste">方案 B Proxy 前置拦截（Commit 35e422f13）+ 引擎双保险 → 零锁死且零白算</text>
+
+          <!-- Context Pill Bar -->
+          <rect x="16" y="46" width="1088" height="24" rx="7" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.2"/>
+          <text x="560" y="62.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#312E81" data-zh="缓存上下文：WorkerRuntime 从 /models 懒加载缓存 max_model_len = 2048（实例池变化自动失效，取不到 fail-open 放行）" data-en="Cached Context: WorkerRuntime lazy-caches max_model_len = 2048 from /models (invalidated on pool change, fail-open if absent)">缓存上下文：WorkerRuntime 从 /models 懒加载缓存 max_model_len = 2048（实例池变化自动失效，取不到 fail-open 放行）</text>
+
+          <line x1="130" y1="112" x2="130" y2="390" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="400" y1="112" x2="400" y2="390" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="695" y1="112" x2="695" y2="390" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+          <line x1="985" y1="112" x2="985" y2="390" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="5,4"/>
+
+          <rect x="50"  y="78" width="160" height="34" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+          <text x="130" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Client</text>
+          <rect x="285" y="78" width="230" height="34" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.8"/>
+          <text x="400" y="100" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Proxy（前置校验）</text>
+          <rect x="590" y="78" width="210" height="34" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+          <text x="695" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Prefill (P)</text>
+          <rect x="885" y="78" width="200" height="34" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.6"/>
+          <text x="985" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Decode (D)</text>
+
+          <!-- Upper Lane: Path B Rejected at Proxy -->
+          <rect x="16" y="118" width="1088" height="106" rx="10" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="1.2"/>
+          <line x1="130" y1="142" x2="390" y2="142" stroke="#6D28D9" stroke-width="2.4" marker-end="url(#arr-purple-c)"/>
+          <text x="260" y="134" text-anchor="middle" font-size="12.2" font-weight="700" fill="#4C1D95" data-zh="① 例2 单参数超长：input=10, max_tokens=3000" data-en="① Ex2 Single-Param: input=10, max_tokens=3000">① 例2 单参数超长：input=10, max_tokens=3000</text>
+
+          <rect x="258" y="149" width="284" height="40" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+          <text x="400" y="166" text-anchor="middle" font-size="11.8" font-weight="700" fill="#4C1D95" data-zh="② assign_instances() 前直接校验：3000 &gt; 2048" data-en="② Check BEFORE assign_instances(): 3000 &gt; 2048">② assign_instances() 前直接校验：3000 &gt; 2048</text>
+          <text x="400" y="182" text-anchor="middle" font-size="11.4" font-weight="700" fill="#6D28D9" data-zh="校验 max_tokens / max_completion_tokens → 直接拦截！" data-en="Checks max_tokens &amp; max_completion_tokens → Reject!">校验 max_tokens / max_completion_tokens → 直接拦截！</text>
+
+          <line x1="390" y1="208" x2="140" y2="208" stroke="#6D28D9" stroke-width="2.8" marker-end="url(#arr-purple-c)"/>
+          <text x="265" y="201" text-anchor="middle" font-size="12.2" font-weight="700" fill="#5B21B6" data-zh="③ 秒回 HTTP 400 BadRequestError" data-en="③ Instant HTTP 400 BadRequestError">③ 秒回 HTTP 400 BadRequestError</text>
+
+          <rect x="576" y="148" width="238" height="48" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" stroke-dasharray="5,3"/>
+          <text x="695" y="169" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857" data-zh="P 节点：0 命中 · 0 白算" data-en="P Node: 0 Hits · 0 Wasted">P 节点：0 命中 · 0 白算</text>
+          <text x="695" y="187" text-anchor="middle" font-size="11.4" font-weight="600" fill="#065F46" data-zh="不进 delayed_free · 不涉 480s 超时" data-en="Never enters delayed_free / 480s timer">不进 delayed_free · 不涉 480s 超时</text>
+
+          <rect x="866" y="148" width="224" height="48" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" stroke-dasharray="5,3"/>
+          <text x="978" y="169" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857" data-zh="D 节点：0 命中（实测 0）" data-en="D Node: 0 Hits (Verified)">D 节点：0 命中（实测 0）</text>
+          <text x="978" y="187" text-anchor="middle" font-size="11.4" font-weight="600" fill="#065F46" data-zh="v0.32 引擎双保险仅作最终兜底" data-en="v0.32 engine hook kept as safety net">v0.32 引擎双保险仅作最终兜底</text>
+
+          <!-- Lane Divider -->
+          <line x1="22" y1="233" x2="1098" y2="233" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="6,4"/>
+
+          <!-- Lower Lane: Path A Auto-Clamped and Completed -->
+          <line x1="130" y1="258" x2="390" y2="258" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-c)"/>
+          <text x="260" y="250" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1E3A8A" data-zh="④ 例1 普通超长：input=1800, max_tokens=1000" data-en="④ Ex1 Normal Over-Length: in=1800, max=1000">④ 例1 普通超长：input=1800, max_tokens=1000</text>
+
+          <line x1="400" y1="286" x2="685" y2="286" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-c)"/>
+          <rect x="406" y="268" width="278" height="15" rx="3" fill="#FFFFFF"/>
+          <text x="545" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#047857" data-zh="⑤ 1000 ≤ 2048 校验放行 → 改 max_tokens=1 发 P" data-en="⑤ 1000≤2048 passes → max_tokens=1 → P">⑤ 1000 ≤ 2048 校验放行 → 改 max_tokens=1 发 P</text>
+
+          <rect x="550" y="294" width="290" height="29" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6"/>
+          <text x="695" y="313" text-anchor="middle" font-size="11.8" font-weight="700" fill="#92400E" data-zh="⑥ P 有效算完 1800 tok Prefill → 200 暂锁 KV" data-en="⑥ P computes valid 1800-tok Prefill → 200">⑥ P 有效算完 1800 tok Prefill → 200 暂锁 KV</text>
+
+          <line x1="400" y1="341" x2="975" y2="341" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue-c)"/>
+          <rect x="495" y="325" width="320" height="14" rx="3" fill="#FFFFFF"/>
+          <text x="655" y="336.5" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A" data-zh="⑦ 透传原参数 (in=1800, max=1000) → D" data-en="⑦ Forward (in=1800, max=1000) → D">⑦ 透传原参数 (in=1800, max=1000) → D</text>
+
+          <rect x="752" y="348" width="348" height="40" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
+          <text x="926" y="365" text-anchor="middle" font-size="11.8" font-weight="700" fill="#047857" data-zh="⑧ vllm#57035 自动 clamp 输出为 2048-1800=248" data-en="⑧ vllm#57035 auto-clamps output to 2048-1800=248">⑧ vllm#57035 自动 clamp 输出为 2048-1800=248</text>
+          <text x="926" y="381" text-anchor="middle" font-size="11.4" font-weight="600" fill="#065F46" data-zh="D 正常 200 跑完 → 立即回发 ZMQ DONE 释放 P" data-en="D returns 200 OK → Sends ZMQ DONE to free P">D 正常 200 跑完 → 立即回发 ZMQ DONE 释放 P</text>
+
+          <line x1="752" y1="372" x2="706" y2="372" stroke="#059669" stroke-width="2.8" marker-end="url(#arr-green-c)"/>
+
+          <rect x="16" y="396" width="1088" height="37" rx="9" fill="#312E81"/>
+          <text x="560" y="419" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF" data-zh="完美闭环：场景 1 引擎 clamp 跑通 200 + 场景 2 Proxy 前置拦截 0 P/D 命中（绕过 delayed_free 与 480s 超时 · 单测 101/101 PASS）" data-en="Perfect Loop: Ex1 clamped 200 OK + Ex2 Proxy Fail-Fast 0 P/D Hits (bypasses delayed_free &amp; 480s timeout · 101/101 PASS)">完美闭环：场景 1 引擎 clamp 跑通 200 + 场景 2 Proxy 前置拦截 0 P/D 命中（绕过 delayed_free 与 480s 超时 · 单测 101/101 PASS）</text>
+        </svg>
+        <div class="diagram-caption">
+          <span class="lang-zh">图 1C：终极完美对比方案（Proxy 发 P 前前置拦截场景 2 实现零命中省算力 + <code>v0.32</code> 引擎 <code>#57035</code>/<code>#20605</code> 双保险兜底，分支 <code>35e422f13</code> 已获 0-NPU 真实子进程 <code>101/101</code> 闭环验证）</span>
+          <span class="lang-en">Figure 1C: Complete dual-layer comparison — Proxy pre-prefill guard eliminates wasted P compute on Scenario 2 (101/101 subprocess verified on <code>35e422f13</code>), paired with <code>v0.32</code> engine safety nets</span>
         </div>
       </div>
 
@@ -755,8 +856,8 @@
 
         <div class="principle-card is-green">
           <h3>
-            <span class="lang-zh">③ 路径 B：<code>OpenAIServing</code> 钩子 + <code>#20605</code> 接力原理</span>
-            <span class="lang-en">③ Path B: <code>OpenAIServing</code> Hook + <code>#20605</code> Relay</span>
+            <span class="lang-zh">③ 路径 B：<code>OpenAIServing</code> 钩子 + <code>#20605</code> 接力（保底但仍不完美）</span>
+            <span class="lang-en">③ Path B: <code>OpenAIServing</code> + <code>#20605</code> (Safe Fallback, Imperfect)</span>
           </h3>
           <ul>
             <li>
@@ -765,13 +866,83 @@
             </li>
             <li>
               <span class="lang-zh"><strong>第二棒（Connector 发送 ZMQ DONE）：</strong><code>v0.30.0</code> 的 <code>MooncakeConnectorV2</code> 对“未分配 KV 块即被拒收”的请求直接跳过释放通知（吞掉第一棒回调）；<code>vllm-ascend#20605</code> 补齐 <code>do_remote_prefill=True</code> 提前向 P 发 ZMQ <code>DONE_RECVING_MSG</code>。</span>
-              <span class="lang-en"><strong>Relay 2 (Connector ZMQ DONE):</strong> Without <code>vllm-ascend#20605</code>, V2 ignores pre-alloc rejections and swallows Relay 1. With <code>#20605</code>, D sends ZMQ <code>DONE_RECVING_MSG</code> when <code>do_remote_prefill=True</code>.</span>
+              <span class="lang-en"><strong>Relay 2 (Connector ZMQ DONE):</strong> <code>v0.30.0</code>'s <code>MooncakeConnectorV2</code> skips release notifications for pre-allocation rejections (swallowing Relay 1); <code>vllm-ascend#20605</code> adds <code>do_remote_prefill=True</code> to send ZMQ <code>DONE_RECVING_MSG</code> early.</span>
             </li>
             <li>
-              <span class="lang-zh"><strong>效果：</strong>即使 D 侧入口校验报 400 拒收，P 节点也能在毫秒级收到 DONE 并解锁 KV 显存。</span>
-              <span class="lang-en"><strong>Outcome:</strong> Even when D entry validation rejects with 400, P receives DONE and frees KV within milliseconds.</span>
+              <span class="lang-zh"><strong>保底效果：</strong>即使 D 侧入口校验报 400 拒收，P 节点也能在毫秒级收到 DONE 并解锁 KV 显存（不等 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code>）。</span>
+              <span class="lang-en"><strong>Fallback effect:</strong> Even when D rejects with 400, P receives DONE in milliseconds and unlocks KV before <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code>.</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>不完美之处（为何还需方案 B）：</strong>属于“事后救火”——D 虽秒释放，但 P 节点已经把注定失败的请求<strong>白算了一遍 Prefill</strong>、挂了一次 <code>delayed_free</code> 并走了一轮 ZMQ DONE 往返，浪费 NPU 算力与网络开销。</span>
+              <span class="lang-en"><strong>Why imperfect:</strong> It is post-hoc cleanup—P still wastes a full Prefill forward pass, locks <code>delayed_free</code>, and triggers a pointless ZMQ DONE round-trip for an already-invalid request.</span>
             </li>
           </ul>
+        </div>
+      </div>
+
+      <!-- EXPANDED DEEP-DIVE FOR OPTION B (PERFECT FIX) -->
+      <div style="margin-top:16px;border-radius:14px;border:2px solid #8b5cf6;background:linear-gradient(180deg,#faf5ff 0%,#ffffff 100%);padding:18px 20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16.2px;color:#4c1d95;">
+            <span class="lang-zh">④ 完美根治展开：方案 B · Proxy 发 P 前前置拦截（分支 <code>fix/proxy-validate-max-tokens-before-prefill</code> · Commit <code>35e422f13</code>）</span>
+            <span class="lang-en">④ Deep Dive: Option B · Proxy Pre-Prefill Fail-Fast Guard (Branch <code>fix/proxy-validate-max-tokens-before-prefill</code> · Commit <code>35e422f13</code>)</span>
+          </h3>
+          <span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">
+            <span class="lang-zh">★ 0 P/D 命中 · 0 Prefill 白算 · 101/101 单测闭环</span>
+            <span class="lang-en">★ 0 P/D Hits · 0 Wasted Prefill · 101/101 UT Passed</span>
+          </span>
+        </div>
+
+        <div class="grid-2" style="gap:14px;">
+          <div style="background:#ffffff;border:1px solid #ddd6fe;border-radius:10px;padding:14px 16px;">
+            <h4 style="margin:0 0 8px;font-size:14.2px;color:#4c1d95;">
+              <span class="lang-zh">核心设计（4 个精确工程点 · <code>load_balance_proxy_server_example.py</code> <code>+91/-1</code> 行）</span>
+              <span class="lang-en">Core Design (4 Key Mechanisms · <code>+91/-1</code> lines in Proxy)</span>
+            </h4>
+            <ul style="margin:0;padding-left:18px;font-size:13px;color:#1e293b;line-height:1.55;">
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>1. <code>/models</code> 懒加载 + 内存热缓存：</strong>首次遇到带 <code>max_tokens</code> / <code>max_completion_tokens</code> 的请求时，<code>WorkerRuntime.get_model_max_len()</code> 在 <code>self._models_lock</code> 保护下从后端（优先 Decode）拉取 <code>/models</code>，缓存 <code>{model_id: max_model_len}</code>；<code>handle_models_impl()</code> 透传时也顺路刷新缓存。热路径仅做 O(1) 字典查找，<strong>0 额外 RTT 开销</strong>。</span>
+                <span class="lang-en"><strong>1. Lazy-Fetch &amp; Hot Cache:</strong> On first token-capped request, <code>WorkerRuntime.get_model_max_len()</code> fetches <code>/models</code> under <code>self._models_lock</code> and caches <code>{model_id: max_model_len}</code> (also populated passively in <code>handle_models_impl()</code>). Hot path is O(1) dict lookup with zero extra RTT.</span>
+              </li>
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>2. 实例池动态失效 + 严格 Fail-Open：</strong><code>_sync_clients()</code> 检测到 P/D 实例增删扩缩容时自动清空缓存并重置 <code>_models_synced = False</code>；若后端暂不可达、未返回 <code>max_model_len</code> 或多模型无法唯一匹配则返回 <code>None</code> 直接放行，<strong>绝不误杀正常流量</strong>。</span>
+                <span class="lang-en"><strong>2. Pool-Change Invalidation &amp; Fail-Open:</strong> <code>_sync_clients()</code> clears cached lengths whenever P/D pools change; if unreachable, absent, or ambiguous across multiple models, returns <code>None</code> and fails open safely to engine guards.</span>
+              </li>
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>3. <code>assign_instances()</code> 前秒拦（P/D 零命中）：</strong>在 <code>handle_completions_impl()</code> 调度实例之前调用 <code>_validate_max_tokens_against_model_len()</code>，同时校验 <code>max_tokens</code> 与 <code>max_completion_tokens</code>（严格排除 <code>bool</code>），超过 <code>max_model_len</code> 立即返回标准 OpenAI 格式 <code>HTTP 400 BadRequestError</code>——<strong>不占路由槽位、P/D 零命中、不产生 KV 块与 <code>delayed_free</code></strong>。</span>
+                <span class="lang-en"><strong>3. Pre-Dispatch Check (0 P/D Hits):</strong> Before <code>assign_instances()</code>, <code>_validate_max_tokens_against_model_len()</code> checks integer <code>max_tokens</code> / <code>max_completion_tokens</code> (excluding <code>bool</code>), returning OpenAI <code>HTTP 400</code> early—zero P/D hits and zero KV allocation.</span>
+              </li>
+              <li>
+                <span class="lang-zh"><strong>4. 与场景 1 明确分工、各司其职：</strong>仅拦截代理层百分百确定非法的场景 2（纯整数比较）；场景 1（<code>input + max_tokens &gt; max_model_len</code>，如 <code>1800 + 1000 &gt; 2048</code>）因 Proxy 不做分词且 <code>vllm#57035</code> 可自动 clamp 为 <code>248</code> 正常返回 200，故意放行交由引擎闭环处理。</span>
+                <span class="lang-en"><strong>4. Clean Separation vs. Scenario 1:</strong> Only rejects deterministic Scenario 2 integer overflows at Proxy; Scenario 1 (<code>1800+1000&gt;2048</code>) stays pass-through so <code>vllm#57035</code> clamps to <code>248</code> and succeeds with 200 OK.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div style="background:#ffffff;border:1px solid #ddd6fe;border-radius:10px;padding:14px 16px;">
+            <h4 style="margin:0 0 8px;font-size:14.2px;color:#4c1d95;">
+              <span class="lang-zh">可闭环验证结论与真实验证边界（RED → GREEN 实证）</span>
+              <span class="lang-en">Verified Closure Evidence &amp; Scope Boundaries (RED → GREEN)</span>
+            </h4>
+            <ul style="margin:0;padding-left:18px;font-size:13px;color:#1e293b;line-height:1.55;">
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>真实子进程链路验证（<code>tests/ut/proxy/test_load_balance_proxy_server.py</code>）：</strong>用 <code>_isolated_proxy()</code> 启动真实 Proxy 进程对接 Mock P/D 服务，利用 <code>/__set_models__</code> 注入 <code>max_model_len=2048</code>，并通过 <code>/__request_count__</code> 实时统计 P 与 D 实际收到的 HTTP 请求次数。</span>
+                <span class="lang-en"><strong>Real Subprocess Harness:</strong> <code>_isolated_proxy()</code> spawns an actual Proxy process against Mock P/D servers, injecting <code>max_model_len=2048</code> via <code>/__set_models__</code> and asserting exact P/D hit counts via <code>/__request_count__</code>.</span>
+              </li>
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>RED → GREEN 严格反证：</strong>补丁前跑新增用例（<code>max_tokens=3000</code> 与 <code>max_completion_tokens=3000</code>）失败 <code>2 failed (assert 200 == 400)</code>；合入补丁后全量 <code>pytest tests/ut/proxy/ -v</code> <strong><code>101 passed in 20.42s</code></strong>，验证超限请求稳定回 400 且 <strong>Prefill 命中 = <code>0</code>、Decode 命中 = <code>0</code></strong>，同时覆盖合法放行、单模型默认、实例池重建失效与无字段 fail-open。</span>
+                <span class="lang-en"><strong>RED → GREEN Proof:</strong> Pre-fix failed <code>2 failed (200==400)</code>; post-fix full <code>pytest tests/ut/proxy/</code> passed <strong>101/101 (20.42s)</strong>, proving HTTP 400 with <strong>Prefill hits = <code>0</code>, Decode hits = <code>0</code></strong>, plus pass-through, pool invalidation, and fail-open cases.</span>
+              </li>
+              <li style="margin-bottom:6px;">
+                <span class="lang-zh"><strong>静态门禁全绿：</strong><code>ruff check</code> PASS、<code>mypy</code>（Python 3.10–3.12 <code>--ignore-missing-imports</code>）PASS、<code>check_vllm_ascend_pins.sh</code> PASS。</span>
+                <span class="lang-en"><strong>Static Gates All Green:</strong> <code>ruff</code> PASS, <code>mypy</code> (Py3.10–3.12 <code>--ignore-missing-imports</code>) PASS, and <code>check_vllm_ascend_pins.sh</code> PASS.</span>
+              </li>
+              <li>
+                <span class="lang-zh"><strong>双层合体完全体：</strong>引擎兜底（<code>v0.32.0rc1</code> + <code>#57035</code> + <code>OpenAIServing</code> + <code>#20605</code>）已在 <strong>Atlas 800I A2 1P1D</strong> 实机验证 <code>Force freed expired = 0</code>；Proxy 前置拦截（<code>35e422f13</code>）已在 0-NPU 真实子进程全绿闭环（尚待 A2 1P1D 实机联调确认）；两者组合即既不锁 KV 480s、也不白算 P 算力。</span>
+                <span class="lang-en"><strong>Complete Dual-Layer Defense:</strong> Engine fallback already verified live on A2 1P1D (<code>Force freed=0</code>); Proxy guard (<code>35e422f13</code>) verified 101/101 in 0-NPU subprocesses (live A2 1P1D E2E run pending). Combined: zero 480s KV pins AND zero wasted P compute.</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -1001,8 +1172,8 @@
               <span class="lang-en"><strong>Pushed Branch</strong>: <code>fix/proxy-validate-max-tokens-before-prefill</code> (<code>35e422f13</code> on <code>upstream/main</code>) caches <code>max_model_len</code> from backend <code>/models</code> (invalidated on pool change, fail-open if absent).</span>
             </li>
             <li>
-              <span class="lang-zh"><strong>P/D 零命中</strong>：在 <code>handle_completions_impl()</code> 调 <code>assign_instances()</code> 前校验 <code>max_tokens</code> / <code>max_completion_tokens &gt; max_model_len</code> 直接回 400。<code>tests/ut/proxy/</code> RED→GREEN <strong>101/101 通过（20.42s）</strong>。</span>
-              <span class="lang-en"><strong>Zero P/D Hits</strong>: validates before <code>assign_instances()</code> to return 400 immediately; <code>tests/ut/proxy/</code> passed <strong>101/101 (20.42s)</strong> RED→GREEN.</span>
+              <span class="lang-zh"><strong>P/D 零命中</strong>：在 <code>handle_completions_impl()</code> 调 <code>assign_instances()</code> 前校验 <code>max_tokens</code> / <code>max_completion_tokens &gt; max_model_len</code> 直接回 400。<code>tests/ut/proxy/</code> RED→GREEN <strong>101/101 通过（20.42s）</strong>（完整机理与对比图见上文 <a href="#sec-mechanism">图 1C 与第 1 节第 ④ 块展开</a>）。</span>
+              <span class="lang-en"><strong>Zero P/D Hits</strong>: validates before <code>assign_instances()</code> to return 400 immediately; <code>tests/ut/proxy/</code> passed <strong>101/101 (20.42s)</strong> RED→GREEN (see <a href="#sec-mechanism">Figure 1C &amp; Section 1 Card ④</a> above).</span>
             </li>
           </ul>
         </div>
@@ -1091,528 +1262,371 @@
     <section class="hero hero-t126">
       <div class="hero-top">
         <span class="hero-tag">
-          <span class="lang-zh">任务 126 技术闭环复盘 · Atlas A3 DP16 / TP1 / EP16</span>
-          <span class="lang-en">Task 126 Technical Post-Mortem · Atlas A3 DP16 / TP1 / EP16</span>
+          <span class="lang-zh">技术机理复盘 · vLLM-Ascend MoE 集合通信</span>
+          <span class="lang-en">Mechanism Retrospective · vLLM-Ascend MoE Collectives</span>
         </span>
         <span class="hero-status">
-          <span class="lang-zh">✓ 已闭环 · 96/96 通过 · 0 shm 告警</span>
-          <span class="lang-en">✓ Closed · 96/96 Pass · 0 shm Alerts</span>
+          <span class="lang-zh">✓ 已修改健康探针逻辑 · 当前暂无问题</span>
+          <span class="lang-en">✓ Health Probe Logic Updated · No Issues</span>
         </span>
       </div>
       <h1>
-        <span class="lang-zh">任务 126 · MC2 与 ALLTOALL 并发卡死定位与闭环：步点错位根因复盘</span>
-        <span class="lang-en">Task 126 · Resolving Inference Hang with MC2 &amp; ALLTOALL: Step-Mismatch Root Cause</span>
+        <span class="lang-zh">MC2 / ALLTOALL 通信冲突与步点错位机制复盘</span>
+        <span class="lang-en">MC2 / ALLTOALL Collective Conflict &amp; Step Drift Retrospective</span>
       </h1>
       <p>
-        <span class="lang-zh">D 节点整机卡死的本质<strong>不是“选错了算子”</strong>，而是<strong>某个 rank 的 forward 步点与同伴对不上</strong>。集合通信按步点集合，多跑一圈、少跑一圈或混选不同算子，都会导致全组 16 个 rank 永久死等。本报告完整还原 7 组变量隔离实验、双独立故障辨析、修复方案及 TTFT 代价实测。</span>
-        <span class="lang-en">The Decode-pool hang was <strong>not simply choosing the wrong MoE op</strong>, but a <strong>forward step mismatch</strong> across ranks: skipping, extra-stepping (<code>dummy_run(1)</code>), or diverging between MC2 and ALLTOALL causes 15 dies to stall indefinitely waiting for the 16th participant.</span>
+        <span class="lang-zh">重点展开说明 MoE 多卡并行下“<strong>DP16 负载天然不均 → 步点错位 / 跨 512 阈值算子分叉 → EP16 全组永久 HANG</strong>”的底层机理，完整对比 <strong><code>allreduce + pad</code>（Step 1–3）</strong> 对齐方案探索与社区评审否决结论，以及修改健康探针逻辑后的当前状态。</span>
+        <span class="lang-en">A focused explanation of how natural DP16 load skew triggers step drift or cross-512 MC2 vs. ALLTOALL divergence into permanent EP16 hangs, how our three-step <code>allreduce + pad</code> design resolves it (and why upstream rejected adding it), and the current healthy state after updating health-probe logic.</span>
       </p>
       <div class="hero-meta">
-        <span><span class="lang-zh">环境：Atlas A3 (&lt;A3_HOST&gt;) · &lt;CONTAINER_NAME&gt;</span><span class="lang-en">Env: Atlas A3 (&lt;A3_HOST&gt;) · &lt;CONTAINER_NAME&gt;</span></span>
-        <span><span class="lang-zh">模型：DeepSeek-V4.1-Flash W4A8</span><span class="lang-en">Model: DeepSeek-V4.1-Flash W4A8</span></span>
-        <span><span class="lang-zh">框架：vLLM-Ascend 0.32.0rc1 · fused_mc2=2 · batched=384</span><span class="lang-en">Framework: vLLM-Ascend 0.32.0rc1 · fused_mc2=2 · batched=384</span></span>
-        <span><span class="lang-zh">归档基准：2026-11-29</span><span class="lang-en">Baseline: 2026-11-29</span></span>
+        <span><span class="lang-zh">并行形态：DP16 × EP16 MoE</span><span class="lang-en">Parallelism: DP16 × EP16 MoE</span></span>
+        <span><span class="lang-zh">算子分界：512 tokens（≤512 MC2 / &gt;512 ALLTOALL）</span><span class="lang-en">Threshold: 512 tokens (MC2 vs ALLTOALL)</span></span>
+        <span><span class="lang-zh">社区评审：allreduce + pad 可行但已否决</span><span class="lang-en">Upstream Review: allreduce+pad rejected</span></span>
+        <span><span class="lang-zh">当前状态：已改探针逻辑 · 暂无问题</span><span class="lang-en">Status: Probe Fixed · Currently Healthy</span></span>
       </div>
     </section>
 
     <!-- 3 TL;DR CARDS -->
     <section class="grid-3">
       <div class="kpi-card is-red">
-        <div class="kpi-label"><span class="lang-zh">核心结论 1 · 一句话本质</span><span class="lang-en">Finding 1 · Core Essence</span></div>
-        <div class="kpi-title"><span class="lang-zh">步点错一格 = 缺席 = 16 卡永久死等</span><span class="lang-en">1-Step Drift = Absence = 16-Die Deadlock</span></div>
+        <div class="kpi-label"><span class="lang-zh">结论 1 · 冲突与 HANG 机理</span><span class="lang-en">TL;DR 1 · Conflict Mechanism</span></div>
+        <div class="kpi-title"><span class="lang-zh">两种错误形态把 EP16 拖入永久等待</span><span class="lang-en">Two Error Modes Deadlock EP16 Permanently</span></div>
         <p class="kpi-desc">
-          <span class="lang-zh">进程存活、<code>/v1/models</code> 与 <code>/health</code> 均返回 200，不报错不抛栈；但 <code>num_requests_running</code> 恒为 0，15 个 die 空转，仅刷 <code>shm_broadcast 60s</code> 超时。</span>
-          <span class="lang-en">Processes stay alive (<code>/health</code> 200) without stack traces, while <code>num_requests_running</code> stays 0 and 15 dies spin emitting <code>shm_broadcast 60s</code> timeouts.</span>
+          <span class="lang-zh">负载不均（如 <code>384 vs 0</code> 或 <code>≤512 vs &gt;512</code>）叠加上错误抢跑补丁 <code>_dummy_run(1)</code> 或跳过 allreduce 自选算子，都会让 15 个 die 空转永久等第 16 个参与者，进程不报错不退出。</span>
+          <span class="lang-en">Natural DP skew combined with a premature <code>_dummy_run(1)</code> step or skipped allreduce across the 512-token threshold leaves 15 dies waiting forever for rank 16 with zero error exits.</span>
         </p>
       </div>
-      <div class="kpi-card is-red">
-        <div class="kpi-label"><span class="lang-zh">核心结论 2 · 两大真实触发源</span><span class="lang-en">Finding 2 · Two Real Triggers</span></div>
-        <div class="kpi-title"><span class="lang-zh">dummy_run(1) 补丁 + 重复 memcache 实例</span><span class="lang-en">dummy_run(1) Patch + Duplicate memcache</span></div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="lang-zh">结论 2 · allreduce + pad 探索与否决</span><span class="lang-en">TL;DR 2 · Code Exploration &amp; Rejection</span></div>
+        <div class="kpi-title"><span class="lang-zh">三步可从根上对齐，社区认为正常不触发</span><span class="lang-en">3-Step Fix Proven, Rejected by Community</span></div>
         <p class="kpi-desc">
-          <span class="lang-zh">① 自研 <code>dummy_run(1)</code> 补丁让 0-token rank 多跑一圈抢跑；② 3 个重复 <code>memcache_standalone.py</code> 致 <code>WhiteList FAIL</code>，请求进不了调度器。</span>
-          <span class="lang-en">① Custom <code>dummy_run(1)</code> patch made a 0-token rank run an extra step ahead; ② 3 duplicate <code>memcache_standalone.py</code> instances broke KV with <code>WhiteList FAIL</code>.</span>
+          <span class="lang-zh">验证并提交过“<code>dp_utils._run_ar()</code> 384B 对齐 + <code>x_active_mask=False</code> padding”方案，技术上可解决冲突；但社区评审认为规范场景不绕 P 直打 D 不会遇到，最终否决合入主干。</span>
+          <span class="lang-en">Our 3-step <code>dp_utils._run_ar()</code> + padded <code>x_active_mask=False</code> design works technically, but upstream rejected it because compliant deployments do not bypass P to hit D.</span>
         </p>
       </div>
       <div class="kpi-card is-green">
-        <div class="kpi-label"><span class="lang-zh">核心结论 3 · 交付方案与代价</span><span class="lang-en">Finding 3 · Fix &amp; Measured Cost</span></div>
-        <div class="kpi-title"><span class="lang-zh">回滚补丁 + 保留 DP AllReduce (+2.1% TTFT)</span><span class="lang-en">Revert Patch + Keep DP AllReduce (+2.1% TTFT)</span></div>
+        <div class="kpi-label"><span class="lang-zh">结论 3 · 当前处置与现状</span><span class="lang-en">TL;DR 3 · Current State</span></div>
+        <div class="kpi-title"><span class="lang-zh">已修改健康探针逻辑 · 当前暂无问题</span><span class="lang-en">Probe Logic Updated · Healthy Today</span></div>
         <p class="kpi-desc">
-          <span class="lang-zh">回滚补丁 + 单实例 memcache + <code>recompute_scheduler_enable=false</code>（保持 384B 元数据同步）：实测 <strong>96/96 全过、0 告警</strong>，单条 TTFT <code>10.53s → 10.75s</code>（噪声内）。</span>
-          <span class="lang-en">Revert patch + single memcache + <code>recompute_scheduler_enable=false</code> (384B DP sync): <strong>96/96 pass, 0 alerts</strong>; TTFT <code>10.53s → 10.75s</code> (within noise).</span>
+          <span class="lang-zh">已修正健康探针逻辑（停止绕过 P 直打 D 发推理请求），现网无需强改引擎主干代码，当前运行稳定暂无问题。</span>
+          <span class="lang-en">Health-probe logic has been updated so probes do not bypass P to send inference requests directly to D; production is currently healthy with no issues.</span>
         </p>
       </div>
     </section>
 
-    <!-- SECTION 1: MECHANISM -->
+    <!-- SECTION 1: CONFLICT MECHANISM EXPANDED -->
     <section class="section" id="sec-mech">
       <div class="section-head">
-        <h2><span class="sec-num">1</span><span class="lang-zh">根因机制：为什么“多跑一圈”就会全组永久卡死</span><span class="lang-en">Mechanism: Why Extra/Missing Steps Cause Permanent Deadlock</span></h2>
-        <span class="sec-sub"><span class="lang-zh">DP16（各管各批次）× EP16（必须同频集合通信）的冲突与对齐</span><span class="lang-en">Reconciling DP16 independent batching with EP16 synchronous MoE collectives</span></span>
+        <h2><span class="sec-num">1</span><span class="lang-zh">为什么会卡死：DP16 负载不均 → 两种错误形态 → EP16 永久 HANG</span><span class="lang-en">Conflict Mechanism: Skewed DP16 → Two Error Modes → Permanent EP16 Hang</span></h2>
+        <span class="sec-sub"><span class="lang-zh">从单步 token 差异到集合通信永久死锁的完整因果链</span><span class="lang-en">End-to-end causal chain from per-rank skew to collective deadlock</span></span>
       </div>
 
       <div class="diagram-wrap">
-        <svg viewBox="0 0 1120 406" width="100%" style="max-width:1160px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
-          <title>Task 126 Step-Mismatch Deadlock vs AllReduce Alignment Mechanism</title>
-          <desc>Top half shows how DP16 independent loads plus dummy_run(1) step drift or mixed MC2/ALLTOALL operator selection across 512 threshold stall 15 dies waiting on the 16th participant; bottom half shows how 384-byte DP metadata allreduce aligns max_num_tokens and operator selection across all 16 ranks.</desc>
+        <svg viewBox="0 0 1120 385" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+          <title>DP16 Skew and Dual Error Modes Causing EP16 Permanent Hang</title>
+          <desc>Three-stage diagram: (1) Natural DP16 load skew (rank 0-4,6-15 at 384 tokens, rank 5 at 0 tokens or above 512 on skip), (2) Two error forms (_dummy_run(1) premature jump vs skipped allreduce splitting MC2 and ALLTOALL), (3) EP16 permanent hang with 15 dies waiting forever, running stuck at 0, and shm_broadcast 60s spam.</desc>
           <defs>
-            <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <marker id="arr-t2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+            </marker>
+            <marker id="arr-t2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
             </marker>
-            <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          </defs>
+
+          <rect x="1" y="1" width="1118" height="383" rx="14" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2"/>
+          <path d="M 1 15 Q 1 1 15 1 L 1105 1 Q 1119 1 1119 15 L 1119 40 L 1 40 Z" fill="#FEF2F2"/>
+          <line x1="1" y1="40" x2="1119" y2="40" stroke="#FCA5A5" stroke-width="1.5"/>
+          <rect x="16" y="8" width="108" height="24" rx="12" fill="#B91C1C"/>
+          <text x="70" y="24.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">✕  死锁链路</text>
+          <text x="138" y="25.5" font-size="15" font-weight="700" fill="#7F1D1D" data-zh="冲突因果链：负载不均 → 抢跑 / 算子分叉（MC2 vs ALLTOALL）→ 15 卡永久等第 16 卡" data-en="Causal Chain: Load Skew → Step Drift / Op Split (MC2 vs ALLTOALL) → 15 Ranks Wait Forever">冲突因果链：负载不均 → 抢跑 / 算子分叉（MC2 vs ALLTOALL）→ 15 卡永久等第 16 卡</text>
+
+          <!-- Stage 1 -->
+          <rect x="20" y="56" width="320" height="306" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="34" y="68" width="292" height="30" rx="8" fill="#FEF3C7"/>
+          <text x="180" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#92400E" data-zh="1. DP16 各 rank 负载天然不均" data-en="1. Natural DP16 Load Skew">1. DP16 各 rank 负载天然不均</text>
+
+          <rect x="36" y="112" width="288" height="58" rx="8" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.4"/>
+          <text x="180" y="135" text-anchor="middle" font-size="12.6" font-weight="700" fill="#1E293B" data-zh="rank 0–4, 6–15：各调度 384 tokens" data-en="rank 0–4, 6–15: 384 tokens each">rank 0–4, 6–15：各调度 384 tokens</text>
+          <text x="180" y="156" text-anchor="middle" font-size="11.8" font-weight="600" fill="#047857" data-zh="单步 ≤ 512 → 判定走 MC2 算子" data-en="≤ 512 tokens → Selects MC2">单步 ≤ 512 → 判定走 MC2 算子</text>
+
+          <rect x="36" y="182" width="288" height="72" rx="8" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.6"/>
+          <text x="180" y="204" text-anchor="middle" font-size="12.6" font-weight="700" fill="#B45309" data-zh="形态一：rank 5 当前队列为空 (0 tokens)" data-en="Case A: rank 5 queue empty (0 tokens)">形态一：rank 5 当前队列为空 (0 tokens)</text>
+          <text x="180" y="224" text-anchor="middle" font-size="11.5" fill="#78350F" data-zh="并发波动 / 局部队列抽空时自然出现" data-en="Occurs naturally during burst jitter">并发波动 / 局部队列抽空时自然出现</text>
+          <text x="180" y="242" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A3412" data-zh="无任务但必须与同组保持同一步点" data-en="Idle yet must stay on exact same step">无任务但必须与同组保持同一步点</text>
+
+          <rect x="36" y="266" width="288" height="82" rx="8" fill="#FEF2F2" stroke="#F87171" stroke-width="1.6"/>
+          <text x="180" y="288" text-anchor="middle" font-size="12.4" font-weight="700" fill="#991B1B" data-zh="形态二：跳过 sync 后跨 512 阈值" data-en="Case B: Crosses 512 after skipping sync">形态二：跳过 sync 后跨 512 阈值</text>
+          <text x="180" y="308" text-anchor="middle" font-size="11.4" fill="#7F1D1D" data-zh="如非预期直打 D 请求/探针/重计算 &gt;512" data-en="e.g., direct D probe / recompute &gt; 512">如非预期直打 D 请求/探针/重计算 &gt;512</text>
+          <text x="180" y="328" text-anchor="middle" font-size="11.4" font-weight="700" fill="#B91C1C" data-zh="例：该 rank 达 600 tokens &gt; 512 门槛" data-en="Ex: single rank hits 600 tokens &gt; 512">例：该 rank 达 600 tokens &gt; 512 门槛</text>
+
+          <line x1="340" y1="209" x2="378" y2="209" stroke="#D97706" stroke-width="2.8" marker-end="url(#arr-t2-amber)"/>
+
+          <!-- Stage 2 -->
+          <rect x="384" y="56" width="358" height="306" rx="12" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+          <rect x="398" y="68" width="330" height="30" rx="8" fill="#FEE2E2"/>
+          <text x="563" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#991B1B" data-zh="2. 步点错位 / 算子分叉（两种错误形态）" data-en="2. Step Drift / Op Split (Two Error Modes)">2. 步点错位 / 算子分叉（两种错误形态）</text>
+
+          <rect x="400" y="114" width="326" height="106" rx="9" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.6"/>
+          <text x="563" y="136" text-anchor="middle" font-size="12.6" font-weight="800" fill="#B91C1C" data-zh="① 错误补丁 _dummy_run(1)：步点抢跑" data-en="① Bad _dummy_run(1) Patch: Step Drift">① 错误补丁 _dummy_run(1)：步点抢跑</text>
+          <text x="563" y="158" text-anchor="middle" font-size="11.6" fill="#334155" data-zh="0-token 的 rank 5 先多跑一圈 dummy_run(1)" data-en="Idle rank 5 runs an extra dummy_run(1) step">0-token 的 rank 5 先多跑一圈 dummy_run(1)</text>
+          <text x="563" y="178" text-anchor="middle" font-size="11.6" fill="#334155" data-zh="导致：15 卡在 Step N，rank 5 已进 Step N+1" data-en="15 ranks sit at Step N while rank 5 hits N+1">导致：15 卡在 Step N，rank 5 已进 Step N+1</text>
+          <text x="563" y="200" text-anchor="middle" font-size="11.6" font-weight="700" fill="#DC2626" data-zh="EP 集合通信圈号错位 → 对不上门!" data-en="EP collective step mismatch → Never meets!">EP 集合通信圈号错位 → 对不上门!</text>
+
+          <rect x="400" y="236" width="326" height="112" rx="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+          <text x="563" y="258" text-anchor="middle" font-size="12.6" font-weight="800" fill="#B91C1C" data-zh="② 跳过 allreduce 后自选算子：算子分叉" data-en="② Skipped Allreduce: Operator Divergence">② 跳过 allreduce 后自选算子：算子分叉</text>
+          <text x="563" y="280" text-anchor="middle" font-size="11.6" fill="#334155" data-zh="15 卡 (≤512) 进 MC2（Dispatch+Combine 融合）" data-en="15 ranks (≤512) enter MC2 fused kernel">15 卡 (≤512) 进 MC2（Dispatch+Combine 融合）</text>
+          <text x="563" y="300" text-anchor="middle" font-size="11.6" fill="#334155" data-zh="1 卡 (&gt;512) 进 ALLTOALL（双阶段独立集合通信）" data-en="1 rank (&gt;512) enters ALLTOALL two-phase kernel">1 卡 (&gt;512) 进 ALLTOALL（双阶段独立集合通信）</text>
+          <text x="563" y="324" text-anchor="middle" font-size="11.6" font-weight="700" fill="#DC2626" data-zh="两边原语、通信次数与张量形状完全不同！" data-en="Incompatible kernels, counts &amp; tensor shapes!">两边原语、通信次数与张量形状完全不同！</text>
+
+          <line x1="742" y1="209" x2="778" y2="209" stroke="#DC2626" stroke-width="3" marker-end="url(#arr-t2-red)"/>
+
+          <!-- Stage 3 -->
+          <rect x="784" y="56" width="316" height="306" rx="12" fill="#7F1D1D" stroke="#B91C1C" stroke-width="2"/>
+          <rect x="798" y="68" width="288" height="30" rx="8" fill="#991B1B"/>
+          <text x="942" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFFFFF" data-zh="3. EP16 全组永久 HANG" data-en="3. Permanent EP16 Group Hang">3. EP16 全组永久 HANG</text>
+
+          <rect x="802" y="114" width="280" height="58" rx="8" fill="#991B1B" stroke="#FCA5A5" stroke-width="1.2"/>
+          <text x="942" y="138" text-anchor="middle" font-size="12.6" font-weight="700" fill="#FFFFFF" data-zh="15 个 die 空转永久等第 16 个" data-en="15 dies spin forever waiting for #16">15 个 die 空转永久等第 16 个</text>
+          <text x="942" y="159" text-anchor="middle" font-size="11.6" fill="#FECACA" data-zh="HCCL 等待对端入同一集合通信屏障" data-en="HCCL barrier blocks for missing peer">HCCL 等待对端入同一集合通信屏障</text>
+
+          <rect x="802" y="186" width="280" height="72" rx="8" fill="#991B1B" stroke="#FCA5A5" stroke-width="1.2"/>
+          <text x="942" y="210" text-anchor="middle" font-size="12.4" font-weight="700" fill="#FFFFFF" data-zh="running 恒 0 · shm 60s 刷屏" data-en="running=0 · shm_broadcast 60s spam">running 恒 0 · shm 60s 刷屏</text>
+          <text x="942" y="230" text-anchor="middle" font-size="11.4" fill="#FECACA" data-zh="num_requests_running 归零 / 假死" data-en="Queue stalls with running = 0">num_requests_running 归零 / 假死</text>
+          <text x="942" y="248" text-anchor="middle" font-size="11.4" fill="#FECACA" data-zh="shm_broadcast 每 60s 报无可用块" data-en="shm_broadcast logs 60s timeout repeatedly">shm_broadcast 每 60s 报无可用块</text>
+
+          <rect x="802" y="272" width="280" height="74" rx="8" fill="#450A0A" stroke="#F87171" stroke-width="1.5"/>
+          <text x="942" y="302" text-anchor="middle" font-size="13" font-weight="800" fill="#FEE2E2" data-zh="进程不报错、不退出" data-en="Silent Hang: No Crash, No Exit">进程不报错、不退出</text>
+          <text x="942" y="328" text-anchor="middle" font-size="12" font-weight="700" fill="#FCA5A5" data-zh="只能重启整组服务恢复" data-en="Requires full service restart">只能重启整组服务恢复</text>
+        </svg>
+        <div class="diagram-caption">
+          <span class="lang-zh">图 2A：DP16 负载不均如何通过“<code>_dummy_run(1)</code> 抢跑”或“跨 512 阈值算子分叉”把整组 EP16 拖入永久 HANG</span>
+          <span class="lang-en">Figure 2A: How DP16 skew evolves into permanent EP16 collective hang via <code>_dummy_run(1)</code> drift or MC2/ALLTOALL divergence</span>
+        </div>
+      </div>
+
+      <div class="principle-grid">
+        <div class="principle-card is-amber">
+          <h3><span class="lang-zh">1. DP16 各 rank 负载天然不均</span><span class="lang-en">1. Natural DP16 Load Skew</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>典型分布：</strong><code>rank 0–4, 6–15</code> 各调度 <code>384 tokens</code>，而 <code>rank 5</code> 因调度波谷队列为空仅有 <code>0 tokens</code>。</span>
+              <span class="lang-en"><strong>Typical skew:</strong> Ranks 0–4 and 6–15 schedule <code>384 tokens</code> each while rank 5's queue is temporarily empty (<code>0 tokens</code>).</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>跨阈值分布：</strong>一旦取消跨 rank 元数据同步（skip allreduce），如果某个 rank 因局部重计算或非预期直打 D 请求在单步超过 <strong>512 tokens</strong>（例如 <code>600</code>），各 rank 看到的批大小就落在了阈值两侧。</span>
+              <span class="lang-en"><strong>Cross-threshold skew:</strong> Without DP metadata sync, if any single rank exceeds <strong>512 tokens</strong> (e.g., via recompute or direct request to D), different ranks sit on opposite sides of the 512 boundary.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="principle-card is-blue">
+          <h3><span class="lang-zh">2. 步点错位 / 算子分叉（两种错误形态）</span><span class="lang-en">2. Step Drift / Op Split (Two Error Modes)</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>形态 ① · 错误补丁 <code>_dummy_run(1)</code> 抢跑：</strong>对 0-token rank 额外塞入一次 <code>_dummy_run(1)</code> 假跑，等于让这个空 rank 在未通知同组的情况下多走一轮，造成“15 个 rank 在第 N 步、rank 5 跑到了第 N+1 步”。</span>
+              <span class="lang-en"><strong>Mode ① <code>_dummy_run(1)</code> drift:</strong> Making the 0-token rank execute an extra dummy step advances it to Step N+1 while the other 15 sit at Step N—breaking collective step parity.</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>形态 ② · 跳过 allreduce 自选算子分叉：</strong>部分 rank（≤512）选择 <strong>MC2</strong>，另一些 rank（&gt;512）选择 <strong>ALLTOALL</strong>。两套集合通信的算子原语、内部通信次数和输入张量形状完全不兼容。</span>
+              <span class="lang-en"><strong>Mode ② Op divergence:</strong> Skipping DP allreduce lets ≤512 ranks pick <strong>MC2</strong> while &gt;512 ranks pick <strong>ALLTOALL</strong>—mismatched primitives, call counts, and tensor shapes.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="principle-card" style="background:var(--red-soft);border-color:var(--red-border);border-top-color:#dc2626;">
+          <h3><span class="lang-zh">3. EP16 全组永久 HANG 后果</span><span class="lang-en">3. Permanent EP16 Hang Consequence</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>15 个 die 永久干等：</strong>EP16 的 MoE 分发需要 16 个参与方严格在同一次集合通信、同一种算子里汇合；缺 1 个参与者就会永久卡在 HCCL 等待屏障。</span>
+              <span class="lang-en"><strong>15 dies blocked forever:</strong> EP16 requires all 16 ranks to enter the identical collective kernel together; missing or mismatched rank #16 blocks 15 dies indefinitely.</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>外在卡死表现：</strong><code>num_requests_running</code> 恒为 <code>0</code>，<code>shm_broadcast</code> 每 60 秒无块超时刷屏；<strong>进程既不报错也不自动退出，只能人工重启整组恢复</strong>。</span>
+              <span class="lang-en"><strong>External signature:</strong> <code>running</code> freezes at <code>0</code> and <code>shm_broadcast</code> emits 60s timeout warnings repeatedly; processes neither error out nor exit until restarted.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ALLREDUCE + PAD EXPANDED & COMMUNITY REJECTION -->
+    <section class="section" id="sec-pad">
+      <div class="section-head">
+        <h2><span class="sec-num">2</span><span class="lang-zh">正确对齐方案展开：<code>allreduce + pad</code> 三步走与社区评审结论</span><span class="lang-en">Alignment Solution: 3-Step <code>allreduce + pad</code> &amp; Upstream Review</span></h2>
+        <span class="sec-sub"><span class="lang-zh">技术可行的三步对齐原理 × 社区为何否决未合入主干</span><span class="lang-en">Step 1–3 synchronization mechanics vs. community rejection decision</span></span>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1120 350" width="100%" style="max-width:1140px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
+          <title>Three-Step allreduce + pad Synchronization Diagram</title>
+          <desc>Shows Step 1 (0-token rank joins same allreduce reporting 0 without skipping or running ahead), Step 2 (dp_utils._run_ar() executes 384B dist.all_reduce on 6x16 int32 so all 16 ranks get identical max_num_tokens), and Step 3 (unified MC2 or ALLTOALL selection, padding to max_num_tokens, padded rows marked x_active_mask=False).</desc>
+          <defs>
+            <marker id="arr-t2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="arr-t2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
             </marker>
           </defs>
 
-          <!-- TOP PANEL: RED DEADLOCK -->
-          <rect x="2" y="2" width="1116" height="190" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2"/>
-          <path d="M 2 14 Q 2 2 14 2 L 1106 2 Q 1118 2 1118 14 L 1118 38 L 2 38 Z" fill="#FEE2E2"/>
-          <line x1="2" y1="38" x2="1118" y2="38" stroke="#FCA5A5" stroke-width="1.5"/>
-          <rect x="16" y="7" width="142" height="24" rx="12" fill="#B91C1C"/>
-          <text x="87" y="23.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#FFFFFF" data-zh="✕ 步点错位 / 分叉" data-en="✕ Drift / Divergence">✕ 步点错位 / 分叉</text>
-          <text x="172" y="24.5" font-size="14" font-weight="700" fill="#7F1D1D" data-zh="DP 允许空队列 vs EP 要求 16 卡同步 → 缺席或抢跑一圈即全组永久死等" data-en="DP unequal batches vs EP 16-rank sync → skipping or extra step stalls all ranks">DP 允许空队列 vs EP 要求 16 卡同步 → 缺席或抢跑一圈即全组永久死等</text>
+          <rect x="1" y="1" width="1118" height="348" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2"/>
+          <path d="M 1 15 Q 1 1 15 1 L 1105 1 Q 1119 1 1119 15 L 1119 40 L 1 40 Z" fill="#ECFDF5"/>
+          <line x1="1" y1="40" x2="1119" y2="40" stroke="#6EE7B7" stroke-width="1.5"/>
+          <rect x="16" y="8" width="128" height="24" rx="12" fill="#047857"/>
+          <text x="80" y="24.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">✓  对齐方案</text>
+          <text x="158" y="25.5" font-size="15" font-weight="700" fill="#064E3B" data-zh="allreduce + pad 三步闭环：同步报 0 → 384B 对齐全局上限 → 同算子同形状带 mask 执行" data-en="allreduce + pad 3-Step Loop: Sync Report 0 → 384B Metadata Sync → Unified Op &amp; Padded Shape">allreduce + pad 三步闭环：同步报 0 → 384B 对齐全局上限 → 同算子同形状带 mask 执行</text>
 
-          <rect x="20" y="52" width="308" height="122" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
-          <text x="174" y="76" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A" data-zh="1. DP16 各 rank 负载天然不均" data-en="1. DP16 Ranks Have Unequal Loads">1. DP16 各 rank 负载天然不均</text>
-          <text x="174" y="102" text-anchor="middle" font-size="12.5" fill="#334155" data-zh="rank 0–4, 6–15：各调度 384 tokens" data-en="rank 0–4, 6–15: 384 tokens each">rank 0–4, 6–15：各调度 384 tokens</text>
-          <text x="174" y="124" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B91C1C" data-zh="rank 5：当前队列为空 (0 tokens)" data-en="rank 5: queue empty (0 tokens)">rank 5：当前队列为空 (0 tokens)</text>
-          <text x="174" y="148" text-anchor="middle" font-size="11.8" fill="#64748B" data-zh="（或开启 skip 后各 rank 跨越 512 阈值）" data-en="(or skip DP sync across 512 threshold)">（或开启 skip 后各 rank 跨越 512 阈值）</text>
+          <!-- Step 1 -->
+          <rect x="20" y="56" width="328" height="240" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="34" y="68" width="300" height="30" rx="8" fill="#DBEAFE"/>
+          <text x="184" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1E40AF" data-zh="Step 1 · 不缺席也不抢跑" data-en="Step 1 · Neither Absent Nor Ahead">Step 1 · 不缺席也不抢跑</text>
 
-          <line x1="330" y1="113" x2="364" y2="113" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arr-r)"/>
+          <rect x="38" y="112" width="292" height="58" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+          <text x="184" y="135" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B" data-zh="有负载 rank 报真实 token 数" data-en="Busy ranks report true token counts">有负载 rank 报真实 token 数</text>
+          <text x="184" y="156" text-anchor="middle" font-size="11.6" fill="#475569" data-zh="例：rank 0..14=384 / rank 15=600" data-en="e.g., rank 0..14=384 / rank 15=600">例：rank 0..14=384 / rank 15=600</text>
 
-          <rect x="370" y="52" width="368" height="122" rx="10" fill="#FEF2F2" stroke="#F87171" stroke-width="1.6"/>
-          <text x="554" y="76" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991B1B" data-zh="2. 步点错位 / 算子分叉（两种错误形态）" data-en="2. Step Drift / Op Split (Two Failure Modes)">2. 步点错位 / 算子分叉（两种错误形态）</text>
-          <text x="554" y="103" text-anchor="middle" font-size="12.3" font-weight="600" fill="#7F1D1D" data-zh="① 错误补丁 _dummy_run(1)：0-token rank 多跑一圈抢跑" data-en="① Bad patch _dummy_run(1): extra step runs ahead">① 错误补丁 _dummy_run(1)：0-token rank 多跑一圈抢跑</text>
-          <text x="554" y="127" text-anchor="middle" font-size="12.3" fill="#7F1D1D" data-zh="② 跳过 allreduce 后自选算子：部分 MC2 (≤512)" data-en="② Skipping allreduce splits MC2 (≤512) vs">② 跳过 allreduce 后自选算子：部分 MC2 (≤512)</text>
-          <text x="554" y="149" text-anchor="middle" font-size="12.3" fill="#7F1D1D" data-zh="与部分 ALLTOALL (&gt;512)，通信次数与形状完全不同" data-en="ALLTOALL (&gt;512) — incompatible collectives">与部分 ALLTOALL (&gt;512)，通信次数与形状完全不同</text>
+          <rect x="38" y="184" width="292" height="96" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <text x="184" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1D4ED8" data-zh="0-token rank 在同一次 allreduce 报 0" data-en="0-token rank joins SAME allreduce with 0">0-token rank 在同一次 allreduce 报 0</text>
+          <text x="184" y="233" text-anchor="middle" font-size="11.5" fill="#334155" data-zh="✓ 不单独多跑 _dummy_run(1)" data-en="✓ Never runs extra _dummy_run(1)">✓ 不单独多跑 _dummy_run(1)</text>
+          <text x="184" y="255" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857" data-zh="✓ 16 个 rank 步点号 100% 锁齐" data-en="✓ All 16 ranks stay on exact Step N">✓ 16 个 rank 步点号 100% 锁齐</text>
 
-          <line x1="740" y1="113" x2="774" y2="113" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arr-r)"/>
+          <line x1="348" y1="176" x2="386" y2="176" stroke="#2563EB" stroke-width="2.8" marker-end="url(#arr-t2-blue)"/>
 
-          <rect x="780" y="52" width="320" height="122" rx="10" fill="#B91C1C"/>
-          <text x="940" y="79" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" data-zh="3. EP16 全组永久 HANG" data-en="3. Permanent 16-Rank HANG">3. EP16 全组永久 HANG</text>
-          <text x="940" y="105" text-anchor="middle" font-size="12.5" fill="#FEE2E2" data-zh="• 15 个 die 空转永久等第 16 个参与者" data-en="• 15 dies spin waiting for 16th rank">• 15 个 die 空转永久等第 16 个参与者</text>
-          <text x="940" y="128" text-anchor="middle" font-size="12.5" fill="#FEE2E2" data-zh="• running 恒 0，shm_broadcast 60s 刷屏" data-en="• running=0; shm_broadcast 60s alerts">• running 恒 0，shm_broadcast 60s 刷屏</text>
-          <text x="940" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF" data-zh="• 进程不报错不退出，只能重启恢复" data-en="• No error thrown; restart required">• 进程不报错不退出，只能重启恢复</text>
+          <!-- Step 2 -->
+          <rect x="392" y="56" width="336" height="240" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+          <rect x="406" y="68" width="308" height="30" rx="8" fill="#E0E7FF"/>
+          <text x="560" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#3730A3" data-zh="Step 2 · 384B 元数据对齐" data-en="Step 2 · 384B Metadata Sync">Step 2 · 384B 元数据对齐</text>
 
-          <!-- BOTTOM PANEL: GREEN ALIGNMENT -->
-          <rect x="2" y="210" width="1116" height="194" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2"/>
-          <path d="M 2 222 Q 2 210 14 210 L 1106 210 Q 1118 210 1118 222 L 1118 246 L 2 246 Z" fill="#D1FAE5"/>
-          <line x1="2" y1="246" x2="1118" y2="246" stroke="#6EE7B7" stroke-width="1.5"/>
-          <rect x="16" y="215" width="142" height="24" rx="12" fill="#047857"/>
-          <text x="87" y="231.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#FFFFFF" data-zh="✓ 步点严格对齐" data-en="✓ Step Aligned">✓ 步点严格对齐</text>
-          <text x="172" y="232.5" font-size="14" font-weight="700" fill="#064E3B" data-zh="recompute_scheduler_enable=false：微秒级 384B DP AllReduce → 统一算子与形状" data-en="recompute_scheduler_enable=false: 384B DP AllReduce unifies op &amp; shape in microseconds">recompute_scheduler_enable=false：微秒级 384B DP AllReduce → 统一算子与形状</text>
+          <rect x="410" y="112" width="300" height="72" rx="8" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+          <text x="560" y="137" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81" data-zh="dp_utils._run_ar() 执行全局同步" data-en="dp_utils._run_ar() global sync">dp_utils._run_ar() 执行全局同步</text>
+          <text x="560" y="159" text-anchor="middle" font-size="12" font-weight="700" fill="#4338CA" data-zh="dist.all_reduce (6×16 int32 = 384B)" data-en="dist.all_reduce (6×16 int32 = 384B)">dist.all_reduce (6×16 int32 = 384B)</text>
+          <text x="560" y="177" text-anchor="middle" font-size="11.2" fill="#64748B" data-zh="仅微秒级轻量化通信开销" data-en="Microsecond lightweight control sync">仅微秒级轻量化通信开销</text>
 
-          <rect x="20" y="262" width="234" height="124" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
-          <text x="137" y="286" text-anchor="middle" font-size="13.2" font-weight="700" fill="#1E3A8A" data-zh="Step 1 · 不缺席也不抢跑" data-en="Step 1 · Report Real Tokens">Step 1 · 不缺席也不抢跑</text>
-          <text x="137" y="312" text-anchor="middle" font-size="12.2" fill="#334155" data-zh="有负载 rank 报真实 token 数" data-en="Active ranks report tokens">有负载 rank 报真实 token 数</text>
-          <text x="137" y="334" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1D4ED8" data-zh="0-token rank 在同一次" data-en="0-token ranks join the">0-token rank 在同一次</text>
-          <text x="137" y="354" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1D4ED8" data-zh="allreduce 里同步报 0" data-en="same allreduce reporting 0">allreduce 里同步报 0</text>
+          <rect x="410" y="198" width="300" height="82" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.6"/>
+          <text x="560" y="224" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81" data-zh="16 rank 拿到同一 max_num_tokens" data-en="All 16 ranks receive identical max">16 rank 拿到同一 max_num_tokens</text>
+          <text x="560" y="246" text-anchor="middle" font-size="11.6" fill="#334155" data-zh="例：全组一致得到 max = max(384,0,600) = 600" data-en="Ex: unified max = max(384,0,600) = 600">例：全组一致得到 max = max(384,0,600) = 600</text>
+          <text x="560" y="266" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857" data-zh="（若全组 ≤512 则一致性得 ≤512）" data-en="(If all ≤512, unified max ≤ 512)">（若全组 ≤512 则一致性得 ≤512）</text>
 
-          <line x1="256" y1="324" x2="286" y2="324" stroke="#059669" stroke-width="2.5" marker-end="url(#arr-g)"/>
+          <line x1="728" y1="176" x2="766" y2="176" stroke="#059669" stroke-width="2.8" marker-end="url(#arr-t2-green)"/>
 
-          <rect x="292" y="262" width="248" height="124" rx="10" fill="#ECFDF5" stroke="#34D399" stroke-width="1.5"/>
-          <text x="416" y="286" text-anchor="middle" font-size="13.2" font-weight="700" fill="#065F46" data-zh="Step 2 · 384B 元数据对齐" data-en="Step 2 · 384B Metadata Sync">Step 2 · 384B 元数据对齐</text>
-          <text x="416" y="312" text-anchor="middle" font-size="12.2" fill="#064E3B" data-zh="dp_utils._run_ar() 执行" data-en="dp_utils._run_ar() exchanges">dp_utils._run_ar() 执行</text>
-          <text x="416" y="334" text-anchor="middle" font-size="12.2" fill="#064E3B" data-zh="dist.all_reduce (6×16 int32)" data-en="6×16 int32 (384 bytes) via">dist.all_reduce (6×16 int32)</text>
-          <text x="416" y="356" text-anchor="middle" font-size="12.2" font-weight="700" fill="#047857" data-zh="16 rank 拿到同一 max_num_tokens" data-en="all 16 ranks get identical max">16 rank 拿到同一 max_num_tokens</text>
+          <!-- Step 3 -->
+          <rect x="772" y="56" width="328" height="240" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+          <rect x="786" y="68" width="300" height="30" rx="8" fill="#D1FAE5"/>
+          <text x="936" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#065F46" data-zh="Step 3 · 统一算子与形状" data-en="Step 3 · Unified Kernel &amp; Shape">Step 3 · 统一算子与形状</text>
 
-          <line x1="542" y1="324" x2="572" y2="324" stroke="#059669" stroke-width="2.5" marker-end="url(#arr-g)"/>
+          <rect x="790" y="112" width="292" height="58" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+          <text x="936" y="135" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064E3B" data-zh="全组同走 MC2 或同走 ALLTOALL" data-en="All 16 enter same MC2 or ALLTOALL">全组同走 MC2 或同走 ALLTOALL</text>
+          <text x="936" y="156" text-anchor="middle" font-size="11.5" fill="#047857" data-zh="依据同一 max_num_tokens 选算子，绝不分叉" data-en="Chosen from same global max, zero split">依据同一 max_num_tokens 选算子，绝不分叉</text>
 
-          <rect x="578" y="262" width="248" height="124" rx="10" fill="#ECFDF5" stroke="#34D399" stroke-width="1.5"/>
-          <text x="702" y="286" text-anchor="middle" font-size="13.2" font-weight="700" fill="#065F46" data-zh="Step 3 · 统一算子与形状" data-en="Step 3 · Uniform Op &amp; Shape">Step 3 · 统一算子与形状</text>
-          <text x="702" y="312" text-anchor="middle" font-size="12.2" fill="#064E3B" data-zh="全组同走 MC2 或同走 ALLTOALL" data-en="All choose MC2 OR ALLTOALL">全组同走 MC2 或同走 ALLTOALL</text>
-          <text x="702" y="334" text-anchor="middle" font-size="12.2" fill="#064E3B" data-zh="按 max_num_tokens padding" data-en="Pad to max_num_tokens">按 max_num_tokens padding</text>
-          <text x="702" y="356" text-anchor="middle" font-size="12.2" fill="#064E3B" data-zh="补齐行置 x_active_mask=False" data-en="Extra rows: x_active_mask=False">补齐行置 x_active_mask=False</text>
+          <rect x="790" y="184" width="292" height="96" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.6"/>
+          <text x="936" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065F46" data-zh="按 max_num_tokens padding 张量" data-en="Pad tensors to max_num_tokens">按 max_num_tokens padding 张量</text>
+          <text x="936" y="233" text-anchor="middle" font-size="11.6" font-weight="700" fill="#047857" data-zh="补齐行置 x_active_mask = False" data-en="Set padded rows x_active_mask = False">补齐行置 x_active_mask = False</text>
+          <text x="936" y="256" text-anchor="middle" font-size="11.5" fill="#334155" data-zh="虚空行不参与实际计算与结果累加" data-en="Masked dummy tokens skipped in MoE">虚空行不参与实际计算与结果累加</text>
 
-          <line x1="828" y1="324" x2="858" y2="324" stroke="#059669" stroke-width="2.5" marker-end="url(#arr-g)"/>
-
-          <rect x="864" y="262" width="236" height="124" rx="10" fill="#047857"/>
-          <text x="982" y="288" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" data-zh="Step 4 · 稳定放行" data-en="Step 4 · Clean Execution">Step 4 · 稳定放行</text>
-          <text x="982" y="315" text-anchor="middle" font-size="12.5" fill="#D1FAE5" data-zh="• 相同 kernel 与集合通信次数" data-en="• Matching kernels &amp; collectives">• 相同 kernel 与集合通信次数</text>
-          <text x="982" y="338" text-anchor="middle" font-size="12.5" fill="#D1FAE5" data-zh="• 96/96 全过，0 条 shm 告警" data-en="• 96/96 Pass, 0 shm alerts">• 96/96 全过，0 条 shm 告警</text>
-          <text x="982" y="361" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF" data-zh="• 单条 TTFT 仅 +2.1% 噪声内" data-en="• TTFT +2.1% (within noise)">• 单条 TTFT 仅 +2.1% 噪声内</text>
+          <rect x="20" y="305" width="1080" height="34" rx="8" fill="#065F46"/>
+          <text x="560" y="326.5" text-anchor="middle" font-size="12.8" font-weight="700" fill="#FFFFFF" data-zh="技术结果：步点、算子原语、通信次数与张量形状四维完全统一（但社区评审认为正常部署不触发，已否决合入主干）" data-en="Technical Result: Step, kernel, count &amp; shape unified (proven feasible, but rejected upstream as unneeded in normal PD setups)">技术结果：步点、算子原语、通信次数与张量形状四维完全统一（但社区评审认为正常部署不触发，已否决合入主干）</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 1：为什么步点差一格就会死等，以及 384 字节 DP AllReduce 如何保证 16 rank 同频</span>
-          <span class="lang-en">Figure 1: Step-mismatch deadlock vs 384-byte DP AllReduce synchronization across 16 EP ranks</span>
+          <span class="lang-zh">图 2B：<code>allreduce + pad</code> 三步走同步原理（<code>dp_utils._run_ar()</code> 384B 元数据对齐 + <code>x_active_mask=False</code>）</span>
+          <span class="lang-en">Figure 2B: Three-step <code>allreduce + pad</code> alignment via 384B <code>dp_utils._run_ar()</code> sync and <code>x_active_mask=False</code> padding</span>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card-box">
-          <h3><span class="lang-zh">MC2 vs ALLTOALL 算子对比与冲突条件</span><span class="lang-en">MC2 vs ALLTOALL Operator Comparison</span></h3>
-          <ul>
-            <li><span class="lang-zh"><strong>MC2</strong>（<code>enable_fused_mc2=2</code>）：当 <code>num_tokens &lt;= 512</code> 时选用，将 dispatch + FFN + combine 融成单融合算子以省一次搬数。</span><span class="lang-en"><strong>MC2</strong> (<code>enable_fused_mc2=2</code>): selected when <code>num_tokens &lt;= 512</code>; fuses dispatch + FFN + combine.</span></li>
-            <li><span class="lang-zh"><strong>ALLTOALL</strong>：当 <code>num_tokens &gt; 512</code> 时选用，形状、tiling 与集合通信次数与 MC2 完全不同。</span><span class="lang-en"><strong>ALLTOALL</strong>: selected when <code>num_tokens &gt; 512</code>; incompatible shape, tiling, and collective count vs MC2.</span></li>
-            <li><span class="lang-zh"><strong>铁律</strong>：同一前向步中，参与 EP16 的 16 个 rank 的集合通信次数、算子类型与张量形状必须一致。</span><span class="lang-en"><strong>Invariant</strong>: All 16 EP ranks in a step must match on op, shape, and collective count.</span></li>
-          </ul>
-        </div>
-        <div class="card-box">
-          <h3><span class="lang-zh">容器 0.32.0rc1 关键代码链路</span><span class="lang-en">Key Source Chain (vLLM-Ascend 0.32.0rc1)</span></h3>
-          <ul>
-            <li><code>vllm_ascend/utils.py:1332</code>：<code>should_skip_allreduce_across_dp_group()</code> 受 <code>recompute_scheduler_enable</code> 控制是否跳过 DP 报数。</li>
-            <li><code>vllm_ascend/worker/v2/model_runner.py:740 &amp; 1743</code>：以 <code>skip_dp_coordination()</code> 包裹执行，0-token 时走 <code>_merge_ec_connector_no_forward()</code>。</li>
-            <li><code>vllm_ascend/worker/model_runner_v1/ascend_forward_context.py:161, 333-349</code>：跳过全局同步则按本地 token 数在 <code>512</code> 阈值处各选算子。</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 2: 7-GROUP ISOLATION EXPERIMENTS -->
-    <section class="section" id="sec-exp">
-      <div class="section-head">
-        <h2><span class="sec-num">2</span><span class="lang-zh">7 组单变量隔离实验与第 7 组时间线</span><span class="lang-en">7-Run Variable Isolation Matrix &amp; Timeline</span></h2>
-        <span class="sec-sub"><span class="lang-zh">同机、同模型 DeepSeek-V4.1-Flash W4A8、同负载 16384-token，每次仅改 1 个变量</span><span class="lang-en">Same node, model, and 16384-token workload—changing one variable at a time</span></span>
-      </div>
-
-      <div class="filter-bar">
-        <button class="pill active" onclick="filterExp('all', this)"><span class="lang-zh">全部 7 组</span><span class="lang-en">All 7 Runs</span></button>
-        <button class="pill" onclick="filterExp('hang', this)"><span class="lang-zh">HANG 复现组 (#1/#2/#7)</span><span class="lang-en">HANG Runs (#1/#2/#7)</span></button>
-        <button class="pill" onclick="filterExp('pass', this)"><span class="lang-zh">全绿验证组 (#3–#6)</span><span class="lang-en">Passing Runs (#3–#6)</span></button>
-      </div>
-
-      <div class="table-wrap">
-        <table id="expTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th><code>recompute_scheduler_enable</code></th>
-              <th><span class="lang-zh"><code>dummy_run(1)</code> 补丁</span><span class="lang-en"><code>dummy_run(1)</code> Patch</span></th>
-              <th><span class="lang-zh">memcache standalone</span><span class="lang-en">memcache standalone</span></th>
-              <th><span class="lang-zh">压测负载 (16384 tokens)</span><span class="lang-en">Workload (16384 tok)</span></th>
-              <th><span class="lang-zh">结果</span><span class="lang-en">Outcome</span></th>
-              <th><span class="lang-zh">shm 告警</span><span class="lang-en">shm Alerts</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-status="hang">
-              <td><strong>1</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已打补丁</span><span class="lang-en">Applied</span></td>
-              <td><span class="lang-zh">3 个重复实例</span><span class="lang-en">3 duplicate instances</span></td>
-              <td><span class="lang-zh">32 条 / 16 端口 (<code>burst16</code>)</span><span class="lang-en">32 reqs / 16 ports</span></td>
-              <td><span class="badge b-red">HANG</span></td><td><strong>7</strong></td>
-            </tr>
-            <tr data-status="hang">
-              <td><strong>2</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已打补丁</span><span class="lang-en">Applied</span></td>
-              <td><span class="lang-zh">3 个重复实例</span><span class="lang-en">3 duplicate instances</span></td>
-              <td><span class="lang-zh">单条 16384 token</span><span class="lang-en">Single 16384-tok reqs</span></td>
-              <td><span class="badge b-red"><span class="lang-zh">2 条后卡死</span><span class="lang-en">Stalled after 2</span></span></td><td>—</td>
-            </tr>
-            <tr data-status="pass">
-              <td><strong>3</strong></td><td><code>false</code></td>
-              <td><span class="lang-zh">已回滚</span><span class="lang-en">Reverted</span></td>
-              <td><span class="lang-zh">1 个干净实例</span><span class="lang-en">1 clean instance</span></td>
-              <td><span class="lang-zh">32 条 / 16 端口 (max 23.3s)</span><span class="lang-en">32 reqs / 16 ports (max 23.3s)</span></td>
-              <td><span class="badge b-green">32/32 OK</span></td><td>0</td>
-            </tr>
-            <tr data-status="pass">
-              <td><strong>4</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已回滚</span><span class="lang-en">Reverted</span></td>
-              <td><span class="lang-zh">1 个干净实例</span><span class="lang-en">1 clean instance</span></td>
-              <td><span class="lang-zh">32 条 / 16 端口 (max 21.8s)</span><span class="lang-en">32 reqs / 16 ports (max 21.8s)</span></td>
-              <td><span class="badge b-green">32/32 OK</span></td><td>0</td>
-            </tr>
-            <tr data-status="pass">
-              <td><strong>5</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已回滚</span><span class="lang-en">Reverted</span></td>
-              <td><span class="lang-zh">1 个干净实例</span><span class="lang-en">1 clean instance</span></td>
-              <td><span class="lang-zh">8 条，仅打 1 个 DP 域</span><span class="lang-en">8 reqs on 1 DP domain</span></td>
-              <td><span class="badge b-green">8/8 OK</span></td><td>0</td>
-            </tr>
-            <tr data-status="pass">
-              <td><strong>6</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已回滚</span><span class="lang-en">Reverted</span></td>
-              <td><span class="lang-zh">1 个干净实例</span><span class="lang-en">1 clean instance</span></td>
-              <td><span class="lang-zh">96 条 / 16 端口 (max 66.1s)</span><span class="lang-en">96 reqs / 16 ports (max 66.1s)</span></td>
-              <td><span class="badge b-green">96/96 OK</span></td><td>0</td>
-            </tr>
-            <tr data-status="hang">
-              <td><strong>7</strong></td><td><code>true</code></td>
-              <td><span class="lang-zh">已打补丁</span><span class="lang-en">Applied</span></td>
-              <td><span class="lang-zh">1 个干净实例</span><span class="lang-en">1 clean instance</span></td>
-              <td><span class="lang-zh">96 条 / 16 端口</span><span class="lang-en">96 reqs / 16 ports</span></td>
-              <td><span class="badge b-red">HANG · 0/96</span></td><td><strong>3+</strong></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="diagram-wrap" style="margin-bottom:12px;">
-        <svg viewBox="0 0 1120 156" width="100%" style="max-width:1160px;display:block;margin:0 auto;" xmlns="http://www.w3.org/2000/svg" role="img">
-          <title>Run 7 Clean-Environment Hang Reproduction Timeline</title>
-          <desc>Timeline of Run 7 showing that even with clean single memcache, applying the dummy_run(1) patch triggered step #1 at 19:09:50, first shm_broadcast 60s timeout at 19:10:51 (+61s), and complete 0/96 deadlock by 19:13:27.</desc>
-          <defs>
-            <marker id="arr-tl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
-            </marker>
-          </defs>
-          <rect x="2" y="2" width="1116" height="152" rx="12" fill="#FFFDFD" stroke="#FECACA" stroke-width="1.5"/>
-          <text x="20" y="28" font-size="13.5" font-weight="700" fill="#991B1B" data-zh="第 7 组实机时间线（干净单实例 memcache · 仅打 dummy_run(1) 补丁 · 两次独立起服 100% 复现）" data-en="Run 7 Timeline (Clean Single memcache · dummy_run(1) Patch Only · Reproducible)">第 7 组实机时间线（干净单实例 memcache · 仅打 dummy_run(1) 补丁 · 两次独立起服 100% 复现）</text>
-
-          <rect x="20" y="44" width="320" height="92" rx="9" fill="#FEF2F2" stroke="#F87171" stroke-width="1.5"/>
-          <text x="180" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">19:09:50 · T0</text>
-          <text x="180" y="92" text-anchor="middle" font-size="12.2" fill="#7F1D1D" data-zh="唯一日志：MC2-fix: dp_rank=5" data-en="Sole log: MC2-fix: dp_rank=5">唯一日志：MC2-fix: dp_rank=5</text>
-          <text x="180" y="114" text-anchor="middle" font-size="12.2" font-weight="700" fill="#7F1D1D" data-zh="zero-token step #1（步点错位起点）" data-en="zero-token step #1 (drift origin)">zero-token step #1（步点错位起点）</text>
-
-          <line x1="342" y1="90" x2="386" y2="90" stroke="#DC2626" stroke-width="2.2" marker-end="url(#arr-tl)"/>
-
-          <rect x="392" y="44" width="336" height="92" rx="9" fill="#FFFBEB" stroke="#FBBF24" stroke-width="1.5"/>
-          <text x="560" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">19:10:51 · +61s</text>
-          <text x="560" y="92" text-anchor="middle" font-size="12.2" fill="#78350F" data-zh="出现首条 shm_broadcast.py:871" data-en="First shm_broadcast.py:871 alert">出现首条 shm_broadcast.py:871</text>
-          <text x="560" y="114" text-anchor="middle" font-size="12.2" font-weight="700" fill="#78350F" data-zh="No available shared memory (60s)" data-en="No available shared memory (60s)">No available shared memory (60s)</text>
-
-          <line x1="730" y1="90" x2="774" y2="90" stroke="#DC2626" stroke-width="2.2" marker-end="url(#arr-tl)"/>
-
-          <rect x="780" y="44" width="320" height="92" rx="9" fill="#B91C1C"/>
-          <text x="940" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">19:13:27 · HANG</text>
-          <text x="940" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FEE2E2" data-zh="96 条 burst 完成 0/96" data-en="96-request burst: 0/96 completed">96 条 burst 完成 0/96</text>
-          <text x="940" y="114" text-anchor="middle" font-size="12.2" fill="#FFFFFF" data-zh="num_requests_running = 0（对比第 6 组 96/96）" data-en="num_requests_running = 0 (vs Run 6: 96/96)">num_requests_running = 0（对比第 6 组 96/96）</text>
-        </svg>
-      </div>
-
-      <div class="callout is-good">
-        <strong><span class="lang-zh">关键对照解读：</span><span class="lang-en">How to Read This Matrix:</span></strong>
-        <span class="lang-zh">① <strong>#3 vs #4</strong> 仅差 <code>recompute_scheduler_enable</code> 一个位，两组均 32/32 全过且 0 告警 → <strong>该开关本身不必然 hang</strong>；② <strong>#4/#6 vs #7</strong> 并发、端口、输入与干净 memcache 完全一致，仅差 <code>dummy_run(1)</code> 补丁 → 一边 <strong>96/96 全过</strong>，一边 <strong>0/96 卡死</strong>，唯一锁定补丁为可复现触发源。</span>
-        <span class="lang-en">① <strong>#3 vs #4</strong> differ only by <code>recompute_scheduler_enable</code> and both pass 32/32 with 0 alerts → the flag alone does not inevitably hang; ② <strong>#6 vs #7</strong> are identical except for the <code>dummy_run(1)</code> patch → <strong>96/96 OK</strong> vs <strong>0/96 HANG</strong> cleanly isolates the patch.</span>
-      </div>
-    </section>
-
-    <!-- SECTION 3: TWO INDEPENDENT FAULTS -->
-    <section class="section" id="sec-dual">
-      <div class="section-head">
-        <h2><span class="sec-num">3</span><span class="lang-zh">两个独立故障，同一条告警线：Fault A vs Fault B 辨析</span><span class="lang-en">Two Independent Faults Behind the Same Alert</span></h2>
-        <span class="sec-sub"><span class="lang-zh">shm_broadcast / Watchdog 只报“没前进”，不报“卡在 KV 通道还是算子步点”</span><span class="lang-en">Alerts only report stalled progress, requiring triage between KV channel vs step drift</span></span>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:16px;">
-        <div class="card-box amber">
-          <h3><span class="lang-zh">故障 A · 宿主机 3 个重复 <code>memcache_standalone.py</code></span><span class="lang-en">Fault A · 3 Duplicate <code>memcache_standalone.py</code> Instances</span></h3>
-          <ul>
-            <li><span class="lang-zh">起服时宿主机同时存在 3 个实例（pid <code>115053 / 117147 / 210542</code>），新实例共享内存注册失败，卡在 <strong>API → engine 通道</strong>，请求根本进不了调度器。</span><span class="lang-en">Three leftover instances (pids <code>115053 / 117147 / 210542</code>) broke shared-memory registration at <strong>API → engine</strong> before reaching the scheduler.</span></li>
-            <li><span class="lang-zh">处置：按 pid 精确 <code>kill -9</code> 清杀全量残留（<code>pkill -f</code> 无效），单实例重启 27 秒完成初始化即恢复。</span><span class="lang-en">Fix: targeted <code>kill -9</code> by pid (<code>pkill -f</code> missed them), restart single instance (27s init), immediately passing 96/96.</span></li>
-          </ul>
-          <pre>HYBM ImportEntityExchangeInfo → deserialize imported info(0) failed
-SMEM ImportPeerEntities → failed to import entity: -2
-SMEM BackgroundAddWhiteList → [GM][Client][Recv] WhiteList FAIL r=2 ret=-1</pre>
-        </div>
-
-        <div class="card-box red">
-          <h3><span class="lang-zh">故障 B · <code>dummy_run(1)</code> 补丁把步点推歪</span><span class="lang-en">Fault B · <code>dummy_run(1)</code> Step-Drift Deadlock</span></h3>
-          <ul>
-            <li><span class="lang-zh">高并发或分散打到 16 个 DP 域凑出 0-token rank 时触发：日志仅打印 1 条 <code>MC2-fix: dp_rank=5 zero-token step #1</code> 后彻底静默。</span><span class="lang-en">Triggered under concurrency when a DP rank becomes empty: logs a single <code>MC2-fix: dp_rank=5 zero-token step #1</code> and goes silent.</span></li>
-            <li><span class="lang-zh">+5 分钟后 Watchdog dump 栈（engine 9 / 14 / 15 feed timeout），+61s 起开始刷屏 <code>shm_broadcast 60s</code>。回滚补丁后立刻恢复 96/96。</span><span class="lang-en">Watchdog logs feed timeout ~5m later; <code>shm_broadcast 60s</code> fires at +61s. Reverting the patch immediately restores 96/96 pass.</span></li>
-          </ul>
-          <pre>18:31:03 MC2-fix: dp_rank=5 zero-token step #1
-18:36:23 [Watchdog] Dumped stack ... due to feed timeout (engine 9/14/15)
-18:37:20 shm_broadcast.py:871 No available shared memory broadcast block found in 60 seconds</pre>
-        </div>
-      </div>
-
-      <div class="table-wrap" style="margin-bottom:0;">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="lang-zh">快速区分判据</span><span class="lang-en">Triage Dimension</span></th>
-              <th><span class="lang-zh">故障 A（memcache 重复实例）</span><span class="lang-en">Fault A (Duplicate memcache)</span></th>
-              <th><span class="lang-zh">故障 B（步点错位）</span><span class="lang-en">Fault B (Step Drift)</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="lang-zh">日志特征</span><span class="lang-en">Log Signature</span></td>
-              <td><code>WhiteList FAIL</code> <span class="lang-zh">持续刷屏</span><span class="lang-en">floods logs</span></td>
-              <td><span class="lang-zh">仅 1 条 <code>MC2-fix</code> 后静默 + shm 超时</span><span class="lang-en">Single <code>MC2-fix</code> then silence + shm timeout</span></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh">首次告警时机</span><span class="lang-en">Alert Timing</span></td>
-              <td><span class="lang-zh">起服即刷，与压测并发无关</span><span class="lang-en">At startup, independent of load</span></td>
-              <td><span class="lang-zh">补丁触发后 +61s shm / ~5 分钟 Watchdog</span><span class="lang-en">+61s shm / ~5m Watchdog after trigger</span></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh">与并发关系</span><span class="lang-en">Concurrency Sensitivity</span></td>
-              <td><span class="lang-zh">无关</span><span class="lang-en">Unrelated</span></td>
-              <td><span class="lang-zh">强相关：越分散越易凑出 0-token rank</span><span class="lang-en">High: dispersed load creates empty DP ranks</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- SECTION 4: REMEDIATION & VALIDATION BOUNDARY -->
-    <section class="section" id="sec-fix">
-      <div class="section-head">
-        <h2><span class="sec-num">4</span><span class="lang-zh">四层修复方案、TTFT 代价与验证边界</span><span class="lang-en">Layered Remediation, Cost &amp; Verification Scope</span></h2>
-        <span class="sec-sub"><span class="lang-zh">运维防线 · 配置守门 · 代码对齐 · 上游防御性加固</span><span class="lang-en">Ops guardrails · Config gating · Code alignment · Upstream hardening</span></span>
-      </div>
-
-      <div class="grid-4" style="margin-bottom:14px;">
-        <div class="card-box blue">
-          <h3><span class="lang-zh">① 运维层（零风险）</span><span class="lang-en">① Ops Layer</span></h3>
-          <ul>
-            <li><span class="lang-zh">standalone 按 pid 清杀，确认 <code>Successfully initialized</code> 出现恰好 <strong>1 次</strong>。</span><span class="lang-en">Kill by pid before start; verify <code>Successfully initialized == 1</code>.</span></li>
-            <li><span class="lang-zh"><code>WhiteList FAIL &gt; 10</code> 立即重启；探针加查 <code>/health</code> + <code>num_requests_running</code>。</span><span class="lang-en">Probe <code>/health</code> &amp; <code>num_requests_running</code>, not only <code>/v1/models</code>.</span></li>
-          </ul>
-        </div>
-        <div class="card-box green">
-          <h3><span class="lang-zh">② 配置层（有效守门）</span><span class="lang-en">② Config Guard</span></h3>
-          <ul>
-            <li><span class="lang-zh">DP &gt; 1 且开 EP 时设 <code>recompute_scheduler_enable=false</code> 保持每步 DP allreduce。</span><span class="lang-en">Keep DP metadata allreduce via <code>recompute_scheduler_enable=false</code> when DP&gt;1 + EP.</span></li>
-            <li><span class="lang-zh">同时规避步点错位与跨 512 阈值混选算子两类成因。</span><span class="lang-en">Covers both step-drift and cross-512 op divergence.</span></li>
-          </ul>
-        </div>
-        <div class="card-box">
-          <h3><span class="lang-zh">③ 代码层（<code>allreduce + pad</code> 探索）</span><span class="lang-en">③ Code Layer (<code>allreduce + pad</code>)</span></h3>
-          <ul>
-            <li><span class="lang-zh">0-token rank 同频参与 <code>dp_utils._run_ar()</code> 报 0，按全局 <code>max_num_tokens</code> padding。</span><span class="lang-en">Report 0 in <code>dp_utils._run_ar()</code>, pad to global <code>max_num_tokens</code>.</span></li>
-            <li><span class="lang-zh">补齐行置 <code>x_active_mask=False</code>，确保算子与通信次数全组一致。</span><span class="lang-en">Mark padded tokens <code>x_active_mask=False</code> for identical collectives.</span></li>
-          </ul>
-        </div>
-        <div class="card-box amber">
-          <h3><span class="lang-zh">④ 社区评审结论（已否决）</span><span class="lang-en">④ Upstream Review (Rejected)</span></h3>
-          <ul>
-            <li><span class="lang-zh">已确认 <code>allreduce + pad</code> 技术可行，但社区认为<strong>正常规范部署不会触发</strong>，最终否决合入主干。</span><span class="lang-en">Technically viable, yet upstream rejected merging since standard PD flows will not hit it.</span></li>
-            <li><span class="lang-zh">收敛决策：上游保持原样，现网用 <code>recompute=false</code> + 禁止探针直打 D 闭环。</span><span class="lang-en">Decision: keep upstream unchanged; resolve via <code>recompute=false</code> + ops probe rules.</span></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:14px;">
-        <div class="card-box red">
-          <h3><span class="lang-zh">客户健康探针直打 D 节点边界分析（何时触发 MC2 vs ALLTOALL 冲突）</span><span class="lang-en">Health Probe Direct-to-D Boundary (When MC2 vs ALLTOALL Conflicts Trigger)</span></h3>
+      <div class="principle-grid">
+        <div class="principle-card is-blue">
+          <h3><span class="lang-zh">Step 1 · 不缺席也不抢跑</span><span class="lang-en">Step 1 · Neither Absent Nor Ahead</span></h3>
           <ul>
             <li>
-              <span class="lang-zh"><strong>若探针只是 <code>/health</code>、<code>/v1/models</code> 或极短文本</strong>（如 <code>"hi"</code>，且 <code>max_num_batched_tokens=384 &lt;= 512</code>）：单 rank token 数不超过 512，不会把算子切成 <code>ALLTOALL</code>（仅在误打 <code>dummy_run(1)</code> 补丁时易凑出 1 活跃 + 15 空 rank 触发步点错位）。</span>
-              <span class="lang-en"><strong>Short probes / <code>/health</code> / <code>/v1/models</code></strong> (with <code>max_num_batched_tokens=384 &lt;= 512</code>): tokens stay &lt;=512, not switching to <code>ALLTOALL</code> (only triggering step drift if the faulty <code>dummy_run(1)</code> patch is present).</span>
+              <span class="lang-zh">有负载的 rank 上报真实调度 token 数（如 <code>384</code> 或 <code>600</code>）。</span>
+              <span class="lang-en">Active ranks report their true scheduled token counts (e.g., <code>384</code> or <code>600</code>).</span>
             </li>
             <li>
-              <span class="lang-zh"><strong>若探针 / 绕过 P 直打 D / 重计算单步超过 512 tokens</strong>（在 <code>recompute_scheduler_enable=true</code> 跳过 allreduce 下配了更大 <code>max_num_batched_tokens &gt; 512</code>）：该 rank 切去走 <code>ALLTOALL</code>，其余 15 个 rank 仍在走 <code>MC2</code> → 进入不同集合通信，<strong>16 卡必死锁</strong>（与 v1 CPU/gloo 证明一致，亦与 11-27 <code>decode_pool_a2_hang.log</code> 逻辑吻合）。</span>
-              <span class="lang-en"><strong>Long probes / P-bypass / recompute batches &gt; 512 tokens</strong> (when DP allreduce is skipped and <code>max_num_batched_tokens &gt; 512</code>): that rank switches to <code>ALLTOALL</code> while 15 others stay on <code>MC2</code> → <strong>guaranteed 16-rank deadlock</strong> (matches v1 proof &amp; 11-27 hang log).</span>
-            </li>
-            <li>
-              <span class="lang-zh"><strong>双层防线</strong>：配置层设 <code>recompute_scheduler_enable=false</code>（保持 384B DP allreduce 兼防分叉与错位）；运维层探活统一走 <code>/health</code> + 指标监控，<strong>禁止业务探针绕过 P 直接向 D 节点发推理请求</strong>。</span>
-              <span class="lang-en"><strong>Dual Guardrails</strong>: set <code>recompute_scheduler_enable=false</code> (384B DP sync blocks both op split &amp; drift) and restrict probes to <code>/health</code> + metrics—<strong>never send inference probes directly to Decode nodes</strong>.</span>
+              <span class="lang-zh">0-token rank 既不跳过通信（缺席），也不私自多执行假步（抢跑），而是在<strong>同一次 <code>allreduce</code> 里同步报 <code>0</code></strong>，保证 16 卡步点序号严格一致。</span>
+              <span class="lang-en">A 0-token rank neither skips sync nor executes a premature dummy step—it joins the <strong>exact same allreduce reporting 0</strong>, locking step parity.</span>
             </li>
           </ul>
         </div>
 
-        <div class="card-box blue">
-          <h3><span class="lang-zh"><code>allreduce + pad</code> 代码方案探索与社区否决复盘</span><span class="lang-en"><code>allreduce + pad</code> Code Exploration &amp; Upstream Community Rejection</span></h3>
+        <div class="principle-card is-amber">
+          <h3><span class="lang-zh">Step 2 · 384B 元数据对齐</span><span class="lang-en">Step 2 · 384B Metadata Sync</span></h3>
           <ul>
             <li>
-              <span class="lang-zh"><strong>方案探索（技术可行）</strong>：团队也验证并梳理了代码层 <code>allreduce + pad</code> 方案——由 <code>dp_utils._run_ar()</code> 先对齐全局 <code>max_num_tokens</code>，让 0-token 及小批 rank 统一 padding 到相同上限（补齐行设 <code>x_active_mask=False</code>），技术上可从根上避免跨阈值混选算子。</span>
-              <span class="lang-en"><strong>Exploration (Viable)</strong>: We explored an engine-level <code>allreduce + pad</code> fix—syncing global <code>max_num_tokens</code> in <code>dp_utils._run_ar()</code> and padding sparse/empty ranks with <code>x_active_mask=False</code>—which cleanly prevents operator divergence in code.</span>
+              <span class="lang-zh">通过 <code>dp_utils._run_ar()</code> 执行轻量级 <code>dist.all_reduce</code>（仅 <code>6×16 int32 = 384 bytes</code> 元数据），而非重计算或全量张量同步。</span>
+              <span class="lang-en"><code>dp_utils._run_ar()</code> performs a lightweight <code>dist.all_reduce</code> on a <code>6×16 int32</code> tensor (just <code>384 bytes</code> of metadata).</span>
             </li>
             <li>
-              <span class="lang-zh"><strong>社区评审否决（未合入原因）</strong>：提交/沟通社区评审后<strong>被社区否决</strong>——社区认为在<strong>规范 PD 分离正常场景下</strong>（不绕过 P 直打 D 推理、无外部非标 <code>dummy_run</code> 补丁）不会遇到该冲突，不建议为主干增加额外全步同步与 padding 逻辑。</span>
-              <span class="lang-en"><strong>Community Rejection</strong>: Upstream reviewers <strong>rejected the approach</strong>, noting that under normal PD deployment rules (no direct D inference probes, no non-standard patches) this conflict does not occur and does not justify extra trunk sync/padding complexity.</span>
-            </li>
-            <li>
-              <span class="lang-zh"><strong>最终收敛结论</strong>：维持上游主干精简不强改，现网严格执行 <strong>“禁探针直打 D 推理 + 回滚异常补丁 + <code>recompute_scheduler_enable=false</code> + 单实例 memcache”</strong> 闭环落地。</span>
-              <span class="lang-en"><strong>Final Resolution</strong>: Keep upstream clean; close out production via <strong>strict <code>/health</code>-only probing, reverting ad-hoc patches, setting <code>recompute_scheduler_enable=false</code>, and single memcache instance</strong>.</span>
+              <span class="lang-zh">全组 16 个 rank 在集合通信后拿到<strong>完全相同的全局 <code>max_num_tokens</code></strong>（例如 <code>600</code> 或统一 <code>384</code>），为下一步决策提供唯一真值。</span>
+              <span class="lang-en">After the reduction, all 16 ranks share the exact same global <code>max_num_tokens</code> as their single source of truth.</span>
             </li>
           </ul>
         </div>
-      </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="lang-zh">实测指标 (16384 tokens)</span><span class="lang-en">Measured Metric (16384 tok)</span></th>
-              <th><span class="lang-zh">开 recompute (skip)</span><span class="lang-en">recompute=true (skip)</span></th>
-              <th><span class="lang-zh">关 recompute (allreduce)</span><span class="lang-en">recompute=false (allreduce)</span></th>
-              <th><span class="lang-zh">实测差异</span><span class="lang-en">Delta</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="lang-zh">单条 16384 token TTFT</span><span class="lang-en">Single 16384-tok TTFT</span></td>
-              <td><code>10.53 s</code></td><td><code>10.75 s</code></td>
-              <td><span class="badge b-green">+2.1% (<span class="lang-zh">采样噪声内</span><span class="lang-en">within noise</span>)</span></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh">32 条 burst max 延迟</span><span class="lang-en">32-req burst max latency</span></td>
-              <td><code>21.8 s</code></td><td><code>23.3 s</code></td>
-              <td><code>+1.5 s</code></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh">整机挂死风险</span><span class="lang-en">Full-Pool Hang Risk</span></td>
-              <td><span class="badge b-amber"><span class="lang-zh">跨 512 混选风险仍在</span><span class="lang-en">Cross-512 split risk</span></span></td>
-              <td><span class="badge b-green"><span class="lang-zh">不会 (96/96 0 告警)</span><span class="lang-en">Eliminated (96/96 Pass)</span></span></td>
-              <td>—</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="principle-card is-green">
+          <h3><span class="lang-zh">Step 3 · 统一算子与形状</span><span class="lang-en">Step 3 · Unified Kernel &amp; Shape</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh">16 个 rank 依据同一个 <code>max_num_tokens</code> 做路由选型——要么<strong>全组同走 MC2</strong>（≤512），要么<strong>全组同走 ALLTOALL</strong>（&gt;512），彻底消除原语分叉。</span>
+              <span class="lang-en">All 16 ranks evaluate the 512 threshold against the identical global max—entering either <strong>MC2 together</strong> or <strong>ALLTOALL together</strong>.</span>
+            </li>
+            <li>
+              <span class="lang-zh">各 rank（含 0-token rank 与低负载 rank）统一按 <code>max_num_tokens</code> 做张量 padding，并把所有补齐行标记为 <strong><code>x_active_mask=False</code></strong>，防止假 token 污染有效输出。</span>
+              <span class="lang-en">Every rank pads tensors up to <code>max_num_tokens</code> and marks padded rows with <strong><code>x_active_mask=False</code></strong> so dummy rows never corrupt MoE results.</span>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div class="callout is-warn">
-        <strong><span class="lang-zh">验证边界（实事求是，不夸大）：</span><span class="lang-en">Strict Verification Boundary:</span></strong>
-        <span class="lang-zh">在原生 <code>0.32.0rc1</code> 上（第 5 组实验：8 条仅打 1 个 DP 域、其余 15 rank 0 token，无补丁且 <code>recompute=true</code>）<strong>0-token rank 本已同一步对齐参与、8/8 通过且 0 告警</strong>。因此上述上游改动属于<strong>防御性加固</strong>（覆盖“各 rank 均非 0 但跨越 512 阈值混选算子”组合），现场已发生那次 hang 的唯一可复现触发源是 <code>dummy_run(1)</code> 补丁。</span>
-        <span class="lang-en">Run 5 proved that stock <code>0.32.0rc1</code> already passes 8/8 with 0 alerts when 15 ranks have 0 tokens (even with <code>recompute=true</code>). Upstream hardening defensively prevents mixed non-zero counts straddling the 512 threshold, while the observed field hang was exclusively reproduced by the custom <code>dummy_run(1)</code> patch.</span>
+        <strong><span class="lang-zh">社区评审结论（allreduce + pad 技术可行，最终被否决未合入）：</span><span class="lang-en">Upstream Review Decision (allreduce + pad technically feasible, rejected from mainline):</span></strong><br />
+        <span class="lang-zh">我们也对 <code>allreduce + pad</code> 方案完成了探索验证，从机理和工程上<strong>确实可以彻底解决</strong>跨 512 算子分叉与 0-token rank 错位冲突；但提交/与社区评审沟通后，<strong>最终被社区否决</strong>——社区认为在正常规范部署的 PD 分离场景下（不存在绕过 P 直接向 D 发推理请求的探针或非标补丁）不会遇到这种问题，不建议为主干引入每步全组同步与 padding 逻辑。</span>
+        <span class="lang-en">We explored and verified that <code>allreduce + pad</code> technically resolves cross-512 divergence and 0-token step drift; however, upstream reviewers <strong>rejected merging it</strong> because well-behaved PD deployments (without probes bypassing P to hit D directly or non-standard dummy patches) do not encounter this condition in normal operation.</span>
       </div>
     </section>
 
-    <!-- SECTION 5: EVOLUTION & CONFIRMED/UNCONFIRMED -->
-    <section class="section" id="sec-evo">
+    <!-- SECTION 3: CONCISE RESOLUTION & CURRENT STATUS -->
+    <section class="section" id="sec-status">
       <div class="section-head">
-        <h2><span class="sec-num">5</span><span class="lang-zh">认知演进（v1 → v2）与已确认 / 未确认边界</span><span class="lang-en">Conclusion Evolution (v1 → v2) &amp; Open Items</span></h2>
-        <span class="sec-sub"><span class="lang-zh">保留未闭环疑点与拓扑适用边界，拒绝过度外推</span><span class="lang-en">Transparently retaining unresolved log anomalies and topology boundaries</span></span>
+        <h2><span class="sec-num">3</span><span class="lang-zh">当前处置与现状：修改健康探针逻辑后，暂无问题</span><span class="lang-en">Resolution &amp; Current Status: Probe Logic Fixed, Currently Healthy</span></h2>
+        <span class="sec-sub"><span class="lang-zh">精简收口 · 无需改动引擎主干</span><span class="lang-en">Concise closure without modifying mainline engine code</span></span>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="lang-zh">认知版本</span><span class="lang-en">Version</span></th>
-              <th><span class="lang-zh">日期</span><span class="lang-en">Date</span></th>
-              <th><span class="lang-zh">核心结论与演进纠偏</span><span class="lang-en">Conclusion &amp; Revision</span></th>
-              <th><span class="lang-zh">证据形态</span><span class="lang-en">Evidence</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>v1</strong></td><td>2026-11-23</td>
-              <td><span class="lang-zh">认为跳过 DP allreduce 后各 rank 自选算子分叉是根因（<strong>v2 撤回“开关即根因”旧说法</strong>，机制本身仍成立）。</span><span class="lang-en">Attributed hang to skip-allreduce op split (v2 retracted flag as root cause, though op-split deadlock remains valid).</span></td>
-              <td><span class="lang-zh">源码 + 16 rank CPU/gloo 复刻 (k=1..15 全挂)</span><span class="lang-en">Source + 16-rank CPU/gloo (0/16 k=1..15)</span></td>
-            </tr>
-            <tr>
-              <td><strong>v2 (<span class="lang-zh">本版</span><span class="lang-en">Current</span>)</strong></td><td>2026-11-29</td>
-              <td><span class="lang-zh">现场 hang 触发源是<strong>步点错位</strong>（<code>dummy_run(1)</code> 补丁 / 重复 memcache）；开关只是放大器，但 <code>recompute=false</code> 兼防 v1/v2。</span><span class="lang-en">Field hang triggered by <strong>step drift</strong> (<code>dummy_run(1)</code> / duplicate memcache); <code>recompute=false</code> guards against both v1 &amp; v2.</span></td>
-              <td><span class="lang-zh">Atlas A3 NPU 7 组单变量隔离 + 实机时间线</span><span class="lang-en">Atlas A3 NPU 7-run isolation + timelines</span></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="grid-2">
+        <div class="card-box blue">
+          <h3><span class="lang-zh">核心处置动作</span><span class="lang-en">Action Taken</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>已修改健康探针逻辑：</strong>将现网健康检查统一收敛到专用 <code>/health</code> 端点，停止业务探针绕过 Prefill 节点直接向 Decode 节点发送推理请求，从流量入口消除单点触发算子分叉的可能。</span>
+              <span class="lang-en"><strong>Health-probe logic updated:</strong> Health checks are now routed cleanly to <code>/health</code>, stopping probes from bypassing Prefill and sending inference requests directly to Decode nodes.</span>
+            </li>
+            <li>
+              <span class="lang-zh"><strong>主干保持精简：</strong>顺应社区否决意见，不强行合入 <code>allreduce + pad</code>，保持上游原生代码运行。</span>
+              <span class="lang-en"><strong>Mainline stays clean:</strong> Aligned with community feedback, <code>allreduce + pad</code> is not patched into mainline engine code.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-box green">
+          <h3><span class="lang-zh">当前运行状态</span><span class="lang-en">Current Production Status</span></h3>
+          <ul>
+            <li>
+              <span class="lang-zh"><strong>当前暂无问题：</strong>修改健康探针逻辑并收敛流量边界后，服务运行稳定，未再出现 MC2 / ALLTOALL 冲突或步点错位卡死问题。</span>
+              <span class="lang-en"><strong>No issues currently:</strong> Following the health-probe fix, services are operating stably with zero recurrence of MC2/ALLTOALL conflicts or step-drift hangs.</span>
+            </li>
+          </ul>
+        </div>
       </div>
 
-      <div class="table-wrap" style="margin-bottom:0;">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="lang-zh">核查项</span><span class="lang-en">Item</span></th>
-              <th><span class="lang-zh">结论状态与保留限制</span><span class="lang-en">Verification Status &amp; Limits</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="lang-zh">步点错位死等 / 补丁唯一复现 / 重复 standalone / 96/96 通过 / TTFT +2.1%</span><span class="lang-en">Step-drift deadlock / patch sole reproducer / duplicate standalone / 96/96 pass / +2.1% TTFT</span></td>
-              <td><span class="badge b-green"><span class="lang-zh">✓ A3 实机实测确认</span><span class="lang-en">✓ Live A3 Confirmed</span></span></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh">是否存在第三种 NPU 触发点（11-27 <code>decode_pool_a2_hang.log</code> 105 条 shm 告警、无 WhiteList 刷屏）</span><span class="lang-en">Potential 3rd trigger in 11-27 <code>decode_pool_a2_hang.log</code> (105 shm alerts, no WhiteList flood)</span></td>
-              <td><span class="badge b-amber"><span class="lang-zh">未定论 · 需带 profiler 抓 HCCL 计数确认</span><span class="lang-en">Unconfirmed · Needs profiler HCCL count</span></span></td>
-            </tr>
-            <tr>
-              <td><span class="lang-zh"><code>allreduce + pad</code> 代码补丁 &amp; 拓扑外推</span><span class="lang-en"><code>allreduce + pad</code> code patch &amp; other topologies</span></td>
-              <td><span class="badge b-amber"><span class="lang-zh">技术可行但被社区否决（正常场景不触发）· 已收敛为配置+运维闭环</span><span class="lang-en">Viable but rejected upstream (non-issue in normal PD); closed via config+ops</span></span></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="callout is-good">
+        <strong><span class="lang-zh">一句话结论：</span><span class="lang-en">One-Line Summary:</span></strong>
+        <span class="lang-zh">已定位清楚步点错位与算子分叉机理，探索的 <code>allreduce + pad</code> 可解但社区以“正常场景不会触发”否决；现网<strong>已修改健康探针逻辑，当前暂无问题</strong>。</span>
+        <span class="lang-en">Both step drift and cross-512 MC2/ALLTOALL divergence are clearly understood; while <code>allreduce + pad</code> works technically, upstream rejected it as unneeded in normal setups. We have <strong>updated the health-probe logic and currently have no issues</strong>.</span>
       </div>
     </section>
 
     <footer>
-      <span class="lang-zh">依据任务 126 实机闭环归档整理 · 敏感主机 IP、容器名与内部存储路径已脱敏 · 2026-12-04</span>
-      <span class="lang-en">Compiled from Task 126 closed-loop archive · Host IPs, container names &amp; internal paths sanitized · 2026-12-04</span>
+      <span class="lang-zh">MC2 / ALLTOALL 通信冲突与步点错位机理复盘 · 敏感主机与内部路径已脱敏 · 2026-12-04</span>
+      <span class="lang-en">MC2 / ALLTOALL Collective Conflict &amp; Step Drift Retrospective · Sanitized · 2026-12-04</span>
     </footer>
     </div>
   </main>
