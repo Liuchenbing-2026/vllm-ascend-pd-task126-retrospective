@@ -172,9 +172,15 @@
 
 ## 四、DeepSeek-V4-Flash PD 分离频繁重启定位复盘
 
-> **一句话进展**：已串通全链路并实锤 D 节点 **HIXL 底层在 `TP0` 频发 30s KV 拉取超时（`deferred cleanup`）后于 `mooncake_hybrid_connector.py:819` 触发 C++ 段错误崩死单 DP**（`15:28:03` 伴生连续 24 步 `0/120` DSpark 零接收脏 KV 实锤；其余 7 个 DP 僵尸 ~10 分钟至 HCCL `204s` 超时退出，反向经 `480s` 延迟释放与同期 `router:7100` 失联拖死 P 节点并触发无害 `_bincount_kernel` 与探活重启；全天 `Drafted: 5` 的 0% 接收率已排除为常态噪声）；目前头号强嫌疑为镜像默认注入 `comm_resource_config.qos=1` 与交换机 RoCE/PFC 队列冲突（命中社区 `vllm-ascend#22229`/`#22334` 与 `#21821`，尚待现场核验），下一步将立即核对 `TP0`/`TP1` 网卡 PFC 丢包并灰度去默认 `qos=1`、补捞 `15:26:30–15:28:30` 故障卡（`DP2/3/7_TP0`）plog 与 coredump、核查 `router:7100` 失联原因，并先调小 P 侧 `480s` 超时与补齐 D 节点单 DP 退出联动重启止血。  
 > **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  
 > **核心结论**：并非 P 节点算子阻塞，而是 **D 节点率先触发 30s KV 拉取超时与 `mooncake_hybrid_connector.py:819` 段错误崩死单 DP**；在其余 7 个 DP 未联动退出、`/health` 仍返 `200 OK` 的 10 分钟僵尸期内，**P 节点经 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT = 480s` 延迟释放与同期 `router:7100` 失联影响积压 93 条请求并探活重启**。目前头号强嫌疑为隐式注入 `qos=1` 与交换机 RoCE/PFC 队列冲突（`vllm-ascend#22229`/`#22334` 与 `#21821`），尚待现场核验。
+
+### 一句话进展（分条速览）
+
+- **第一现场在 D 节点**：HIXL 底层在 `TP0` 频发 **30s KV 拉取超时（`deferred cleanup`）**，随后于 `mooncake_hybrid_connector.py:819` 触发 **C++ 段错误崩死单 DP**；
+- **伴生与放大链**：`15:28:03` 伴生连续 24 步 `0/120` DSpark 零接收脏 KV 实锤（全天 `Drafted: 5` 的 0% 接收率已排除为常态噪声）；其余 7 个 DP 僵尸 ~10 分钟至 HCCL `204s` 超时退出，反向经 `480s` 延迟释放与同期 `router:7100` 失联拖死 P 节点，并触发无害 `_bincount_kernel` 告警与探活重启；
+- **当前头号强嫌疑**：镜像默认注入 `comm_resource_config.qos=1` 与交换机 RoCE/PFC 队列冲突（命中社区 `vllm-ascend#22229` / `#22334` 与 `#21821`，尚待现场核验）；
+- **下一步动作**：立即核查 `TP0`/`TP1` 网卡 PFC 丢包并灰度去默认 `qos=1`、补捞 `15:26:30–15:28:30` 故障卡（`DP2/3/7_TP0`）plog 与 coredump、核查 `router:7100` 失联原因，并先调小 P 侧 `480s` 超时与补齐 D 侧单 DP 退出联动重启止血。
 
 ### 4.0 下一步排查思路与现场指导
 
