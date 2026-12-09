@@ -176,6 +176,20 @@
 > **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  
 > **核心结论**：并非 P 节点算子阻塞，而是 **D 节点率先触发 30s KV 拉取超时与 `mooncake_hybrid_connector.py:819` 段错误崩死单 DP**；在其余 7 个 DP 未联动退出、`/health` 仍返 `200 OK` 的 10 分钟僵尸期内，**P 节点经 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT = 480s` 延迟释放与同期 `router:7100` 失联影响积压 93 条请求并探活重启**。目前头号强嫌疑为隐式注入 `qos=1` 与交换机 RoCE/PFC 队列冲突（`vllm-ascend#22229`/`#22334` 与 `#21821`），尚待现场核验。
 
+### 4.0 下一步排查思路与现场指导
+
+1. **5 分钟定音 `qos=1` / RoCE PFC 强嫌疑（实锤或排除二选一）**：
+   - 现场执行 `hccn_tool -i <id> -pfc -g` / `-dscp_to_tc -g` / `-stat -g`，对比 **`TP0` 与 `TP1` 对应网卡** PFC 队列映射、错包/丢包与 pause 计数，并核对交换机侧 RoCE PFC 队列号；同时合入 `vllm-ascend#22334` 灰度去掉默认 `comm_resource_config.qos=1` 注入验证一轮。
+   - **判断标准**：若查出 PFC 错配丢包或关闭 `qos=1` 后 30s 超时归零，即**实锤**（按 `#21821` 对齐队列 + `#22334` 闭环）；若网卡 `0` 丢包且关闭 `qos=1` 后 `TP0` 照样 30s 超时，即**排除 QoS**，立刻转第 2 步深挖 `TP0` 对应 P 端或 Mooncake/HIXL 自身逻辑。
+2. **捞对时间窗与进程号的底层证据（plog + coredump）**：
+   - 补捞 **`15:26:30–15:28:30` 故障卡（`DP2_TP0 pid=3552`、`DP3_TP0 pid=3554`、`DP7_TP0`）的 HIXL plog**（已阅 plog 为上午 `11:10–11:51` 存活卡 `EP0`，不是这批卡），确认 `15:27:06` 之前的卡死起点与对端 P session 是否发生过断链/重启。
+   - 在 D 节点开启 `ulimit -c unlimited`，抓取 `mooncake_hybrid_connector.py:819` 触发时的 **C++ coredump（`gdb bt`）**，核实是否落在 `deferredCleanupLoop` 或对端失效内存读取，并评估升级 `mooncake-transfer-engine-npu` 带入 12 月修复（如 `#5881`）。
+3. **补查 `router:7100` 失联与 P 节点 `22.8%` 积压**：
+   - 拉取 `15:28:45–15:37:42` `router` Pod（`7100` 端口）日志，确认为何 P/D 两侧同期持续报 `Connection refused`（`Attempt 15/60 -> 50/60`）；核查 P 节点 `Waiting: 93 / Deferred: 5`（总 KV 仅 `22.8%`）是 Hybrid 某个子池被 `480s` 滞留写满还是 UCM 加载阻塞。
+4. **并行立刻止血（先防再次雪崩重启）**：
+   - **P 节点**：将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480s` 下调至 **`30–60s`**；
+   - **D 节点**：改用引擎级探活，任意单 DP `EngineCore`/`APIServer` 退出立即摘流重启整 Pod；排查 `mooncake_hybrid_connector.py:691-698` 捕获 `ret=-1` 后不再调用 `update_done_task_count` 放行脏 KV 推理。
+
 ### 4.1 四级多米诺雪崩链路（P/D 双侧全咬合）
 
 1. **第一扳机（头号强嫌疑 · 待现场核验：`qos=1` / RoCE PFC 冲突或 `TP0` 链路异常 -> 30s 超时）**：启动日志确认生效了 `Injected comm_resource_config.qos=1`；D 节点 `TP0`（`DP2/3/4_TP0`）高频出现 `Sync batch data transfer timeout after ~30s`，触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`。（为何高度集中在 `TP0`，待核查网卡 `hccn_tool` PFC/丢包与去默认 `qos=1` 灰度后拍板。）
