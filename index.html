@@ -486,9 +486,9 @@
           <span class="tab-badge">MERGED</span>
         </button>
         <button class="tab-btn is-mooncake" id="tab-btn-mooncake" role="tab" aria-selected="false" onclick="switchTab('mooncake')">
-          <span class="lang-zh">4. DSv4 PD 重启 · Mooncake 30s/819</span>
-          <span class="lang-en">4. DSv4 PD Restart · Mooncake</span>
-          <span class="tab-badge">95% LOC</span>
+          <span class="lang-zh">4. DSv4 PD 频繁重启定位</span>
+          <span class="lang-en">4. DSv4 PD Restart Notes</span>
+          <span class="tab-badge">2026-12-09</span>
         </button>
       </div>
 
@@ -523,10 +523,10 @@
           <a href="#sec-11641-sim"><span class="lang-zh">3. 对照与技术问答</span><span class="lang-en">3. Comparison &amp; Q&amp;A</span></a>
         </div>
         <div class="subnav-group" id="subnav-mooncake">
-          <a href="#sec-mc-chain"><span class="lang-zh">1. 四级雪崩与时间对齐</span><span class="lang-en">1. Chain &amp; Timeline</span></a>
-          <a href="#sec-mc-timeline"><span class="lang-zh">2. 双侧日志与干扰澄清</span><span class="lang-en">2. Logs &amp; Clarifications</span></a>
-          <a href="#sec-mc-known"><span class="lang-zh">3. 已知问题与定责边界</span><span class="lang-en">3. Known Issues</span></a>
-          <a href="#sec-mc-action"><span class="lang-zh">4. 推演对照与止血方案</span><span class="lang-en">4. Actions</span></a>
+          <a href="#sec-mc-chain"><span class="lang-zh">1. 故障传导与时间对照</span><span class="lang-en">1. Flow &amp; Timeline</span></a>
+          <a href="#sec-mc-timeline"><span class="lang-zh">2. 日志时间线与说明</span><span class="lang-en">2. Logs &amp; Notes</span></a>
+          <a href="#sec-mc-known"><span class="lang-zh">3. 已知问题与边界</span><span class="lang-en">3. Known Issues</span></a>
+          <a href="#sec-mc-action"><span class="lang-zh">4. 止血与根因排查</span><span class="lang-en">4. Actions</span></a>
         </div>
       </div>
     </div>
@@ -2283,121 +2283,135 @@
     <section class="hero">
       <div class="hero-top">
         <span class="hero-tag">
-          <span class="lang-zh">问题定位 · DeepSeek-V4-Flash PD 分离频繁重启（2026-12-09 现场）</span>
-          <span class="lang-en">Incident Localization · DeepSeek-V4-Flash PD Frequent Restarts (2026-12-09)</span>
+          <span class="lang-zh">问题定位记录 · DeepSeek-V4-Flash PD 频繁重启（2026-12-09）</span>
+          <span class="lang-en">Incident Notes · DeepSeek-V4-Flash PD Restart Loop (2026-12-09)</span>
         </span>
         <span class="hero-status" style="background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber);">
-          <span class="lang-zh">定位进展：全链路 95% 闭环（余 5% 待 Coredump）</span>
-          <span class="lang-en">Status: 95% Localized (5% Pending Coredump)</span>
+          <span class="lang-zh">定位中 · 已锁定 D 节点崩溃点，待查 30s 超时根因</span>
+          <span class="lang-en">In Progress · D Crash Localized, 30s Timeout Cause Pending</span>
         </span>
       </div>
       <h1>
-        <span class="lang-zh">DeepSeek-V4-Flash PD 频繁重启：Mooncake 30s 超时 -> line 819 Segfault -> P 节点 480s 雪崩</span>
-        <span class="lang-en">DeepSeek-V4-Flash PD Restart Loop: Mooncake 30s Timeout -> line 819 Segfault -> P-Node 480s Avalanche</span>
+        <span class="lang-zh">DeepSeek-V4-Flash PD 频繁重启定位：D 节点 30s 超时与 line 819 段错误拖死 P 节点</span>
+        <span class="lang-en">DeepSeek-V4-Flash PD Restart Notes: D-Node 30s Timeouts &amp; line 819 Segfault Stalling P</span>
       </h1>
       <p>
-        <span class="lang-zh">现象看似“P 节点无日志卡死、报 <code>_bincount_kernel</code> 后频繁重启”，源码与双侧时间戳实证表明：第一源头是 <strong>D 节点 HIXL 底层在 <code>TP0</code> 频发 30s KV 拉取超时并引发 <code>mooncake_hybrid_connector.py:819</code> 段错误崩死单 DP</strong>；其余 7 个 DP 未联动退出继续返回 <code>/health 200 OK</code> 僵尸 ~10 分钟，反向经 P 节点 <code>480s</code> 延迟释放与同期 <code>router:7100</code> 失联拖死 P 节点（聚合 KV 仅 <code>22.8%</code> 却 <code>Waiting: 93</code>）。头号强嫌疑为默认注入 <code>qos=1</code> 与交换机 RoCE/PFC 队列冲突（<code>vllm-ascend#22229</code> / <code>#22334</code> 与 <code>#21821</code>），尚待现场网卡 PFC 与灰度去 <code>qos=1</code> 核验。</span>
-        <span class="lang-en">Although symptoms looked like P-node silent hangs and <code>_bincount_kernel</code> restart loops, source and dual-side logs prove: <strong>D-node HIXL on <code>TP0</code> hits 30s KV read timeouts followed by a C++ segfault at <code>mooncake_hybrid_connector.py:819</code></strong>. Only DP7 exits while 7 DPs remain zombied at <code>/health 200 OK</code> for ~10 min, locking P KV via <code>480s</code> retention alongside a concurrent <code>router:7100</code> outage (93 Waiting reqs at 22.8% KV). Top suspect is implicit <code>qos=1</code> / RoCE PFC conflict (<code>vllm-ascend#22229</code> / <code>#22334</code> &amp; <code>#21821</code>), pending on-site verification.</span>
+        <span class="lang-zh">从现象看是“P 节点无吞吐日志、出现 <code>_bincount_kernel</code> 告警后频繁重启”，对照两侧日志后确认
+          问题起点在 D 节点：多张卡的 <code>TP0</code> 先在 HIXL 发生 30s KV 拉取超时，随后 <code>Worker_DP7_TP0</code> 在
+          <code>mooncake_hybrid_connector.py:819</code> 段错误退出；其余 7 个 DP 未退出、<code>/health</code> 仍返 200，
+          拖了约 10 分钟后连带把 P 节点拖重启。目前最怀疑默认注入的 <code>qos=1</code> 与交换机 PFC 队列冲突（社区已有
+          <a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank">#22334</a>、<a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank">#21821</a>），
+          还需现场核对网卡数据确认或排除。</span>
+        <span class="lang-en">P-node log pauses and <code>_bincount_kernel</code> warnings turned out to be downstream effects.
+          The first fault is on D: <code>TP0</code> hits 30s HIXL KV read timeouts, then <code>Worker_DP7_TP0</code> segfaults at
+          <code>mooncake_hybrid_connector.py:819</code>. The remaining 7 DPs keep answering <code>/health 200</code> for ~10 min,
+          stalling P via <code>480s</code> KV retention and router disconnects. Implicit <code>qos=1</code> / RoCE PFC mismatch
+          is the main suspect (<code>#22334</code>, <code>#21821</code>), pending on-site NIC checks.</span>
       </p>
       <div class="hero-meta">
-        <span><span class="lang-zh">镜像版本：<code>vllm 0.32.0</code> · <code>vllm-ascend 0.32.0rc2.dev0+g24407f4f4</code></span><span class="lang-en">Versions: <code>vllm 0.32.0</code> · <code>vllm-ascend 0.32.0rc2.dev0+g24407f4f4</code></span></span>
-        <span><span class="lang-zh">传输组件：<code>mooncake-transfer-engine-npu 0.3.14.post1</code> · <code>memfabric_hybrid 1.3.0</code></span><span class="lang-en">Transport: <code>mooncake-transfer-engine-npu 0.3.14.post1</code> · <code>memfabric_hybrid 1.3.0</code></span></span>
-        <span><span class="lang-zh">已知问题：<a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank">vllm-ascend#22334</a> · <a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank">#21821</a></span><span class="lang-en">Known Issues: <a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank">vllm-ascend#22334</a> · <a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank">#21821</a></span></span>
-        <span><span class="lang-zh">P 节点超时参数：<code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code></span><span class="lang-en">P Timeout: <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code></span></span>
+        <span><span class="lang-zh">版本：<code>vllm 0.32.0</code> · <code>vllm-ascend 0.32.0rc2.dev0+g24407f4f4</code></span>
+          <span class="lang-en">Versions: <code>vllm 0.32.0</code> · <code>vllm-ascend 0.32.0rc2.dev0+g24407f4f4</code></span></span>
+        <span><span class="lang-zh">传输：<code>mooncake-transfer-engine-npu 0.3.14.post1</code> · <code>memfabric_hybrid 1.3.0</code></span>
+          <span class="lang-en">Transport: <code>mooncake-transfer-engine-npu 0.3.14.post1</code> · <code>memfabric_hybrid 1.3.0</code></span></span>
+        <span><span class="lang-zh">相关记录：<a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank">vllm-ascend#22334</a> ·
+          <a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank">#21821</a></span>
+          <span class="lang-en">Refs: <a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank">vllm-ascend#22334</a> ·
+          <a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank">#21821</a></span></span>
+        <span><span class="lang-zh">P 节点超时：<code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code></span>
+          <span class="lang-en">P Timeout: <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480s</code></span></span>
       </div>
     </section>
 
-    <!-- ONE-SENTENCE PROGRESS BANNER -->
+    <!-- PROGRESS CALLOUT -->
     <div class="callout" style="margin:0 0 16px;border-width:1.5px;border-left:5px solid var(--primary);padding:15px 18px;">
       <div style="margin-bottom:8px;">
-        <strong><span class="lang-zh">一句话进展：</span><span class="lang-en">One-Sentence Progress: </span></strong>
+        <strong><span class="lang-zh">当前定位进展：</span><span class="lang-en">Current Progress: </span></strong>
       </div>
       <ul style="margin:0;padding-left:20px;line-height:1.65;">
         <li>
-          <strong><span class="lang-zh">第一现场在 D 节点：</span><span class="lang-en">Root Site on D Node: </span></strong>
-          <span class="lang-zh">HIXL 底层在 <code>TP0</code> 频发 <strong>30s KV 拉取超时（<code>deferred cleanup</code>）</strong>，
-            随后于 <code>mooncake_hybrid_connector.py:819</code> 触发 <strong>C++ 段错误崩死单 DP</strong>；</span>
-          <span class="lang-en">HIXL on <code>TP0</code> hits <strong>30s KV read timeouts (<code>deferred cleanup</code>)</strong>,
-            followed by a <strong>C++ segfault at <code>mooncake_hybrid_connector.py:819</code></strong> killing one DP;</span>
+          <strong><span class="lang-zh">已排除 P 节点与单卡硬件坏卡：</span><span class="lang-en">Ruled Out P Root Cause &amp; Single Bad Card: </span></strong>
+          <span class="lang-zh">30s 超时与崩溃跨 <code>EP4</code>/<code>EP6</code>/<code>EP8</code>/<code>EP12</code>/<code>EP14</code>
+            至少 5 张不同卡，且全落在偶数 die（<code>TP0</code>），同组 <code>TP1</code> 正常；P 侧 <code>_bincount_kernel</code>
+            只是强释 KV 后恢复采样的无害编译提示。</span>
+          <span class="lang-en">Timeouts/crashes span at least 5 cards (<code>EP4/6/8/12/14</code>), all on <code>TP0</code> while
+            <code>TP1</code> stays healthy; P-node <code>_bincount_kernel</code> is just a benign JIT warning when scheduling resumes.</span>
         </li>
         <li>
-          <strong><span class="lang-zh">伴生与放大链：</span><span class="lang-en">Cascade &amp; Co-Symptoms: </span></strong>
-          <span class="lang-zh"><code>15:28:03</code> 伴生连续 24 步 <code>0/120</code> DSpark 零接收脏 KV 实锤
-            （全天 <code>Drafted: 5</code> 的 0% 接收率已排除为常态噪声）；其余 7 个 DP 僵尸 ~10 分钟至 HCCL
-            <code>204s</code> 超时退出，反向经 <code>480s</code> 延迟释放与同期 <code>router:7100</code> 失联拖死 P 节点，
-            并触发无害 <code>_bincount_kernel</code> 告警与探活重启；</span>
-          <span class="lang-en"><code>15:28:03</code> records 24 straight steps (<code>0/120</code>) of DSpark dirty-KV drops
-            (daily <code>Drafted: 5</code> hits are routine noise); 7 surviving DPs stay zombied ~10 min until HCCL
-            <code>204s</code> timeout, dragging P via <code>480s</code> retention and a concurrent <code>router:7100</code>
-            outage into harmless <code>_bincount_kernel</code> warnings and probe restarts;</span>
+          <strong><span class="lang-zh">已锁定 D 节点崩溃点：</span><span class="lang-en">D-Node Crash Site Confirmed: </span></strong>
+          <span class="lang-zh">D 节点 HIXL 底层在 <code>TP0</code> 频发 30s 超时（触发 <code>deferred cleanup</code>）后，
+            <code>Worker_DP7_TP0</code> 于 <code>mooncake_hybrid_connector.py:819</code> 发生 C++ 段错误；其余 7 个 DP 未退出、
+            <code>/health</code> 仍返 200，卡死约 10 分钟直到 HCCL 等满 204s。</span>
+          <span class="lang-en">After 30s timeouts and deferred batch cleanup on <code>TP0</code>, <code>Worker_DP7_TP0</code> hits a
+            C++ segfault at <code>mooncake_hybrid_connector.py:819</code>. 7 surviving DPs stay up returning <code>200</code> for ~10 min
+            until HCCL <code>204s</code> timeout.</span>
         </li>
         <li>
-          <strong><span class="lang-zh">当前头号强嫌疑：</span><span class="lang-en">Top Suspect: </span></strong>
-          <span class="lang-zh">镜像默认注入 <code>comm_resource_config.qos=1</code> 与交换机 RoCE/PFC 队列冲突
-            （命中社区 <code>vllm-ascend#22229</code> / <code>#22334</code> 与 <code>#21821</code>，尚待现场核验）；</span>
-          <span class="lang-en">Implicit <code>comm_resource_config.qos=1</code> conflicting with switch RoCE/PFC queues
-            (matches <code>vllm-ascend#22229</code> / <code>#22334</code> &amp; <code>#21821</code>, pending field verification);</span>
+          <strong><span class="lang-zh">P 侧与 DSpark 伴生现象已理清：</span><span class="lang-en">P Lockup &amp; DSpark 0% Explained: </span></strong>
+          <span class="lang-zh">D 卡死期间，P 经 480s 延迟释放与同期 <code>router:7100</code> 失联影响积压 <code>Waiting: 93</code>
+            （总 KV 仅占 22.8%，吞吐归 0 后 <code>loggers.py</code> 自动隐藏 INFO 日志）；<code>15:28:03</code> 的连续 24 步
+            <code>0/120</code> 是 <code>ret=-1</code> 吞错放行脏 KV 所致（全天单步 <code>Drafted: 5</code> 属正常噪声）。</span>
+          <span class="lang-en">During D downtime, 480s KV retention plus <code>router:7100</code> disconnects queue 93 reqs on P
+            (total KV at <code>22.8%</code>, muted by <code>loggers.py</code>); <code>15:28:03</code> <code>0/120</code> reflects
+            swallowed <code>ret=-1</code> dirty-KV decoding (daily <code>Drafted: 5</code> hits are normal baseline).</span>
         </li>
         <li>
-          <strong><span class="lang-zh">下一步动作：</span><span class="lang-en">Next Actions: </span></strong>
-          <span class="lang-zh">立即核查 <code>TP0</code>/<code>TP1</code> 网卡 PFC 丢包并灰度去默认 <code>qos=1</code>、
-            补捞 <code>15:26:30–15:28:30</code> 故障卡（<code>DP2/3/7_TP0</code>）plog 与 coredump、核查
-            <code>router:7100</code> 失联原因，并先调小 P 侧 <code>480s</code> 超时与补齐 D 侧单 DP 退出联动重启止血。</span>
-          <span class="lang-en">Verify NIC PFC drops on <code>TP0</code> vs <code>TP1</code>, disable implicit <code>qos=1</code>,
-            pull <code>15:26:30-15:28:30</code> TP0 plog + coredump, inspect <code>router:7100</code>,
-            lower P abort timeout to <code>30-60s</code>, and enforce full D-Pod restart on single-DP exit.</span>
+          <strong><span class="lang-zh">待核实问题：</span><span class="lang-en">Still Open: </span></strong>
+          <span class="lang-zh">启动日志打了默认注入 <code>comm_resource_config.qos=1</code>，怀疑与交换机 RoCE/PFC 队列冲突
+            （对应 <code>vllm-ascend#22334</code> 与 <code>#21821</code>），但为何只集中在 <code>TP0</code> 尚需现场测网卡丢包和
+            <code>15:26:30–15:28:30</code> 故障卡 plog/coredump 后确认或排除。</span>
+          <span class="lang-en">Startup injects <code>qos=1</code>, suspected of colliding with switch RoCE/PFC queues
+            (<code>#22334</code>, <code>#21821</code>), but why it skews to <code>TP0</code> needs NIC drop stats plus
+            <code>15:26:30-15:28:30</code> TP0 plogs and coredump.</span>
         </li>
       </ul>
     </div>
 
-    <!-- NEXT-STEP TRIAGE PLAYBOOK -->
+    <!-- NEXT STEPS -->
     <div class="callout is-warn" style="margin:0 0 20px;border-width:1.5px;border-left:5px solid #d97706;padding:15px 18px;">
       <div style="margin-bottom:8px;">
-        <strong><span class="lang-zh">下一步排查思路与现场指导：</span><span class="lang-en">Next-Step Triage Playbook: </span></strong>
+        <strong><span class="lang-zh">下一步排查思路与现场动作：</span><span class="lang-en">Next Troubleshooting &amp; Mitigation Steps: </span></strong>
       </div>
       <ol style="margin:0;padding-left:20px;line-height:1.7;">
         <li style="margin-bottom:8px;">
-          <strong><span class="lang-zh">5 分钟定音 <code>qos=1</code> / RoCE PFC 强嫌疑（实锤或排除二选一）：</span>
-            <span class="lang-en">5-Min Verdict on <code>qos=1</code> / RoCE PFC (Confirm or Rule Out): </span></strong>
-          <span class="lang-zh">现场运行 <code>hccn_tool -i &lt;id&gt; -pfc -g</code> / <code>-dscp_to_tc -g</code> / <code>-stat -g</code>
-            对比 <code>TP0</code> 与 <code>TP1</code> 网卡 PFC 映射及错包/丢包计数，核对交换机 RoCE 队列；同时合入
-            <code>vllm-ascend#22334</code> 灰度去默认 <code>qos=1</code>。<br>
-            <strong>判据</strong>：若发现错配丢包或关闭后 30s 超时归零 -&gt; <strong>实锤</strong>；
-            若 <code>0</code> 丢包且关 <code>qos=1</code> 后 <code>TP0</code> 照样超时 -&gt; <strong>排除 QoS</strong>，立刻深挖第 2 步。</span>
-          <span class="lang-en">Compare <code>hccn_tool</code> PFC/DSCP/drop stats between <code>TP0</code> and <code>TP1</code>
-            against switch RoCE queues, and A/B test disabling implicit <code>qos=1</code> via <code>#22334</code>.<br>
-            <strong>Criteria</strong>: drop mismatch or zero timeouts after disable -&gt; <strong>confirmed</strong>;
-            zero drops &amp; timeouts persist -&gt; <strong>rule out QoS</strong> and pivot to Step 2.</span>
+          <strong><span class="lang-zh">核对或排除 <code>qos=1</code> / RoCE PFC 冲突：</span>
+            <span class="lang-en">Confirm or Rule Out <code>qos=1</code> / RoCE PFC: </span></strong>
+          <span class="lang-zh">在机器上跑 <code>hccn_tool -i &lt;id&gt; -pfc -g</code> / <code>-dscp_to_tc -g</code> /
+            <code>-stat -g</code>，对比 <code>TP0</code> 与 <code>TP1</code> 网卡 PFC 配置和错包/丢包计数，核对交换机 RoCE 队列；
+            同时灰度合入 <code>vllm-ascend#22334</code> 去掉默认 <code>qos=1</code>。<br>
+            <strong>判断方式</strong>：查出丢包错配或关掉 <code>qos=1</code> 后 30s 超时归零 -&gt; 确认是 QoS/PFC；
+            网卡无丢包且关后 <code>TP0</code> 照样 30s 超时 -&gt; 排除 QoS，专心查第 2 项。</span>
+          <span class="lang-en">Run <code>hccn_tool</code> (<code>-pfc -g</code>, <code>-dscp_to_tc -g</code>, <code>-stat -g</code>)
+            comparing <code>TP0</code> vs <code>TP1</code> against switch RoCE queues, and test disabling implicit <code>qos=1</code>
+            via <code>#22334</code>. Drops/resolution confirm QoS; zero drops with persistent timeouts rule it out.</span>
         </li>
         <li style="margin-bottom:8px;">
-          <strong><span class="lang-zh">捞对故障窗与进程号的底层证据（plog + coredump）：</span>
-            <span class="lang-en">Collect Exact Fault-Window plog &amp; Coredump: </span></strong>
-          <span class="lang-zh">补捞 <strong><code>15:26:30–15:28:30</code> 故障卡（<code>DP2_TP0 pid=3552</code>、<code>DP3_TP0 pid=3554</code>、
-            <code>DP7_TP0</code>）的 HIXL plog</strong>（已阅 plog 为上午 <code>11:10–11:51</code> 存活卡 <code>EP0</code>），确认对端 P session
-            是否先行断链；<br>
-            并开 <code>ulimit -c unlimited</code> 抓 <code>line 819</code> 的 <strong>C++ coredump（<code>gdb bt</code>）</strong>，
-            核实是否落在 <code>deferredCleanupLoop</code> 并评估升级 Mooncake（含 12 月 <code>#5881</code>）。</span>
-          <span class="lang-en">Pull HIXL plogs specifically from <code>15:26:30-15:28:30</code> on failing TP0 workers
-            (<code>pid=3552/3554</code> and <code>DP7_TP0</code>) rather than morning <code>EP0</code> logs;<br>
-            enable <code>ulimit -c unlimited</code> for C++ <code>gdb bt</code> at <code>line 819</code> and evaluate Mooncake upgrade (<code>#5881</code>).</span>
+          <strong><span class="lang-zh">补捞故障卡 plog 与 <code>line 819</code> coredump：</span>
+            <span class="lang-en">Pull Failing-Card plog &amp; <code>line 819</code> Coredump: </span></strong>
+          <span class="lang-zh">之前看的 plog 是上午 <code>11:10–11:51</code> 存活卡 <code>EP0</code>；需要按
+            <strong><code>15:26:30–15:28:30</code> 捞 <code>DP2_TP0 (pid=3552)</code>、<code>DP3_TP0 (pid=3554)</code> 和
+            <code>DP7_TP0</code> 的 HIXL plog</strong>，看对端 P 是否提前断链；并在 D 节点开 <code>ulimit -c unlimited</code>
+            抓一份 <code>line 819</code> 的 <code>gdb bt</code>，评估升级 Mooncake 引入 <code>#5881</code> 修复。</span>
+          <span class="lang-en">Collect HIXL plogs specifically from <code>15:26:30-15:28:30</code> for <code>DP2/3/7_TP0</code>
+            (not morning <code>EP0</code>), and enable <code>ulimit -c unlimited</code> to grab a C++ <code>gdb bt</code> at
+            <code>line 819</code> while evaluating Mooncake upgrade (<code>#5881</code>).</span>
         </li>
         <li style="margin-bottom:8px;">
-          <strong><span class="lang-zh">补查 <code>router:7100</code> 失联与 P 节点 <code>22.8%</code> 积压：</span>
-            <span class="lang-en">Inspect <code>router:7100</code> &amp; P-Node <code>22.8%</code> Queue: </span></strong>
-          <span class="lang-zh">查 <code>15:28:45–15:37:42</code> router Pod 日志定位 <code>Connection refused</code>（<code>Attempt 15/60-&gt;50/60</code>）；<br>
-            核对 P 节点 <code>Waiting: 93 / Deferred: 5</code> 属 Hybrid 子池滞留还是 UCM 加载阻塞。</span>
-          <span class="lang-en">Inspect router logs during <code>15:28:45-15:37:42</code> for <code>Connection refused</code>;<br>
-            verify whether P <code>Waiting: 93 / Deferred: 5</code> (<code>22.8%</code> KV) stems from Hybrid sub-pool lockup or UCM waits.</span>
+          <strong><span class="lang-zh">补看 <code>router:7100</code> 与 P 节点 22.8% 积压原因：</span>
+            <span class="lang-en">Check <code>router:7100</code> &amp; P 22.8% Queue: </span></strong>
+          <span class="lang-zh">看 <code>15:28:45–15:37:42</code> router Pod 日志定位 <code>Connection refused</code>
+            （<code>Attempt 15/60 -&gt; 50/60</code>）；核对 P 节点 <code>Waiting: 93 / Deferred: 5</code> 是 Hybrid 子池占满还是 UCM 卡住。</span>
+          <span class="lang-en">Check router logs (<code>15:28:45-15:37:42</code>) for <code>Connection refused</code>, and verify if P's
+            <code>Waiting: 93 / Deferred: 5</code> (22.8% KV) came from Hybrid sub-pool exhaustion or UCM stalls.</span>
         </li>
         <li>
-          <strong><span class="lang-zh">并行立刻止血（切断再雪崩）：</span>
-            <span class="lang-en">Parallel Mitigations (Stop Cascade Loop): </span></strong>
-          <span class="lang-zh">P 侧将 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT</code> 从 <code>480s</code> 调低至
-            <strong><code>30–60s</code></strong>；D 侧改用引擎级探活并配置任意单 DP 退出即整 Pod 重启；<br>
-            修复 <code>mooncake_hybrid_connector.py:691-698</code> 在 <code>ret=-1</code> 后吞错调用 <code>update_done_task_count</code> 放行脏 KV。</span>
-          <span class="lang-en">Lower P-node <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT</code> to <strong><code>30-60s</code></strong>;
-            restart full D Pod on any single-DP exit;<br>
-            stop calling <code>update_done_task_count</code> as done on <code>ret=-1</code>.</span>
+          <strong><span class="lang-zh">并行上线止血配置（缩短故障时长，不让 P 连坐重启）：</span>
+            <span class="lang-en">Apply Mitigations (Shrink Outage &amp; Protect P): </span></strong>
+          <span class="lang-zh">P 节点把 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT</code> 从 <code>480s</code> 降到
+            <strong><code>30–60s</code></strong>；D 节点改成单 DP 退出即整 Pod 重启（不再僵死 10 分钟）；
+            修复 <code>mooncake_hybrid_connector.py:691-698</code> 在 <code>ret=-1</code> 时仍调
+            <code>update_done_task_count</code> 放行脏 KV。</span>
+          <span class="lang-en">Set P <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=30..60s</code>; restart full D Pod when any DP dies
+            (avoiding 10-min blackholes); stop calling <code>update_done_task_count</code> as done on <code>ret=-1</code>.</span>
         </li>
       </ol>
     </div>
@@ -2408,71 +2422,85 @@
         <table>
           <thead>
             <tr>
-              <th style="width:20%;"><span class="lang-zh">层级 / 维度</span><span class="lang-en">Layer / Dimension</span></th>
-              <th style="width:42%;"><span class="lang-zh">核心证据与现场实锤</span><span class="lang-en">Core Evidence &amp; Observed Facts</span></th>
-              <th style="width:18%;"><span class="lang-zh">状态 / 社区记录</span><span class="lang-en">Status / Upstream</span></th>
-              <th style="width:20%;"><span class="lang-zh">下一步动作</span><span class="lang-en">Next Action</span></th>
+              <th style="width:18%;"><span class="lang-zh">环节</span><span class="lang-en">Stage</span></th>
+              <th style="width:44%;"><span class="lang-zh">日志与代码证据</span><span class="lang-en">Log &amp; Code Evidence</span></th>
+              <th style="width:18%;"><span class="lang-zh">目前结论</span><span class="lang-en">Status</span></th>
+              <th style="width:20%;"><span class="lang-zh">对应动作</span><span class="lang-en">Action</span></th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong><span class="lang-zh">第一扳机：30s KV 超时</span><span class="lang-en">Trigger 1: 30s Timeout</span></strong></td>
+              <td><strong><span class="lang-zh">1. TP0 30s KV 超时</span><span class="lang-en">1. TP0 30s Timeouts</span></strong></td>
               <td>
-                <span class="lang-zh">D 节点 <code>TP0</code>（<code>DP2/3/4_TP0</code>）频发 <code>Sync batch data transfer timeout (~30s)</code> + <code>multi_transport.cpp:198</code> <code>still busy; cleanup has been deferred</code>（<code>ret=-1</code>）；启动日志命中 <code>Injected comm_resource_config.qos=1</code>。</span>
-                <span class="lang-en">D-node <code>TP0</code> (<code>DP2/3/4_TP0</code>) hits <code>Sync batch data transfer timeout (~30s)</code> + deferred batch cleanup (<code>ret=-1</code>); startup injects <code>comm_resource_config.qos=1</code>.</span>
+                <span class="lang-zh"><code>DP2/3/4/6_TP0</code> 多次出现 <code>Sync batch data transfer timeout (~30s)</code> +
+                  <code>multi_transport.cpp:198</code>（<code>cleanup has been deferred</code>, <code>ret=-1</code>）；启动日志注入
+                  <code>qos=1</code>。</span>
+                <span class="lang-en"><code>DP2/3/4/6_TP0</code> repeatedly hit 30s timeouts + deferred cleanup (<code>ret=-1</code>);
+                  startup injects <code>qos=1</code>.</span>
               </td>
-              <td><span class="badge b-amber"><span class="lang-zh">强嫌疑 · 命中社区</span><span class="lang-en">Top Suspect · Matched</span></span><br><small><code>#22229</code> / <code>#22334</code><br><code>#21821</code> (12-09)</small></td>
-              <td><span class="lang-zh">用 <code>hccn_tool</code> 核对 TP0/TP1 PFC 丢包并灰度合入 <code>#22334</code> 去默认 <code>qos=1</code>。</span><span class="lang-en">Check NIC PFC drops on TP0 vs TP1 &amp; test removing implicit <code>qos=1</code> (<code>#22334</code>).</span></td>
+              <td><span class="badge b-amber"><span class="lang-zh">疑似 QoS/PFC（待核实）</span><span class="lang-en">Suspect QoS/PFC</span></span><br><small><code>#22229</code> / <code>#22334</code><br><code>#21821</code> (12-09)</small></td>
+              <td><span class="lang-zh">用 <code>hccn_tool</code> 对照 <code>TP0</code>/<code>TP1</code> 丢包，测试合入 <code>#22334</code> 去默认 <code>qos=1</code>。</span>
+                <span class="lang-en">Check <code>hccn_tool</code> drops on <code>TP0</code> vs <code>TP1</code>; test <code>#22334</code>.</span></td>
             </tr>
             <tr>
-              <td><strong><span class="lang-zh">第二级：D 节点段错误</span><span class="lang-en">Stage 2: D Segfault</span></strong></td>
+              <td><strong><span class="lang-zh">2. D 节点段错误</span><span class="lang-en">2. D-Node Segfault</span></strong></td>
               <td>
-                <span class="lang-zh">超时波后 47s（<code>15:28:24</code>，上午 <code>10:35:55</code> 同行复现），<code>Worker_DP7_TP0</code> 在 <code>mooncake_hybrid_connector.py:819</code>（<code>batch_transfer_sync_read</code>）触发 C++ <code>Segmentation fault</code>。</span>
-                <span class="lang-en">47s post-timeout (<code>15:28:24</code>, matching <code>10:35:55</code>), <code>Worker_DP7_TP0</code> segfaults in C++ inside <code>mooncake_hybrid_connector.py:819</code>.</span>
+                <span class="lang-zh">超时波 47s 后（<code>15:28:24</code>，上午 <code>10:35:55</code> 同一行），<code>Worker_DP7_TP0</code> 在
+                  <code>mooncake_hybrid_connector.py:819</code>（<code>batch_transfer_sync_read</code>）崩死。</span>
+                <span class="lang-en">47s post-timeout (<code>15:28:24</code>, matching <code>10:35:55</code>), <code>Worker_DP7_TP0</code>
+                  segfaults in C++ at <code>mooncake_hybrid_connector.py:819</code>.</span>
               </td>
-              <td><span class="badge b-amber"><span class="lang-zh">待 coredump 实锤</span><span class="lang-en">Pending Coredump</span></span><br><small><code>Mooncake#5881</code></small></td>
-              <td><span class="lang-zh">抓 D 节点 coredump (<code>gdb bt</code>) 定责 C++ 行；评估升级 Mooncake（含 12 月 UAF 修复）。</span><span class="lang-en">Capture coredump (<code>gdb bt</code>) and evaluate upgrading Mooncake for Dec UAF fixes.</span></td>
+              <td><span class="badge b-amber"><span class="lang-zh">已定位点位，待 C++ 栈</span><span class="lang-en">Site Found, Need Stack</span></span><br><small><code>Mooncake#5881</code></small></td>
+              <td><span class="lang-zh">捞 <code>15:26:30–15:28:30</code> <code>TP0</code> plog + coredump（<code>gdb bt</code>）；评估升级 Mooncake。</span>
+                <span class="lang-en">Pull TP0 plog + <code>gdb bt</code>; evaluate upgrading Mooncake.</span></td>
             </tr>
             <tr>
-              <td><strong><span class="lang-zh">第三级：D 僵尸 10 分钟</span><span class="lang-en">Stage 3: 10-Min Zombie</span></strong></td>
+              <td><strong><span class="lang-zh">3. D 僵尸 ~10 分钟</span><span class="lang-en">3. 10-Min D Zombie</span></strong></td>
               <td>
-                <span class="lang-zh"><code>15:29:13</code> 仅 <code>EngineCore_DP7</code> 与 <code>APIServer(110)</code> 退出；<code>DP0-DP6</code> 存活继续对 <code>/health</code> 返 <code>200 OK</code>，8 引擎全停 <code>0.0 tok/s</code>，60s 报 <code>shm_broadcast</code>，204s 报 HCCL <code>507011</code>。</span>
-                <span class="lang-en">At <code>15:29:13</code> only DP7 exits; DP0-DP6 still return <code>/health 200 OK</code> at <code>0.0 tok/s</code> through 60s <code>shm_broadcast</code> and 204s HCCL <code>507011</code>.</span>
+                <span class="lang-zh"><code>15:29:13</code> 仅 <code>DP7</code> 的 Core 与 APIServer 退出；<code>DP0-DP6</code> 仍返
+                  <code>/health 200</code>，8 引擎全卡 <code>0.0 tok/s</code>，+60s 报 <code>shm_broadcast</code>，204s 报 HCCL <code>507011</code>。</span>
+                <span class="lang-en">At <code>15:29:13</code> only DP7 exits; DP0-DP6 keep answering <code>200</code> at <code>0.0 tok/s</code>
+                  through 60s <code>shm_broadcast</code> and 204s HCCL <code>507011</code>.</span>
               </td>
-              <td><span class="badge b-blue"><span class="lang-zh">已 100% 闭环</span><span class="lang-en">100% Verified</span></span></td>
-              <td><span class="lang-zh">补齐 D 节点引擎探活与进程组联动：任意 DP 退出即摘流重启整 Pod；修复 <code>ret=-1</code> 吞错（止损 DSpark <code>0%</code> 接收率）。</span><span class="lang-en">Add engine-level liveness &amp; single-DP Pod restart; stop swallowing <code>ret=-1</code> as done.</span></td>
+              <td><span class="badge b-blue"><span class="lang-zh">机理清楚</span><span class="lang-en">Confirmed</span></span></td>
+              <td><span class="lang-zh">改成单 DP 退出即整 Pod 重启；停止在 <code>ret=-1</code> 时放行脏 KV。</span>
+                <span class="lang-en">Restart full Pod on single-DP exit; abort dirty KV on <code>ret=-1</code>.</span></td>
             </tr>
             <tr>
-              <td><strong><span class="lang-zh">第四级：P 节点 480s 雪崩</span><span class="lang-en">Stage 4: P 480s Avalanche</span></strong></td>
+              <td><strong><span class="lang-zh">4. P 节点积压重启</span><span class="lang-en">4. P Queue &amp; Restart</span></strong></td>
               <td>
-                <span class="lang-zh">D 僵尸不拉 KV -&gt; P <code>delayed_free_requests</code> 锁 480s 且 <code>router:7100</code> 失联 -&gt; <code>15:37:39</code> 聚合 KV 仅 <code>22.8%</code>（<code>Deferred: 5</code>）却 <code>Waiting: 93</code>、吞吐归 0 被静音 -&gt; <code>+480s</code> 强释打无害 <code>_bincount_kernel</code> -&gt; P 重启。</span>
-                <span class="lang-en">Dead D stops pulling KV -&gt; P locks 480s + <code>router:7100</code> refuses connections -&gt; at <code>15:37:39</code> KV is <code>22.8%</code> (<code>Deferred: 5</code>) yet <code>Waiting: 93</code> muted at 0 tok/s -&gt; exact <code>+480s</code> reclaim triggers benign <code>_bincount_kernel</code>.</span>
+                <span class="lang-zh">D 不拉 KV 触发 P <code>480s</code> 延迟释放，叠加 <code>router:7100</code> 失联；<code>15:37:39</code> 总 KV
+                  占 <code>22.8%</code>（<code>Deferred: 5</code>）但 <code>Waiting: 93</code>、吞吐归 0 静音；到期强释触发无害
+                  <code>_bincount_kernel</code> 后重启。</span>
+                <span class="lang-en">Dead D triggers P <code>480s</code> retention + <code>router:7100</code> errors; <code>22.8%</code> KV
+                  with 93 queued, muted by <code>loggers.py</code> until <code>+480s</code> reclaim + benign <code>_bincount_kernel</code>.</span>
               </td>
-              <td><span class="badge b-blue"><span class="lang-zh">已排除根因（下游）</span><span class="lang-en">Downstream Victim</span></span></td>
-              <td><span class="lang-zh"><strong>立即止血</strong>：P 侧超时从 <code>480s</code> 压到 <code>30-60s</code>；同步核查 <code>router:7100</code> 失联原因。</span><span class="lang-en"><strong>Immediate fix</strong>: lower P timeout to <code>30-60s</code> &amp; inspect <code>router:7100</code>.</span></td>
+              <td><span class="badge b-blue"><span class="lang-zh">下游受牵连</span><span class="lang-en">Downstream</span></span></td>
+              <td><span class="lang-zh">P 超时从 <code>480s</code> 改成 <code>30–60s</code>；查 <code>router:7100</code> 失联原因。</span>
+                <span class="lang-en">Lower P timeout to <code>30-60s</code>; inspect <code>router:7100</code> outage.</span></td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- SECTION 1: DOMINO CHAIN & TIMELINE ALIGNMENT SVGs -->
+    <!-- SECTION 1: FAULT FLOW & TIMELINE SVGs -->
     <section class="section" id="sec-mc-chain">
       <div class="section-head">
         <h2>
-          <span class="lang-zh">1. 四级雪崩因果链与 P/D 双侧时间精确咬合</span>
-          <span class="lang-en">1. Four-Stage Domino Chain &amp; Exact P/D Timeline Alignment</span>
+          <span class="lang-zh">1. 故障传导过程与 P/D 时间线对照</span>
+          <span class="lang-en">1. Fault Propagation &amp; P/D Timeline Alignment</span>
         </h2>
         <span class="sec-sub">
-          <span class="lang-zh">15:28:24 D 崩死 + 480s 超时 = 15:36:24 P 强释 · 无断点实证</span>
-          <span class="lang-en">15:28:24 D Segfault + 480s = 15:36:24 P Force Free · Exact Match</span>
+          <span class="lang-zh">15:28:24 D 节点崩溃 + 480s = 15:36:24 P 节点强制释放</span>
+          <span class="lang-en">15:28:24 D Crash + 480s = 15:36:24 P Force Free</span>
         </span>
       </div>
 
       <div class="diagram-wrap">
         <svg viewBox="0 0 1120 390" width="100%" style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-          <title>Four-stage domino cascade from QoS/PFC timeout to D segfault and P 480s restart</title>
-          <desc>Shows stage 1 QoS/PFC 30s timeout and deferred cleanup, stage 2 DP7_TP0 line 819 segfault, stage 3 7-DP 10-min zombie state, and stage 4 P-node 480s KV lockup and restart.</desc>
+          <title>DSv4 PD fault propagation from D-node TP0 30s timeout and line 819 segfault to P-node 480s restart</title>
+          <desc>Shows 4 stages: D TP0 30s timeout and deferred cleanup, Worker_DP7_TP0 line 819 segfault, 7 surviving DPs stalled ~10 min, and P 480s retention plus router errors leading to P restart.</desc>
           <defs>
             <marker id="arr-mc-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
               <path d="M0,1 L7,4 L0,7 Z" fill="#991b1b" />
@@ -2487,103 +2515,100 @@
 
           <rect x="8" y="8" width="1104" height="374" rx="8" fill="#ffffff" stroke="#e5e7eb" />
 
-          <!-- Column 1: Stage 1 -->
+          <!-- Column 1 -->
           <rect x="24" y="28" width="244" height="334" rx="6" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5" />
-          <text x="146" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="Stage 1 · 第一扳机（强嫌疑）" data-en="Stage 1 · Trigger 1 (Top Suspect)">Stage 1 · 第一扳机（强嫌疑）</text>
+          <text x="146" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="1. D 节点 TP0 超时（起点）" data-en="1. D-Node TP0 Timeout (Start)">1. D 节点 TP0 超时（起点）</text>
           <line x1="38" y1="66" x2="254" y2="66" stroke="#fde68a" />
           <rect x="38" y="80" width="216" height="58" rx="4" fill="#ffffff" stroke="#f59e0b" />
-          <text x="146" y="101" font-size="11.2" font-weight="700" text-anchor="middle" fill="#111827" data-zh="默认 qos=1 / PFC 冲突或 TP0 偏斜" data-en="Default qos=1 / PFC or TP0 Skew">默认 qos=1 / PFC 冲突或 TP0 偏斜</text>
-          <text x="146" y="119" font-size="10.2" text-anchor="middle" fill="#374151" data-zh="#22229 / #22334 / #21821（待核验）" data-en="#22229 / #22334 / #21821 (To Verify)">#22229 / #22334 / #21821（待核验）</text>
+          <text x="146" y="101" font-size="11.2" font-weight="700" text-anchor="middle" fill="#111827" data-zh="默认 qos=1 / PFC 或 TP0 偏斜" data-en="Default qos=1 / PFC or TP0 Skew">默认 qos=1 / PFC 或 TP0 偏斜</text>
+          <text x="146" y="119" font-size="10.2" text-anchor="middle" fill="#374151" data-zh="对应 #22334 / #21821（待查网卡）" data-en="Refs #22334 / #21821 (Check NIC)">对应 #22334 / #21821（待查网卡）</text>
 
           <path d="M 146 138 L 146 158" fill="none" stroke="#92400e" stroke-width="1.6" marker-end="url(#arr-mc-amber)" />
 
           <rect x="38" y="160" width="216" height="92" rx="4" fill="#ffffff" stroke="#d97706" />
-          <text x="146" y="180" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="D 节点 HIXL TP0 30s 超时" data-en="D-Node HIXL TP0 Stalls 30s">D 节点 HIXL TP0 30s 超时</text>
-          <text x="146" y="198" font-size="10" text-anchor="middle" fill="#374151" data-zh="DP2/3/4_TP0 连续 30,029 ms 超时" data-en="DP2/3/4_TP0 30,029 ms timeout">DP2/3/4_TP0 连续 30,029 ms 超时</text>
+          <text x="146" y="180" font-size="11" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="HIXL TP0 连续 30s 超时" data-en="HIXL TP0 Hits 30s Timeouts">HIXL TP0 连续 30s 超时</text>
+          <text x="146" y="198" font-size="10" text-anchor="middle" fill="#374151" data-zh="DP2/3/4_TP0 等满 30,029 ms" data-en="DP2/3/4_TP0 30,029 ms timeout">DP2/3/4_TP0 等满 30,029 ms</text>
           <text x="146" y="214" font-size="10" text-anchor="middle" fill="#374151" data-zh="multi_transport.cpp:198" data-en="multi_transport.cpp:198">multi_transport.cpp:198</text>
           <text x="146" y="230" font-size="10" font-weight="600" text-anchor="middle" fill="#991b1b" data-zh="Batch still busy; cleanup deferred" data-en="Batch still busy; cleanup deferred">Batch still busy; cleanup deferred</text>
 
           <rect x="38" y="266" width="216" height="82" rx="4" fill="#fef2f2" stroke="#fecaca" />
-          <text x="146" y="286" font-size="10.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="伴生：ret=-1 被吞致 DSpark 0%" data-en="Side-Effect: Swallowed ret=-1">伴生：ret=-1 被吞致 DSpark 0%</text>
-          <text x="146" y="304" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="finally 误调用 update_done_task_count" data-en="finally calls update_done_task_count">finally 误调用 update_done_task_count</text>
-          <text x="146" y="320" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="脏 KV 进 Decode + 并行 UAF 隐患" data-en="Dirty KV decode + async buffer race">脏 KV 进 Decode + 并行 UAF 隐患</text>
+          <text x="146" y="286" font-size="10.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="ret=-1 被吞致 DSpark 0%" data-en="Swallowed ret=-1 -> DSpark 0%">ret=-1 被吞致 DSpark 0%</text>
+          <text x="146" y="304" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="finally 仍调 update_done_task_count" data-en="finally calls update_done_task_count">finally 仍调 update_done_task_count</text>
+          <text x="146" y="320" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="脏 KV 进推理且存在缓冲并发隐患" data-en="Dirty KV decode + buffer race risk">脏 KV 进推理且存在缓冲并发隐患</text>
           <text x="146" y="336" font-size="9.8" text-anchor="middle" fill="#991b1b" data-zh="15:28:03 Accepted 0/120 (0.0%)" data-en="15:28:03 Accepted 0/120 (0.0%)">15:28:03 Accepted 0/120 (0.0%)</text>
 
-          <!-- Arrow 1 -> 2 -->
           <path d="M 268 195 L 296 195" fill="none" stroke="#991b1b" stroke-width="2" marker-end="url(#arr-mc-red)" />
 
-          <!-- Column 2: Stage 2 -->
+          <!-- Column 2 -->
           <rect x="298" y="28" width="244" height="334" rx="6" fill="#fef2f2" stroke="#fecaca" stroke-width="1.5" />
-          <text x="420" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="Stage 2 · 单 Worker 段错误" data-en="Stage 2 · Worker Segfault">Stage 2 · 单 Worker 段错误</text>
+          <text x="420" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="2. DP7_TP0 段错误退出" data-en="2. DP7_TP0 Segfaults">2. DP7_TP0 段错误退出</text>
           <line x1="312" y1="66" x2="528" y2="66" stroke="#fecaca" />
 
           <rect x="312" y="84" width="216" height="104" rx="4" fill="#ffffff" stroke="#ef4444" />
           <text x="420" y="106" font-size="11.2" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="15:28:24 (+47s) C++ Segfault" data-en="15:28:24 (+47s) C++ Segfault">15:28:24 (+47s) C++ Segfault</text>
-          <text x="420" y="125" font-size="10.2" text-anchor="middle" fill="#111827" data-zh="Worker_DP7_TP0_EP14 崩死" data-en="Worker_DP7_TP0_EP14 dies">Worker_DP7_TP0_EP14 崩死</text>
+          <text x="420" y="125" font-size="10.2" text-anchor="middle" fill="#111827" data-zh="Worker_DP7_TP0_EP14 崩溃" data-en="Worker_DP7_TP0_EP14 crashes">Worker_DP7_TP0_EP14 崩溃</text>
           <text x="420" y="143" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="mooncake_hybrid_connector.py" data-en="mooncake_hybrid_connector.py">mooncake_hybrid_connector.py</text>
-          <text x="420" y="160" font-size="10.2" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="L633 -> L689 -> L819" data-en="L633 -> L689 -> L819">L633 -&gt; L689 -&gt; L819</text>
+          <text x="420" y="160" font-size="10.2" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="L633 -&gt; L689 -&gt; L819" data-en="L633 -> L689 -> L819">L633 -&gt; L689 -&gt; L819</text>
           <text x="420" y="177" font-size="9.8" text-anchor="middle" fill="#5b6575" data-zh="batch_transfer_sync_read()" data-en="batch_transfer_sync_read()">batch_transfer_sync_read()</text>
 
           <rect x="312" y="206" width="216" height="68" rx="4" fill="#ffffff" stroke="#d0d7de" />
-          <text x="420" y="227" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="同上午 10:35:55 完全同栈" data-en="Identical Stack to 10:35:55 AM">同上午 10:35:55 完全同栈</text>
-          <text x="420" y="245" font-size="10" text-anchor="middle" fill="#374151" data-zh="同组 DP7_TP1 同秒仍 126ms 正常" data-en="Sibling DP7_TP1 still passes in 126ms">同组 DP7_TP1 同秒仍 126ms 正常</text>
-          <text x="420" y="262" font-size="10" text-anchor="middle" fill="#374151" data-zh="异常严格锁定在 TP0 + deferred" data-en="Strictly localized to TP0 + deferred">异常严格锁定在 TP0 + deferred</text>
+          <text x="420" y="227" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="与上午 10:35:55 完全同栈" data-en="Same Stack as 10:35:55 AM">与上午 10:35:55 完全同栈</text>
+          <text x="420" y="245" font-size="10" text-anchor="middle" fill="#374151" data-zh="同组 DP7_TP1 同秒 126ms 正常" data-en="Sibling DP7_TP1 finishes in 126ms">同组 DP7_TP1 同秒 126ms 正常</text>
+          <text x="420" y="262" font-size="10" text-anchor="middle" fill="#374151" data-zh="共性落在 TP0 + deferred" data-en="Pattern on TP0 + deferred">共性落在 TP0 + deferred</text>
 
           <rect x="312" y="290" width="216" height="58" rx="4" fill="#fffbeb" stroke="#fde68a" />
-          <text x="420" y="311" font-size="10.5" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="底层版本缺失修复" data-en="Missing Upstream TE Fix">底层版本缺失修复</text>
-          <text x="420" y="330" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="npu 0.3.14.post1 (11-23) 缺 12 月 #5881" data-en="0.3.14.post1 lacks Dec Mooncake#5881">npu 0.3.14.post1 (11-23) 缺 12 月 #5881</text>
+          <text x="420" y="311" font-size="10.5" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="当前版本缺 12 月修复" data-en="Version Lacks Dec TE Fixes">当前版本缺 12 月修复</text>
+          <text x="420" y="330" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="npu 0.3.14.post1 (11-23) 缺 #5881" data-en="0.3.14.post1 predates Mooncake#5881">npu 0.3.14.post1 (11-23) 缺 #5881</text>
 
-          <!-- Arrow 2 -> 3 -->
           <path d="M 542 195 L 570 195" fill="none" stroke="#991b1b" stroke-width="2" marker-end="url(#arr-mc-red)" />
 
-          <!-- Column 3: Stage 3 -->
+          <!-- Column 3 -->
           <rect x="572" y="28" width="244" height="334" rx="6" fill="#eef4fa" stroke="#bfd4e8" stroke-width="1.5" />
-          <text x="694" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="Stage 3 · 7 DP 僵尸 10 分钟" data-en="Stage 3 · 7-DP 10-Min Zombie">Stage 3 · 7 DP 僵尸 10 分钟</text>
+          <text x="694" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="3. 其余 7 个 DP 僵尸 ~10 分钟" data-en="3. 7 Other DPs Stalled ~10 Min">3. 其余 7 个 DP 僵尸 ~10 分钟</text>
           <line x1="586" y1="66" x2="802" y2="66" stroke="#bfd4e8" />
 
           <rect x="586" y="84" width="216" height="72" rx="4" fill="#ffffff" stroke="#0f4c81" />
-          <text x="694" y="105" font-size="11" font-weight="700" text-anchor="middle" fill="#111827" data-zh="15:29:13 故障孤岛" data-en="15:29:13 Isolated Exit">15:29:13 故障孤岛</text>
-          <text x="694" y="123" font-size="10" text-anchor="middle" fill="#991b1b" data-zh="仅 DP7 Core(3198)+API(110) 退出" data-en="Only DP7 Core+API(110) exit">仅 DP7 Core(3198)+API(110) 退出</text>
-          <text x="694" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="DP0-DP6 继续对 /health 返 200 OK" data-en="DP0-DP6 still return /health 200 OK">DP0-DP6 继续对 /health 返 200 OK</text>
+          <text x="694" y="105" font-size="11" font-weight="700" text-anchor="middle" fill="#111827" data-zh="15:29:13 仅 DP7 退出" data-en="15:29:13 Only DP7 Exits">15:29:13 仅 DP7 退出</text>
+          <text x="694" y="123" font-size="10" text-anchor="middle" fill="#991b1b" data-zh="DP7 Core(3198)+API(110) 退出" data-en="DP7 Core+API(110) exit">DP7 Core(3198)+API(110) 退出</text>
+          <text x="694" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="DP0-DP6 仍对 /health 返 200 OK" data-en="DP0-DP6 still return /health 200 OK">DP0-DP6 仍对 /health 返 200 OK</text>
 
           <rect x="586" y="170" width="216" height="100" rx="4" fill="#ffffff" stroke="#d0d7de" />
-          <text x="694" y="191" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="全组 8 引擎 EP16 死等锁死" data-en="All 8 Engines Locked at 0 tok/s">全组 8 引擎 EP16 死等锁死</text>
+          <text x="694" y="191" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="8 引擎停在 EP16 等通信" data-en="8 Engines Stuck on EP16">8 引擎停在 EP16 等通信</text>
           <text x="694" y="209" font-size="10" text-anchor="middle" fill="#374151" data-zh="15:28:43 全部 0.0 tokens/s" data-en="15:28:43 All engines 0.0 tok/s">15:28:43 全部 0.0 tokens/s</text>
-          <text x="694" y="226" font-size="10" text-anchor="middle" fill="#374151" data-zh="15:29:26 (+60s) shm_broadcast 刷屏" data-en="15:29:26 (+60s) shm_broadcast timeouts">15:29:26 (+60s) shm_broadcast 刷屏</text>
+          <text x="694" y="226" font-size="10" text-anchor="middle" fill="#374151" data-zh="15:29:26 (+60s) shm_broadcast 刷屏" data-en="15:29:26 (+60s) shm_broadcast warns">15:29:26 (+60s) shm_broadcast 刷屏</text>
           <text x="694" y="243" font-size="10" text-anchor="middle" fill="#991b1b" data-zh="15:32:29 HCCL 507011 (204s 超时)" data-en="15:32:29 HCCL 507011 (204s timeout)">15:32:29 HCCL 507011 (204s 超时)</text>
           <text x="694" y="260" font-size="9.8" text-anchor="middle" fill="#5b6575" data-zh="15:38:39 Pod 才重建拉起（~10 min）" data-en="Pod recovers at 15:38:39 (~10 min)">15:38:39 Pod 才重建拉起（~10 min）</text>
 
           <rect x="586" y="284" width="216" height="64" rx="4" fill="#fef2f2" stroke="#fecaca" />
-          <text x="694" y="305" font-size="10.5" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="致命假活：路由继续派单" data-en="False Health Keeps Routing Traffic">致命假活：路由继续派单</text>
-          <text x="694" y="324" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="新请求只让 P 做 Prefill，D 永不来拉" data-en="P runs Prefill, dead D never pulls KV">新请求只让 P 做 Prefill，D 永不来拉</text>
+          <text x="694" y="305" font-size="10.5" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="D 未摘除，新请求继续落入" data-en="Dead D Keeps Receiving Traffic">D 未摘除，新请求继续落入</text>
+          <text x="694" y="324" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="P 做完 Prefill 后无人来拉 KV" data-en="P runs Prefill; dead D never pulls KV">P 做完 Prefill 后无人来拉 KV</text>
 
-          <!-- Arrow 3 -> 4 -->
           <path d="M 816 195 L 844 195" fill="none" stroke="#0f4c81" stroke-width="2" marker-end="url(#arr-mc-navy)" />
 
-          <!-- Column 4: Stage 4 -->
+          <!-- Column 4 -->
           <rect x="846" y="28" width="250" height="334" rx="6" fill="#f3f5f8" stroke="#d0d7de" stroke-width="1.5" />
-          <text x="971" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#111827" data-zh="Stage 4 · P 节点 480s 雪崩" data-en="Stage 4 · P-Node 480s Avalanche">Stage 4 · P 节点 480s 雪崩</text>
+          <text x="971" y="54" font-size="12.5" font-weight="700" text-anchor="middle" fill="#111827" data-zh="4. P 节点积压与重启" data-en="4. P-Node Queue &amp; Restart">4. P 节点积压与重启</text>
           <line x1="860" y1="66" x2="1082" y2="66" stroke="#d0d7de" />
 
           <rect x="860" y="84" width="222" height="68" rx="4" fill="#ffffff" stroke="#d0d7de" />
-          <text x="971" y="105" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="P 480s 锁死 + router 失联" data-en="P 480s Lock + Router Outage">P 480s 锁死 + router 失联</text>
+          <text x="971" y="105" font-size="10.8" font-weight="700" text-anchor="middle" fill="#111827" data-zh="P 480s 锁 KV + router 失联" data-en="P 480s Lock + Router Outage">P 480s 锁 KV + router 失联</text>
           <text x="971" y="123" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="22.8% KV · Deferred 5 · 静音" data-en="22.8% KV · Deferred 5 · Muted">22.8% KV · Deferred 5 · 静音</text>
           <text x="971" y="140" font-size="9.8" text-anchor="middle" fill="#5b6575" data-zh="loggers.py 0 tok/s 降级 DEBUG" data-en="loggers.py hides INFO at 0 tok/s">loggers.py 0 tok/s 降级 DEBUG</text>
 
           <rect x="860" y="166" width="222" height="54" rx="4" fill="#ffffff" stroke="#d0d7de" />
-          <text x="971" y="187" font-size="10.8" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="15:32:12 DP 探活失败" data-en="15:32:12 DP Probes Time Out">15:32:12 DP 探活失败</text>
+          <text x="971" y="187" font-size="10.8" font-weight="700" text-anchor="middle" fill="#92400e" data-zh="15:32:12 DP 探活超时" data-en="15:32:12 DP Probes Time Out">15:32:12 DP 探活超时</text>
           <text x="971" y="205" font-size="9.8" text-anchor="middle" fill="#374151" data-zh="发 'hi' 排进 Waiting 队尾超时" data-en="'hi' probe times out in Waiting">'hi' 排进 Waiting 队尾超时</text>
 
           <rect x="860" y="234" width="222" height="114" rx="4" fill="#fef2f2" stroke="#fecaca" />
-          <text x="971" y="255" font-size="10.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="15:36:24 (+480s) 强释 -> 主动重启" data-en="15:36:24 (+480s) Force Free -> Restart">15:36:24 (+480s) 强释 -&gt; 主动重启</text>
-          <text x="971" y="274" font-size="9.8" text-anchor="middle" fill="#111827" data-zh="首批到期强释 + 恢复打印 Waiting: 93" data-en="Batch reclaim + Waiting: 93 logged">首批到期强释 + 恢复打印 Waiting: 93</text>
-          <text x="971" y="292" font-size="9.8" text-anchor="middle" fill="#065f46" data-zh="_bincount_kernel 属刚恢复调度 JIT 提示" data-en="_bincount_kernel is harmless JIT warn">_bincount_kernel 属刚恢复调度 JIT 提示</text>
-          <text x="971" y="310" font-size="9.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="15:37 探活超限触发 P 重启" data-en="15:37 Probe limit triggers P restart">15:37 探活超限触发 P 重启</text>
-          <text x="971" y="330" font-size="9.5" text-anchor="middle" fill="#5b6575" data-zh="（若 D 复发，P 几分钟后再次被憋死）" data-en="(Repeats whenever D crashes again)">（若 D 复发，P 几分钟后再次被憋死）</text>
+          <text x="971" y="255" font-size="10.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="15:36:24 (+480s) 强释 -&gt; 重启" data-en="15:36:24 (+480s) Free -&gt; Restart">15:36:24 (+480s) 强释 -&gt; 重启</text>
+          <text x="971" y="274" font-size="9.8" text-anchor="middle" fill="#111827" data-zh="到期强释 + 打印 Waiting: 93" data-en="Batch reclaim + Waiting: 93">到期强释 + 打印 Waiting: 93</text>
+          <text x="971" y="292" font-size="9.8" text-anchor="middle" fill="#065f46" data-zh="_bincount_kernel 属恢复采样提示" data-en="_bincount_kernel is harmless JIT note">_bincount_kernel 属恢复采样提示</text>
+          <text x="971" y="310" font-size="9.8" font-weight="700" text-anchor="middle" fill="#991b1b" data-zh="15:37 探活失败触发 P 重启" data-en="15:37 Probe limit restarts P">15:37 探活失败触发 P 重启</text>
+          <text x="971" y="330" font-size="9.5" text-anchor="middle" fill="#5b6575" data-zh="（D 若复发，P 几分钟后再次重启）" data-en="(Repeats if D crashes again)">（D 若复发，P 几分钟后再次重启）</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 4A：DSv4 PD 频繁重启四级多米诺雪崩链路（P 节点静音与 <code>_bincount_kernel</code> 均位于最下游，并非故障源头）</span>
-          <span class="lang-en">Figure 4A: Four-stage domino cascade behind DSv4 PD frequent restarts (P silence and <code>_bincount_kernel</code> are downstream effects)</span>
+          <span class="lang-zh">图 4A：DSv4 PD 频繁重启四阶段传导链路（P 节点静音与 <code>_bincount_kernel</code> 位于下游，不是起因）</span>
+          <span class="lang-en">Figure 4A: Four-stage fault propagation behind DSv4 PD restarts (P silence and <code>_bincount_kernel</code> are downstream effects)</span>
         </div>
       </div>
 
@@ -2600,21 +2625,18 @@
 
           <rect x="8" y="8" width="1104" height="252" rx="8" fill="#ffffff" stroke="#e5e7eb" />
 
-          <!-- Track labels -->
           <text x="24" y="64" font-size="12" font-weight="700" fill="#991b1b" data-zh="D 节点轨" data-en="D-Node Track">D 节点轨</text>
-          <text x="24" y="80" font-size="10" fill="#5b6575" data-zh="(第一源头)" data-en="(Root Trigger)">(第一源头)</text>
+          <text x="24" y="80" font-size="10" fill="#5b6575" data-zh="(首故障侧)" data-en="(First Fault)">(首故障侧)</text>
           <line x1="108" y1="68" x2="1078" y2="68" stroke="#fecaca" stroke-width="3" />
 
           <text x="24" y="194" font-size="12" font-weight="700" fill="#0f4c81" data-zh="P 节点轨" data-en="P-Node Track">P 节点轨</text>
-          <text x="24" y="210" font-size="10" fill="#5b6575" data-zh="(下游受害者)" data-en="(Downstream)">(下游受害者)</text>
+          <text x="24" y="210" font-size="10" fill="#5b6575" data-zh="(受牵连侧)" data-en="(Affected)">(受牵连侧)</text>
           <line x1="108" y1="198" x2="1078" y2="198" stroke="#bfd4e8" stroke-width="3" />
 
-          <!-- Exact +480s alignment arc/link between D 15:28:24 (x=370) and P 15:36:24 (x=820) -->
           <path d="M 370 76 C 420 132, 760 132, 820 186" fill="none" stroke="#0f4c81" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-tl-blue)" />
           <rect x="492" y="116" width="218" height="24" rx="4" fill="#eef4fa" stroke="#bfd4e8" />
-          <text x="601" y="132" font-size="10.8" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="精确 +480s（15:28:24 -&gt; 15:36:24）" data-en="Exact +480s (15:28:24 -&gt; 15:36:24)">精确 +480s（15:28:24 -&gt; 15:36:24）</text>
+          <text x="601" y="132" font-size="10.8" font-weight="700" text-anchor="middle" fill="#0f4c81" data-zh="相差恰好 480s（15:28:24 -&gt; 15:36:24）" data-en="Exact +480s (15:28:24 -&gt; 15:36:24)">相差恰好 480s（15:28:24 -&gt; 15:36:24）</text>
 
-          <!-- D-node nodes -->
           <circle cx="135" cy="68" r="6" fill="#d97706" />
           <text x="135" y="42" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">15:27:06–28:03</text>
           <text x="135" y="56" font-size="9.3" text-anchor="middle" fill="#374151" data-zh="ret=-1 · DSpark 0/120" data-en="ret=-1 · DSpark 0/120">ret=-1 · DSpark 0/120</text>
@@ -2643,7 +2665,6 @@
           <text x="1040" y="42" font-size="10" font-weight="700" text-anchor="middle" fill="#065f46">15:38:39</text>
           <text x="1040" y="56" font-size="9.3" text-anchor="middle" fill="#065f46" data-zh="D 节点重建恢复" data-en="D Pod restarts">D 节点重建恢复</text>
 
-          <!-- P-node nodes -->
           <circle cx="370" cy="198" r="6" fill="#0f4c81" />
           <text x="370" y="222" font-size="10" font-weight="700" text-anchor="middle" fill="#111827">15:29:19 -&gt; 15:32</text>
           <text x="370" y="236" font-size="9.3" text-anchor="middle" fill="#374151" data-zh="11.1% 正常 -&gt; 静音+router 断" data-en="11.1% OK -&gt; Muted+router down">11.1% 正常 -&gt; 静音+router 断</text>
@@ -2658,11 +2679,11 @@
 
           <circle cx="960" cy="198" r="6.5" fill="#991b1b" />
           <text x="960" y="172" font-size="10" font-weight="700" text-anchor="middle" fill="#991b1b">15:37:25</text>
-          <text x="960" y="186" font-size="9.3" text-anchor="middle" fill="#991b1b" data-zh="Waiting: 93 -&gt; 探活重启" data-en="Waiting: 93 -&gt; P restart">Waiting: 93 -&gt; 探活重启</text>
+          <text x="960" y="186" font-size="9.3" text-anchor="middle" fill="#991b1b" data-zh="Waiting: 93 -&gt; P 重启" data-en="Waiting: 93 -&gt; P restart">Waiting: 93 -&gt; P 重启</text>
         </svg>
         <div class="diagram-caption">
-          <span class="lang-zh">图 4B：D 节点（上轨）与 P 节点（下轨）时间线对齐——<code>15:28:24</code> 崩死后精确经过 <code>480s</code> 于 <code>15:36:24</code> 触发 P 节点首批强制释放</span>
-          <span class="lang-en">Figure 4B: D-node (top) and P-node (bottom) dual-track alignment proving <code>15:28:24 + 480s = 15:36:24</code></span>
+          <span class="lang-zh">图 4B：D 节点（上轨）与 P 节点（下轨）时间对应关系（<code>15:28:24 + 480s = 15:36:24</code>）</span>
+          <span class="lang-en">Figure 4B: D-node (top) and P-node (bottom) timeline alignment (<code>15:28:24 + 480s = 15:36:24</code>)</span>
         </div>
       </div>
     </section>
@@ -2671,12 +2692,12 @@
     <section class="section" id="sec-mc-timeline">
       <div class="section-head">
         <h2>
-          <span class="lang-zh">2. 双侧全量日志时间线与三大干扰项澄清</span>
-          <span class="lang-en">2. Chronological D/P Log Evidence &amp; Three Symptom Clarifications</span>
+          <span class="lang-zh">2. 两侧日志时间线与干扰项说明</span>
+          <span class="lang-en">2. D/P Log Timeline &amp; Symptom Clarifications</span>
         </h2>
         <span class="sec-sub">
-          <span class="lang-zh">含 DSpark 0% 接收率、_bincount_kernel 与 P 假静音源码机理</span>
-          <span class="lang-en">Includes DSpark 0% acceptance, _bincount_kernel, and P-node log muting</span>
+          <span class="lang-zh">含 DSpark 0% 接收率、_bincount_kernel 与 P 节点 22.8% KV 说明</span>
+          <span class="lang-en">Includes DSpark 0% rate, _bincount_kernel, and P 22.8% KV notes</span>
         </span>
       </div>
 
@@ -2686,76 +2707,100 @@
             <tr>
               <th style="width:12%;"><span class="lang-zh">时间</span><span class="lang-en">Time</span></th>
               <th style="width:16%;"><span class="lang-zh">节点 / 进程</span><span class="lang-en">Node / Process</span></th>
-              <th style="width:38%;"><span class="lang-zh">实测日志关键原文</span><span class="lang-en">Observed Log Line</span></th>
-              <th style="width:34%;"><span class="lang-zh">源码定位与结论</span><span class="lang-en">Source Location &amp; Verdict</span></th>
+              <th style="width:38%;"><span class="lang-zh">日志内容</span><span class="lang-en">Observed Log</span></th>
+              <th style="width:34%;"><span class="lang-zh">对应说明</span><span class="lang-en">Explanation</span></th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>10:35:55</code></td>
               <td><span class="lang-zh">D 节点 Worker</span><span class="lang-en">D Worker</span></td>
-              <td><code>Fatal Python error: Segmentation fault</code> at <code>mooncake_hybrid_connector.py:819</code>；随后 <code>10:36:09</code> 8 引擎 <code>0.0 tok/s</code> 且 <code>/health 200 OK</code></td>
-              <td><span class="lang-zh">上午首发，与下午 <code>15:28:24</code> 命中完全同一调用栈。</span><span class="lang-en">Morning occurrence hitting the exact same stack as <code>15:28:24</code>.</span></td>
+              <td><code>Fatal Python error: Segmentation fault</code> at <code>mooncake_hybrid_connector.py:819</code>；
+                随后 <code>10:36:09</code> 8 引擎 <code>0.0 tok/s</code> 且 <code>/health 200 OK</code></td>
+              <td><span class="lang-zh">上午出现过一次完全同栈的崩溃，与下午 <code>15:28:24</code> 相同。</span>
+                <span class="lang-en">Morning crash on the exact same stack as <code>15:28:24</code>.</span></td>
             </tr>
             <tr>
               <td><code>11:10–11:51</code></td>
               <td><span class="lang-zh">D <code>0_TP0_EP0 (3568)</code> plog</span><span class="lang-en">D <code>0_TP0_EP0</code> plog</span></td>
-              <td><code>hixl_client.cc:409 CheckAlive send heartbeat failed, errno=32 Broken pipe</code>；<code>11:51:47</code> <code>notify wait timeout=204s</code> -&gt; <code>event wait=234s</code> -&gt; <code>ErrCode=107020</code></td>
-              <td><span class="lang-zh">实锤底层走 HIXL；对端 P 重启后旧连接报 <code>Broken pipe</code>，<code>11:51</code> 为上午存活卡在 HCCL 死等兄弟卡满 204s 的退出栈。</span><span class="lang-en">Confirms HIXL transport; <code>Broken pipe</code> after P restart and 204s HCCL timeout matching afternoon <code>507011</code>.</span></td>
+              <td><code>hixl_client.cc:409 CheckAlive send heartbeat failed, errno=32 Broken pipe</code>；
+                <code>11:51:47</code> <code>notify wait timeout=204s</code> -&gt; <code>event wait=234s</code> -&gt; <code>ErrCode=107020</code></td>
+              <td><span class="lang-zh">确认底层走 HIXL；对端 P 重启后旧连接报 <code>Broken pipe</code>，<code>11:51</code> 是上午存活卡
+                等兄弟卡满 204s 后的退出日志。</span>
+                <span class="lang-en">Confirms HIXL transport; <code>Broken pipe</code> after P restart and 204s HCCL wait on surviving rank.</span></td>
             </tr>
             <tr>
               <td><code>15:27:06</code></td>
               <td><span class="lang-zh">D 节点 Worker</span><span class="lang-en">D Worker</span></td>
               <td><code>Mooncake transfer failed for request ... ret=-1</code></td>
-              <td><span class="lang-zh">下午可见首报（按 30s 超时倒推，约 <code>15:26:36</code> 底层即开始阻塞）。</span><span class="lang-en">First visible failure (underlying stall began ~<code>15:26:36</code> given 30s timeout).</span></td>
+              <td><span class="lang-zh">下午最早见到的报错；按 30s 超时倒推，传输约从 <code>15:26:36</code> 开始阻塞。</span>
+                <span class="lang-en">First visible failure; stall began around <code>15:26:36</code> given the 30s timeout.</span></td>
             </tr>
             <tr>
               <td><code>15:27:23</code> &amp; <code>15:28:03</code></td>
               <td><span class="lang-zh">D <code>APIServer(99)</code></span><span class="lang-en">D <code>APIServer(99)</code></span></td>
-              <td><code>15:27:23</code> <code>Accepted: 0 / Drafted: 9</code>；<strong><code>15:28:03.811</code> <code>Accepted: 0 / Drafted: 120 tokens (12.00 tok/s)</code>, <code>Per-position: 0.000 x 5</code>, <code>0.0%</code></strong>（全天 24h 另见 <code>1,638</code> 条单步 <code>Drafted: 5</code>）</td>
-              <td><span class="lang-zh">全天多数 <code>Drafted: 5</code> 属单步短请求常态噪声；<strong><code>15:28:03</code> 连续 24 步 <code>0/120</code> 才是 <code>ret=-1</code> 吞错放行脏 KV 的真实实锤</strong>。</span><span class="lang-en">Daily <code>Drafted: 5</code> hits are routine single-step noise; <strong><code>15:28:03</code> <code>0/120</code> (24 steps) proves decoding on corrupted KV</strong>.</span></td>
+              <td><code>15:27:23</code> <code>Accepted: 0 / Drafted: 9</code>；
+                <strong><code>15:28:03.811</code> <code>Accepted: 0 / Drafted: 120 tokens (12.00 tok/s)</code>,
+                <code>Per-position: 0.000 x 5</code>, <code>0.0%</code></strong>（全天 24h 另有 <code>1,638</code> 条单步
+                <code>Drafted: 5</code>）</td>
+              <td><span class="lang-zh">全天多数 <code>Drafted: 5</code> 是单步短请求常规统计；<strong><code>15:28:03</code> 连续 24 步
+                <code>0/120</code> 是 <code>ret=-1</code> 吞错放行脏 KV 推理导致</strong>。</span>
+                <span class="lang-en">Daily <code>Drafted: 5</code> hits are routine single-step stats; <strong><code>15:28:03</code>
+                <code>0/120</code> is dirty-KV decoding after swallowed <code>ret=-1</code></strong>.</span></td>
             </tr>
             <tr>
               <td><code>15:27:36–37</code></td>
               <td><span class="lang-zh">D <code>DP2_TP0</code> / <code>DP3_TP0</code></span><span class="lang-en">D <code>DP2_TP0</code> / <code>DP3_TP0</code></span></td>
-              <td><code>transfer_engine_py.cpp:1200] Sync batch data transfer timeout after 30029ms</code> + <code>multi_transport.cpp:198] still busy; cleanup has been deferred</code> + <code>ret=-1</code></td>
-              <td><span class="lang-zh">实锤 <code>ret=-1</code> 源于 30 秒硬超时触发 <code>deferred cleanup</code>，异常集中在 <code>TP0</code>。</span><span class="lang-en">Proves <code>ret=-1</code> stems from 30s hard timeout entering deferred cleanup on <code>TP0</code>.</span></td>
+              <td><code>transfer_engine_py.cpp:1200] Sync batch data transfer timeout after 30029ms</code> +
+                <code>multi_transport.cpp:198] still busy; cleanup has been deferred</code> + <code>ret=-1</code></td>
+              <td><span class="lang-zh"><code>ret=-1</code> 就是 30 秒硬超时触发了 <code>deferred cleanup</code>，多集中在 <code>TP0</code>。</span>
+                <span class="lang-en"><code>ret=-1</code> comes from 30s hard timeouts triggering deferred cleanup, skewed to <code>TP0</code>.</span></td>
             </tr>
             <tr>
               <td><code>15:28:24</code></td>
               <td><span class="lang-zh">D <code>Worker_DP7_TP0</code></span><span class="lang-en">D <code>Worker_DP7_TP0</code></span></td>
-              <td><code>Segmentation fault</code> at <code>mooncake_hybrid_connector.py:633 -&gt; 689 -&gt; 819</code> (<code>batch_transfer_sync_read</code>)；同秒 <code>DP7_TP1</code> <code>126.09ms</code> 正常</td>
-              <td><span class="lang-zh"><strong>第一源头崩死点</strong>：单卡进 C++ 段错误退出，同组 <code>TP1</code> 仍正常。</span><span class="lang-en"><strong>Root crash site</strong>: DP7_TP0 segfaults in C++ while sibling DP7_TP1 finishes in 126ms.</span></td>
+              <td><code>Segmentation fault</code> at <code>mooncake_hybrid_connector.py:633 -&gt; 689 -&gt; 819</code>
+                (<code>batch_transfer_sync_read</code>)；同秒 <code>DP7_TP1</code> <code>126.09ms</code> 正常</td>
+              <td><span class="lang-zh">单卡进 C++ 段错误崩溃，同组 <code>TP1</code> 同一秒仍正常拉完 KV。</span>
+                <span class="lang-en">DP7_TP0 segfaults in C++ while sibling DP7_TP1 finishes in 126ms.</span></td>
             </tr>
             <tr>
               <td><code>15:28:43–15:29:26</code></td>
               <td><span class="lang-zh">D <code>DP7</code> vs <code>DP0-6</code> / P <code>15:29:19</code></span><span class="lang-en">D vs P <code>15:29:19</code></span></td>
-              <td>D 仅 <code>EngineCore_DP7</code> + <code>APIServer(110)</code> 退出；<code>15:29:26</code>（+60s）6 个存活 Core 刷 <code>shm_broadcast.py:871</code>；P <code>15:29:19</code> 仍正常（<code>1306.3 tok/s</code>，KV <code>11.1%</code>）</td>
-              <td><span class="lang-zh">多 DP 故障孤岛：7 个 DP 假活 <code>/health 200</code> 实则锁死；此时 P 尚未阻塞。</span><span class="lang-en">7 DPs keep answering <code>200 OK</code> while blocked; P is still healthy at <code>15:29:19</code>.</span></td>
+              <td>D 仅 <code>EngineCore_DP7</code> + <code>APIServer(110)</code> 退出；<code>15:29:26</code>（+60s）6 个存活 Core
+                刷 <code>shm_broadcast.py:871</code>；P <code>15:29:19</code> 仍正常（<code>1306.3 tok/s</code>，KV <code>11.1%</code>）</td>
+              <td><span class="lang-zh">其余 7 个 DP 没跟着退出、继续对 <code>/health</code> 返 200；此时 P 节点还未卡住。</span>
+                <span class="lang-en">7 DPs keep answering <code>200</code> while stalled; P is still healthy at <code>15:29:19</code>.</span></td>
             </tr>
             <tr>
               <td><code>15:30:19–15:37:42</code></td>
               <td><span class="lang-zh">P 节点 + <code>router:7100</code></span><span class="lang-en">P Node + <code>router:7100</code></span></td>
-              <td>P 近 7 分钟无 <code>INFO</code> 吞吐日志；<code>15:32:10–15:37:42</code> 报 <code>router:7100 Connection refused</code>（<code>Attempt 15/60 -&gt; 50/60</code>）；<code>15:32:12</code> DP 探活 <code>'hi'</code> 超时</td>
-              <td><span class="lang-zh">吞吐归 0 后 <code>loggers.py</code> 自动静音；同期 <code>router:7100</code> 自身亦失联拒绝连接。</span><span class="lang-en"><code>loggers.py</code> mutes logs at 0 tok/s; concurrent <code>router:7100 Connection refused</code> requires checking.</span></td>
+              <td>P 近 7 分钟无 <code>INFO</code> 吞吐日志；<code>15:32:10–15:37:42</code> 报 <code>router:7100 Connection refused</code>
+                （<code>Attempt 15/60 -&gt; 50/60</code>）；<code>15:32:12</code> DP 探活 <code>'hi'</code> 超时</td>
+              <td><span class="lang-zh">吞吐归 0 后 <code>loggers.py</code> 自动隐藏 INFO；同期 <code>router:7100</code> 也出现连接拒绝，需排查。</span>
+                <span class="lang-en"><code>loggers.py</code> mutes INFO at 0 tok/s; concurrent <code>router:7100 Connection refused</code> needs check.</span></td>
             </tr>
             <tr>
               <td><code>15:32:29</code></td>
               <td><span class="lang-zh">D <code>Worker_DP0_TP1</code></span><span class="lang-en">D <code>Worker_DP0_TP1</code></span></td>
               <td><code>aclrtSynchronizeEvent error code 507011</code> / <code>EE9999</code> / <code>notify wait timeout=204s</code></td>
-              <td><span class="lang-zh">存活 NPU 卡在设备流上死等已崩卡满 204s（<code>HCCL_EXEC_TIMEOUT</code>）。</span><span class="lang-en">Surviving NPU hits 204s stream notify wait timeout waiting for dead DP7_TP0.</span></td>
+              <td><span class="lang-zh">存活 NPU 卡在设备流上等已崩死卡满 204s（<code>HCCL_EXEC_TIMEOUT</code>）。</span>
+                <span class="lang-en">Surviving NPU hits 204s stream wait timeout waiting for dead DP7_TP0.</span></td>
             </tr>
             <tr>
               <td><code>15:36:24</code> / <code>15:37:39</code></td>
               <td><span class="lang-zh">P 节点 Worker / Engine 000</span><span class="lang-en">P Worker / Engine 000</span></td>
-              <td>大批 <code>Force freed ... (480 seconds)</code> + <code>_bincount_kernel</code> 告警；<code>15:37:39</code> <code>Waiting: 93 reqs, Deferred: 5 reqs, NPU KV cache usage: 22.8%</code></td>
-              <td><span class="lang-zh"><code>+480s</code> 精确到期强释并触发无害 JIT 提示；总 KV 仅 <code>22.8%</code> 指向 Hybrid 子池/<code>Deferred: 5</code> 或 router 异常，于 <code>15:37</code> 探活重启。</span><span class="lang-en">Exact <code>+480s</code> reclaim + harmless JIT warn; <code>22.8%</code> KV with <code>Deferred: 5</code> rules out full-KV saturation.</span></td>
+              <td>大批 <code>Force freed ... (480 seconds)</code> + <code>_bincount_kernel</code> 告警；
+                <code>15:37:39</code> <code>Waiting: 93 reqs, Deferred: 5 reqs, NPU KV cache usage: 22.8%</code></td>
+              <td><span class="lang-zh"><code>+480s</code> 到期强释后恢复调度打出的无害编译提示；总 KV 仅 <code>22.8%</code>，说明不是 100% 写满。</span>
+                <span class="lang-en"><code>+480s</code> reclaim + benign JIT note; <code>22.8%</code> KV with <code>Deferred: 5</code> rules out full-KV saturation.</span></td>
             </tr>
             <tr>
               <td><code>15:38:39</code></td>
-              <td><span class="lang-zh">D 节点重建启动</span><span class="lang-en">D Node Restart</span></td>
+              <td><span class="lang-zh">D 节点重启后</span><span class="lang-en">D Node Restart</span></td>
               <td>重建拉起并打 <code>Injected comm_resource_config.qos=1</code> 启动日志</td>
-              <td><span class="lang-zh">重启后仍默认注入 <code>qos=1</code>，存在循环复发风险。</span><span class="lang-en">Still injects implicit <code>qos=1</code> after restart, risking recurrence.</span></td>
+              <td><span class="lang-zh">重启后仍默认注入 <code>qos=1</code>，后续还会复发。</span>
+                <span class="lang-en">Still injects implicit <code>qos=1</code> after restart, so it can recur.</span></td>
             </tr>
           </tbody>
         </table>
@@ -2763,39 +2808,46 @@
 
       <div class="principle-grid">
         <div class="principle-card is-green">
-          <h3><span class="lang-zh">澄清 1：_bincount_kernel 告警完全无害</span><span class="lang-en">Note 1: _bincount_kernel Warn Is Harmless</span></h3>
+          <h3><span class="lang-zh">说明 1：_bincount_kernel 告警无害</span><span class="lang-en">Note 1: _bincount_kernel Warn Is Harmless</span></h3>
           <ul>
-            <li><span class="lang-zh">源自 Triton-Ascend 对采样惩罚核（<code>penalties.py</code> 内使用原子操作）禁用不安全 AutoBlockify 的常规提示。</span><span class="lang-en">Normal Triton-Ascend compiler protection message for atomic ops in sampling penalty kernel (<code>penalties.py</code>).</span></li>
-            <li><span class="lang-zh">它在 <code>15:36:24</code> 与 <code>Force freed</code> 同毫秒打印，恰恰证明 P 节点刚抢回 KV 恢复前向与采样，不是报错原因。</span><span class="lang-en">Printed at the exact millisecond of <code>15:36:24</code> reclaim, proving P just resumed execution rather than crashing.</span></li>
+            <li><span class="lang-zh">这是 Triton-Ascend 对采样惩罚核（<code>penalties.py</code> 内含原子加）关闭不安全 AutoBlockify 的常规提示。</span>
+              <span class="lang-en">Normal Triton-Ascend compiler protection message for atomic ops in <code>penalties.py</code>.</span></li>
+            <li><span class="lang-zh">它与 <code>15:36:24</code> <code>Force freed</code> 同毫秒打印，说明 P 刚抢回 KV 恢复调度，并不是崩溃起因。</span>
+              <span class="lang-en">Printed alongside <code>15:36:24</code> reclaim, showing P resumed scheduling rather than failing.</span></li>
           </ul>
         </div>
         <div class="principle-card is-blue">
-          <h3><span class="lang-zh">澄清 2：P 静音非 100% 满载，占比仅 22.8%</span><span class="lang-en">Note 2: P Not 100% Full (22.8% KV)</span></h3>
+          <h3><span class="lang-zh">说明 2：P 静音时 KV 占比仅 22.8%</span><span class="lang-en">Note 2: P Log Mute at 22.8% KV</span></h3>
           <ul>
-            <li><span class="lang-zh"><code>vllm/v1/metrics/loggers.py:261-280</code> 仅看吞吐是否归 <code>0</code>（不看 <code>Waiting &gt; 0</code>）即降级 <code>DEBUG</code> 隐藏日志，制造“完全僵死”假象。</span><span class="lang-en"><code>loggers.py:261-280</code> drops INFO logs to <code>DEBUG</code> whenever throughput hits 0 regardless of <code>Waiting</code>.</span></li>
-            <li><span class="lang-zh"><code>15:37:39</code> 实测总 KV 仅 <code>22.8%</code>（含 <code>Deferred: 5</code>），且 <code>15:32–15:37</code> 伴随 <code>router:7100</code> <code>Connection refused</code>，排除了全卡 100% 写满猜测。</span><span class="lang-en"><code>15:37:39</code> shows <code>22.8%</code> KV (with <code>Deferred: 5</code>) alongside <code>router:7100 Connection refused</code>, ruling out 100% KV saturation.</span></li>
+            <li><span class="lang-zh"><code>vllm/v1/metrics/loggers.py:261-280</code> 只看吞吐是否归 <code>0</code>（不看 <code>Waiting &gt; 0</code>）就降级 DEBUG 隐藏日志。</span>
+              <span class="lang-en"><code>loggers.py:261-280</code> drops INFO to DEBUG whenever throughput is 0 regardless of <code>Waiting</code>.</span></li>
+            <li><span class="lang-zh"><code>15:37:39</code> 实际总 KV 只有 <code>22.8%</code>（带 <code>Deferred: 5</code>），且同期 <code>router:7100</code> 拒绝连接，不是显存 100% 满。</span>
+              <span class="lang-en"><code>15:37:39</code> shows <code>22.8%</code> KV (with <code>Deferred: 5</code>) plus <code>router:7100</code> errors, not 100% KV full.</span></li>
           </ul>
         </div>
         <div class="principle-card is-amber">
-          <h3><span class="lang-zh">澄清 3：DSpark 0% 需区分常态噪声与 15:28:03</span><span class="lang-en">Note 3: 24h Noise vs 15:28:03 0/120 Spike</span></h3>
+          <h3><span class="lang-zh">说明 3：DSpark 0% 区分噪声与 15:28:03</span><span class="lang-en">Note 3: DSpark 24h Noise vs 15:28:03</span></h3>
           <ul>
-            <li><span class="lang-zh">24h 内 <code>1,638</code> 条 <code>acceptance length: 1.00</code> 中多数是每分钟 <code>Drafted: 5</code>（单步短请求/探活常态，与故障无关）。</span><span class="lang-en">Most of the <code>1,638</code> 24h hits are routine single-step <code>Drafted: 5, Accepted: 0</code> short/probe traffic.</span></li>
-            <li><span class="lang-zh">真正实锤是 <strong><code>15:28:03</code> 连续 24 步 <code>0/120</code>（<code>12 tok/s</code>）</strong>：<code>mooncake_hybrid_connector.py:691-698</code> 吞错放行脏 KV 推理导致全拒收。</span><span class="lang-en">True anomaly is <strong><code>15:28:03</code> <code>0/120</code> (24 steps)</strong>: swallowed <code>ret=-1</code> lets DSpark decode on dirty KV.</span></li>
+            <li><span class="lang-zh">24h 共 <code>1,638</code> 条 <code>acceptance length: 1.00</code> 里，绝大部分是单步 <code>Drafted: 5</code>，属短请求/探活常态。</span>
+              <span class="lang-en">Most of the <code>1,638</code> 24h hits are single-step <code>Drafted: 5</code> baseline short/probe requests.</span></li>
+            <li><span class="lang-zh">真正异常的是 <strong><code>15:28:03</code> 连续 24 步 <code>0/120</code></strong>：<code>mooncake_hybrid_connector.py:691-698</code>
+              吞掉 <code>ret=-1</code> 放行脏 KV 推理，导致草稿全部未命中。</span>
+              <span class="lang-en">Real anomaly is <strong><code>15:28:03</code> <code>0/120</code> (24 steps)</strong>: swallowed <code>ret=-1</code> lets DSpark decode on dirty KV.</span></li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: KNOWN ISSUES & LOCALIZATION MATRIX -->
+    <!-- SECTION 3: KNOWN ISSUES & STATUS BOUNDARY -->
     <section class="section" id="sec-mc-known">
       <div class="section-head">
         <h2>
-          <span class="lang-zh">3. 社区已知问题对照与根因定责边界</span>
-          <span class="lang-en">3. Upstream Known Issues &amp; Localization Boundary</span>
+          <span class="lang-zh">3. 社区已知问题对照与当前边界</span>
+          <span class="lang-en">3. Upstream Known Issues &amp; Current Boundary</span>
         </h2>
         <span class="sec-sub">
-          <span class="lang-zh">命中 vllm-ascend#22229 / #22334 与 #21821 · 透明标明未闭环的 5%</span>
-          <span class="lang-en">Matches vllm-ascend#22229 / #22334 &amp; #21821 · Transparent on Remaining 5%</span>
+          <span class="lang-zh">对应 vllm-ascend#22229 / #22334、#21821 与 Mooncake#5881</span>
+          <span class="lang-en">Maps to vllm-ascend#22229 / #22334, #21821 &amp; Mooncake#5881</span>
         </span>
       </div>
 
@@ -2805,105 +2857,129 @@
             <tr>
               <th style="width:24%;"><span class="lang-zh">社区 PR / Issue</span><span class="lang-en">Upstream PR / Issue</span></th>
               <th style="width:20%;"><span class="lang-zh">状态与日期</span><span class="lang-en">Status &amp; Date</span></th>
-              <th style="width:56%;"><span class="lang-zh">与本次现场精确对应关系</span><span class="lang-en">Exact Mapping to This Incident</span></th>
+              <th style="width:56%;"><span class="lang-zh">与本次问题的对应关系</span><span class="lang-en">How It Relates to This Incident</span></th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><a href="https://github.com/vllm-project/vllm-ascend/pull/22334" target="_blank"><code>vllm-ascend#22229</code> / <code>#22334</code></a></td>
               <td><span class="badge b-green">MERGED</span><br><small>2026-11-30</small></td>
-              <td><span class="lang-zh"><strong>直接命中</strong>：当前镜像仍触发 <code>Injected comm_resource_config.qos=1</code>。PR 说明默认注入 <code>qos=1</code> 会与交换机配置冲突致请求 hang/超时，社区已改为显式 opt-in；当前 <code>0.32.0rc2.dev0</code> 镜像缺该合入。</span><span class="lang-en"><strong>Direct hit</strong>: startup injects <code>qos=1</code>; PR warns implicit QoS override conflicts with switch config and hangs/times out transfers, switching it to opt-in.</span></td>
+              <td><span class="lang-zh">当前镜像仍触发 <code>Injected comm_resource_config.qos=1</code>。该 PR 指出默认注入 <code>qos=1</code>
+                会和交换机配置冲突导致传输 hang 或超时，因此改成了显式 opt-in；当前镜像还没带上这个修复。</span>
+                <span class="lang-en">Current image injects <code>qos=1</code> by default. PR #22334 switches it to opt-in because implicit
+                QoS conflicts with switches and causes hangs/timeouts.</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/vllm-project/vllm-ascend/issues/21821" target="_blank"><code>vllm-ascend#21821</code></a></td>
-              <td><span class="badge b-green">OPEN -&gt; 结案验证</span><br><small>2026-12-09 结案</small></td>
-              <td><span class="lang-zh"><strong>同症实证</strong>：DSv4.1-Flash PD 分离因 NPU 网卡 SL/PFC 与交换机 RoCE PFC 队列不一致，大流量下丢 NOTIFY 报文引发 30s+ 传输超时、<code>Mooncake transfer failed</code> 与 P 侧 <code>Force freed</code>；对齐 PFC/SL 后问题消失。</span><span class="lang-en"><strong>Matching root-cause report</strong>: DSv4.1-Flash PD hit 30s+ timeouts and P-side <code>Force freed</code> due to NIC vs switch RoCE PFC/SL mismatch; resolved after aligning PFC/SL.</span></td>
+              <td><span class="badge b-green">2026-12-09 已结案</span><br><small>12-09</small></td>
+              <td><span class="lang-zh">同为 DSv4.1-Flash PD 分离，现象同样是 30s+ 传输超时、<code>Mooncake transfer failed</code>
+                和 P 侧 <code>Force freed</code>；最终查明是 NPU 网卡与交换机 RoCE PFC 队列不一致，对齐后恢复。</span>
+                <span class="lang-en">Same DSv4.1-Flash PD symptoms (30s+ timeouts, <code>Mooncake transfer failed</code>, P
+                <code>Force freed</code>); fixed after aligning NIC and switch RoCE PFC/SL queues.</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/kvcache-ai/Mooncake/pull/5881" target="_blank"><code>kvcache-ai/Mooncake#5881</code></a> &amp; <code>#6110</code></td>
               <td><span class="badge b-amber">MERGED / OPEN</span><br><small>2026-12-02+</small></td>
-              <td><span class="lang-zh"><strong>同类底层隐患</strong>：<code>npu-v0.3.14.post1</code>（11-23 发布）缺少 12 月合入的 <code>deferredCleanupLoop</code> UAF 修复（<code>#5881</code>）；叠加 <code>mooncake_hybrid_connector.py:691-705</code> 在 <code>still busy</code> 仍在飞时提前向 P 发 <code>DONE</code>，构成并发踩内存窗口。仍需 D 节点 coredump (<code>gdb bt</code>) 实锤。</span><span class="lang-en"><strong>Underlying memory-safety gap</strong>: <code>0.3.14.post1</code> predates Dec <code>deferredCleanupLoop</code> UAF fix (<code>#5881</code>), compounded by connector freeing remote KV while batch is still in flight. Needs coredump confirmation.</span></td>
+              <td><span class="lang-zh"><code>npu-v0.3.14.post1</code>（11-23 发布）缺少 12 月合入的 <code>deferredCleanupLoop</code>
+                UAF 修复（<code>#5881</code>）；同时 <code>mooncake_hybrid_connector.py:691-705</code> 在 <code>still busy</code>
+                时仍立刻通知 P 释放远端 KV，存在内存并发风险，待 coredump 确认。</span>
+                <span class="lang-en"><code>0.3.14.post1</code> lacks Dec <code>deferredCleanupLoop</code> UAF fix (<code>#5881</code>),
+                and connector frees remote KV early when busy. Needs coredump verification.</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="callout is-warn">
-        <strong><span class="lang-zh">实事求是边界（已定论 95% vs 待定论 5%）：</span><span class="lang-en">Verification Boundary (95% Confirmed vs 5% Pending): </span></strong>
-        <span class="lang-zh"><strong>已 100% 实锤</strong>：P 节点不是根因、<code>_bincount_kernel</code> 无害、D 节点底层走 HIXL 且单 Worker（<code>DP7_TP0</code>）在 <code>line 819</code> 崩死引发 7 DP 僵尸 ~10 分钟、<code>TP0</code> 普遍受 30s <code>deferred cleanup</code> 超时波及（<code>qos=1</code> 实际注入已查见日志）、P 总 KV 占比 <code>22.8%</code> 伴随 <code>router:7100</code> 失联。<strong>头号强嫌疑与最后 5% 待核验</strong>：<code>qos=1</code>/PFC 冲突尚属强嫌疑而非 100% 实锤（因异常高度集中在 <code>TP0</code>），需用 <code>hccn_tool</code> 查 <code>TP0</code>/<code>TP1</code> PFC 丢包并灰度去默认 <code>qos=1</code> 验证是否归零；同时补捞 <code>15:26:30–15:28:30</code> 故障卡 plog 与 <code>DP7_TP0</code> C++ coredump（<code>gdb bt</code>）。</span>
-        <span class="lang-en"><strong>100% confirmed</strong>: P is downstream, <code>_bincount_kernel</code> is harmless, D uses HIXL and crashes at <code>DP7_TP0</code> <code>line 819</code> zombifying 7 DPs ~10 min, <code>TP0</code> hits 30s deferred timeouts under active <code>qos=1</code> injection, and P sits at <code>22.8%</code> KV alongside <code>router:7100</code> outage. <strong>Top suspect &amp; remaining 5%</strong>: implicit <code>qos=1</code>/PFC mismatch awaits <code>hccn_tool</code> NIC drop checks and opt-in QoS A/B verification (explaining <code>TP0</code> skew), plus <code>15:26:30-15:28:30</code> crashing-rank plog &amp; C++ coredump.</span>
+        <strong><span class="lang-zh">已确认 vs 待确认：</span><span class="lang-en">Confirmed vs Pending: </span></strong>
+        <span class="lang-zh"><strong>已确认</strong>：P 节点不是故障源头，<code>_bincount_kernel</code> 无害；故障起于 D 节点（跨
+          <code>EP4/6/8/12/14</code> 多张卡，全落在 <code>TP0</code>），先 30s HIXL 超时进 <code>deferred cleanup</code>，再于
+          <code>line 819</code> 崩死单 DP，其余 7 DP 僵死 ~10 分钟拖死 P。<br>
+          <strong>待确认</strong>：<code>qos=1</code>/PFC 冲突是否就是本次 30s 超时的直接诱因（为什么只集中在 <code>TP0</code>），以及
+          <code>line 819</code> 的 C++ 崩溃堆栈与 <code>router:7100</code> 拒绝连接原因。</span>
+        <span class="lang-en"><strong>Confirmed</strong>: P is downstream and <code>_bincount_kernel</code> is harmless; fault begins on D
+          (<code>TP0</code> across <code>EP4/6/8/12/14</code>) with 30s HIXL timeouts then a <code>line 819</code> segfault, leaving 7 DPs
+          stalled ~10 min.<br>
+          <strong>Pending</strong>: whether <code>qos=1</code>/PFC mismatch directly causes the <code>TP0</code> 30s timeouts, exact C++
+          coredump at <code>line 819</code>, and why <code>router:7100</code> refused connections.</span>
       </div>
     </section>
 
-    <!-- SECTION 4: INTERACTIVE CONTRAST & REMEDIATION PLAN -->
+    <!-- SECTION 4: MITIGATION VS ROOT-CAUSE PLAN -->
     <section class="section" id="sec-mc-action">
       <div class="section-head">
         <h2>
-          <span class="lang-zh">4. 场景对照推演与优先级落地清单</span>
-          <span class="lang-en">4. Interactive Failure vs Mitigation View &amp; Action Plan</span>
+          <span class="lang-zh">4. 止血措施与根因排查对照（为什么 D 先挂了仍要改 P 超时）</span>
+          <span class="lang-en">4. Mitigations vs Root-Cause Checks (Why P Timeout Still Matters)</span>
         </h2>
         <span class="sec-sub">
-          <span class="lang-zh">切换三个核心故障环节，对照“当前故障态”与“止血+修复态”</span>
-          <span class="lang-en">Switch between the three key stages to compare Current Failure vs Mitigated &amp; Fixed</span>
+          <span class="lang-zh">短期缩减爆炸半径（止血），同时定位消除首故障（治本）</span>
+          <span class="lang-en">Shrink blast radius immediately while isolating the first fault</span>
         </span>
       </div>
 
-      <div class="sim-shell" style="margin-bottom:16px;">
-        <div class="sim-controls">
-          <div class="sim-group">
-            <button type="button" class="sim-btn active" data-sim-mc-sc="0" onclick="setSimMooncakeScenario(0)">
-              <span class="lang-zh">1. qos=1 / PFC 致 30s 超时</span>
-              <span class="lang-en">1. qos=1 / PFC 30s Timeout</span>
-            </button>
-            <button type="button" class="sim-btn" data-sim-mc-sc="1" onclick="setSimMooncakeScenario(1)">
-              <span class="lang-zh">2. 单 DP 崩死致 7 DP 僵尸</span>
-              <span class="lang-en">2. 1-DP Crash Zombies 7 DPs</span>
-            </button>
-            <button type="button" class="sim-btn" data-sim-mc-sc="2" onclick="setSimMooncakeScenario(2)">
-              <span class="lang-zh">3. P 节点 480s KV 锁死雪崩</span>
-              <span class="lang-en">3. P 480s KV Avalanche</span>
-            </button>
-          </div>
-          <div class="sim-group">
-            <button type="button" class="sim-btn" id="simMcBeforeBtn" onclick="setSimMooncakeMode('before')">
-              <span class="lang-zh">当前故障态（默认 qos=1 + 480s 锁死）</span><span class="lang-en">Current Failure (Default qos=1 + 480s Lock)</span>
-            </button>
-            <button type="button" class="sim-btn active is-good" id="simMcAfterBtn" onclick="setSimMooncakeMode('after')">
-              <span class="lang-zh">止血+修复态（去 qos=1 + 短超时 + 联动重启）</span><span class="lang-en">Mitigated & Fixed (Opt-in QoS + Short Timeout)</span>
-            </button>
-          </div>
-        </div>
-        <div id="simMooncakeStage"></div>
-      </div>
-
-      <div class="grid-3">
-        <div class="sol-card primary">
-          <h3><span class="lang-zh">P0 · 核验并解除第一扳机</span><span class="lang-en">P0 · Verify &amp; Clear Trigger 1</span></h3>
-          <ul>
-            <li><span class="lang-zh">用 <code>hccn_tool</code> 对比 <code>TP0</code>/<code>TP1</code> 网卡 PFC/SL 配置与丢包计数，排查为何集中落在 <code>TP0</code>。</span><span class="lang-en">Inspect <code>TP0</code> vs <code>TP1</code> NIC PFC/SL &amp; drop counters with <code>hccn_tool</code>.</span></li>
-            <li><span class="lang-zh">灰度合入 <code>vllm-ascend#22334</code> 去默认 <code>qos=1</code>，验证 30s 超时是否直接清零（参考 <code>#21821</code>）。</span><span class="lang-en">Test disabling implicit <code>qos=1</code> via <code>#22334</code> and verify if 30s timeouts drop to 0.</span></li>
-          </ul>
-        </div>
-        <div class="sol-card secondary">
-          <h3><span class="lang-zh">P0 · 立刻止血雪崩链</span><span class="lang-en">P0 · Stop Cascade Loop</span></h3>
-          <ul>
-            <li><span class="lang-zh">P 节点将 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT</code> 从 <code>480s</code> 压至 <strong><code>30-60s</code></strong>；同步核查 <code>router:7100</code> 失联原因。</span><span class="lang-en">Lower P abort timeout to <strong><code>30-60s</code></strong> and inspect <code>router:7100</code> connection refused logs.</span></li>
-            <li><span class="lang-zh">D 节点任一 DP 退出即整 Pod 重启；修复 <code>ret=-1</code> 吞错放行脏 KV 逻辑。</span><span class="lang-en">Restart full D Pod on single-DP exit; stop swallowing <code>ret=-1</code> as done.</span></li>
-          </ul>
-        </div>
-        <div class="sol-card">
-          <h3><span class="lang-zh">P1 · 故障窗 plog + Coredump</span><span class="lang-en">P1 · Targeted plog + Coredump</span></h3>
-          <ul>
-            <li><span class="lang-zh">补捞 <code>15:26:30-15:28:30</code> 故障卡（<code>DP2/3/7_TP0</code>）HIXL plog 与 <code>line 819</code> C++ coredump（<code>gdb bt</code>）。</span><span class="lang-en">Collect <code>15:26:30-15:28:30</code> <code>DP2/3/7_TP0</code> HIXL plog &amp; C++ <code>gdb bt</code>.</span></li>
-            <li><span class="lang-zh">评估升级 <code>mooncake-transfer-engine-npu</code> 带入 <code>#5881</code> 等 12 月 <code>deferred cleanup</code> 修复。</span><span class="lang-en">Evaluate upgrading Mooncake for Dec <code>#5881</code> deferred-cleanup fixes.</span></li>
-          </ul>
-        </div>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:16%;"><span class="lang-zh">类别</span><span class="lang-en">Track</span></th>
+              <th style="width:36%;"><span class="lang-zh">具体操作</span><span class="lang-en">Concrete Action</span></th>
+              <th style="width:48%;"><span class="lang-zh">作用与必要性说明</span><span class="lang-en">Why It Matters</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge b-amber"><span class="lang-zh">治本 · 最高优</span><span class="lang-en">Root Fix · P0</span></span></td>
+              <td><span class="lang-zh"><code>hccn_tool</code> 对比 <code>TP0</code>/<code>TP1</code> 网卡 PFC 与丢包 + 测试 <code>#22334</code>
+                去默认 <code>qos=1</code></span>
+                <span class="lang-en">Check <code>TP0</code> vs <code>TP1</code> NIC PFC/drops + test <code>#22334</code></span></td>
+              <td><span class="lang-zh">直接判断是不是 QoS/PFC 冲突导致 <code>TP0</code> 30s 超时：关掉后超时归零即可确认；照样超时则
+                立刻排除 QoS，转查对端 P 映射或软件。</span>
+                <span class="lang-en">Confirms or rules out QoS/PFC mismatch as the trigger of <code>TP0</code> 30s timeouts.</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-amber"><span class="lang-zh">治本 · 补证据</span><span class="lang-en">Root Fix · P1</span></span></td>
+              <td><span class="lang-zh">补捞 <code>15:26:30–15:28:30</code> <code>DP2/3/7_TP0</code> plog + 开启 coredump 抓
+                <code>line 819</code> 栈 + 评估升级 Mooncake</span>
+                <span class="lang-en">Pull <code>15:26:30-15:28:30</code> TP0 plogs + <code>line 819</code> coredump</span></td>
+              <td><span class="lang-zh">拿到 30s 超时时 HIXL 底层到底在等谁、以及 C++ 崩溃精确函数行（核对是否
+                <code>deferredCleanupLoop</code>，对应 <code>#5881</code>）。</span>
+                <span class="lang-en">Captures what HIXL waits on during the 30s stall and the exact C++ crash frame inside Mooncake.</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-green"><span class="lang-zh">止血 · 必做</span><span class="lang-en">Mitigation · P0</span></span></td>
+              <td><span class="lang-zh">D 节点改为任意单 DP 退出即联动重启整 Pod</span>
+                <span class="lang-en">Restart full D Pod on any single-DP exit</span></td>
+              <td><span class="lang-zh">虽不治 D 为什么崩溃，但能把“死 1 个 DP 后其余 7 个 DP 假活 <code>/health 200</code> 黑洞
+                10 分钟”压成秒级摘流自愈。</span>
+                <span class="lang-en">Eliminates the 10-minute blackhole where 7 surviving DPs keep answering <code>/health 200</code>
+                at 0 tok/s.</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-green"><span class="lang-zh">止血 · 必做</span><span class="lang-en">Mitigation · P0</span></span></td>
+              <td><span class="lang-zh">P 节点 <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT</code> 从 <code>480s</code> 降到
+                <code>30–60s</code> + 排查 <code>router:7100</code></span>
+                <span class="lang-en">Lower P abort timeout from <code>480s</code> to <code>30-60s</code> + check router</span></td>
+              <td><span class="lang-zh">P 本身没坏，只是被 480s 锁 KV 拖死；缩短超时后即便 D 异常或重启，P 几十秒内自动放掉 KV
+                不被连坐重启。</span>
+                <span class="lang-en">Protects healthy P nodes from probe failures and restarts whenever any D node stalls or reboots.</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-blue"><span class="lang-zh">止血 · 精度</span><span class="lang-en">Mitigation · P1</span></span></td>
+              <td><span class="lang-zh">修复 <code>mooncake_hybrid_connector.py:691-698</code> 在 <code>ret=-1</code> 后仍调用
+                <code>update_done_task_count</code></span>
+                <span class="lang-en">Stop marking failed KV transfers as done on <code>ret=-1</code></span></td>
+              <td><span class="lang-zh">防止传输失败后还拿着脏 KV 进 Decode 导致 <code>15:28:03</code> 这类乱码和 DSpark 0% 接收率。</span>
+                <span class="lang-en">Prevents decode and DSpark from running on incomplete KV caches when transfers fail.</span></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
     <footer>
-      <span class="lang-zh">依据 2026-12-09 现场双侧日志（10:35 &amp; 15:27-15:38）、vllm-ascend <code>0.32.0rc1/v0.32.0rc2</code> 与 Mooncake 源码整理 · 已完成脱敏审查 · 2026-12-09</span>
-      <span class="lang-en">Compiled from 2026-12-09 dual-side logs (10:35 &amp; 15:27-15:38), vllm-ascend, and Mooncake source · Sanitized · 2026-12-09</span>
+      <span class="lang-zh">依据 2026-12-09 现场双侧日志（10:35 &amp; 15:27-15:38）、vllm-ascend 与 Mooncake 源码整理 · 已脱敏 · 2026-12-09</span>
+      <span class="lang-en">Compiled from 2026-12-09 dual-side logs, vllm-ascend, and Mooncake source · Sanitized · 2026-12-09</span>
     </footer>
 
     </div>
@@ -2911,8 +2987,7 @@
 
   <script>
     const SIM_11641 = {"beforeBtnZh": "修复前（AscendC 越限无写入）", "beforeBtnEn": "Before (AscendC Silent No-Op)", "afterBtnZh": "修复后（PR #11641 · 8 槽分流）", "afterBtnEn": "After (PR #11641 · 8-Slot Dispatch)", "scenarios": [{"labelZh": "场景 A：Qwen3.6-35B-A3B + DSpark（K=7/8 宽窗口）", "labelEn": "Scenario A: Qwen3.6-35B-A3B + DSpark (K=7/8 Wide Window)", "beforeBadgeZh": "输出乱码 · 0% 接收", "beforeBadgeEn": "Garbled Output · 0% Accept", "afterBadgeZh": "输出精确 · 25%+ 接收", "afterBadgeEn": "Exact Output · 25%+ Accept", "beforeSummaryZh": "当验证窗口宽度为 9（K=8）时，二维 ssm_state_indices 超过 fla_npu AscendC 核函数的 8 槽上限；核函数直接早退且不抛出异常，输出缓冲区保留未初始化内容。", "beforeSummaryEn": "At verification width 9 (K=8), 2-D ssm_state_indices exceed fla_npu AscendC's 8-slot limit; the kernel returns early without raising an error, leaving the output buffer uninitialized.", "afterSummaryZh": "外层先对 query_spec 与 key_spec 各执行一次 l2norm_fwd，检测 width > 8 后分流至 FLA Triton fused_recurrent_gated_delta_rule，核内保持 use_qk_l2norm_in_kernel=False。", "afterSummaryEn": "Outer l2norm_fwd normalizes query_spec and key_spec once; when width > 8, execution dispatches to FLA Triton fused_recurrent_gated_delta_rule with use_qk_l2norm_in_kernel=False.", "beforeStepsZh": ["传入 width = 9 > _MAX_RECURRENT_GDN_TOKENS (8) 到 fla_npu 核函数。", "核函数未写入输出缓冲区直接返回，进程不报错。", "17*23 推理输出 256 个 U+FFFD 替换字符，吞吐仅 118.56 tok/s。"], "beforeStepsEn": ["Passes width = 9 > _MAX_RECURRENT_GDN_TOKENS (8) to fla_npu kernel.", "Kernel skips writing the output buffer without raising an exception.", "Prompt 17*23 emits 256 U+FFFD replacement chars; throughput is 118.56 tok/s."], "afterStepsZh": ["外层完成单次 l2norm_fwd(query_spec) 与 l2norm_fwd(key_spec)。", "width > 8 触发 FLA Triton 2-D 递推路径，显式传入 scale=head_dim**-0.5。", "K=7 / K=8 均准确输出 391，接收率分别达 25.87% 与 25.33%。"], "afterStepsEn": ["Outer l2norm_fwd(query_spec) and l2norm_fwd(key_spec) run once.", "width > 8 dispatches to FLA Triton 2-D recurrence with explicit scale=head_dim**-0.5.", "Both K=7 and K=8 return exact 391 with 25.87% and 25.33% acceptance rates."], "beforeMetrics": [{"kZh": "17*23 输出", "kEn": "17*23 Output", "v": "256 x U+FFFD (0%)"}, {"kZh": "接收率 / AL", "kEn": "Accept / Mean AL", "v": "0.01% / 1.00"}, {"kZh": "并发 8 吞吐", "kEn": "Throughput (c=8)", "v": "118.56 tok/s"}], "afterMetrics": [{"kZh": "17*23 输出", "kEn": "17*23 Output", "v": "391 (0 U+FFFD)"}, {"kZh": "K=7 / K=8 接收率", "kEn": "K=7 / K=8 Accept", "v": "25.87% / 25.33%"}, {"kZh": "K=7 / K=8 吞吐", "kEn": "K=7 / K=8 Tput", "v": "192.61 / 126.65 tok/s"}]}, {"labelZh": "场景 B：混合页表与 PAD_SLOT_ID = -1 槽位", "labelEn": "Scenario B: Mixed Page Table & PAD_SLOT_ID = -1 Slots", "beforeBadgeZh": "展平丢失步长 · -1 越界风险", "beforeBadgeEn": "Flatten Loses Stride · -1 Risk", "afterBadgeZh": "2-D 透传 · 原生跳过 -1", "afterBadgeEn": "2-D Passthrough · -1 Skipped", "beforeSummaryZh": "若对宽窗口先调用 _flatten_recurrent_state_indices() 压成一维表，混合批中不同请求的页宽与填充位边界会丢失，且无效槽位 -1 需要额外清洗或掩码保护。", "beforeSummaryEn": "Calling _flatten_recurrent_state_indices() on wide windows flattens variable page rows into 1-D, losing 2-D row strides and requiring separate sanitization for PAD_SLOT_ID = -1.", "afterSummaryZh": "宽窗口（ndim == 2 且 width > 8）跳过一维展平函数，直接把 2-D ssm_state_indices、cu_seqlens 与 num_accepted_tokens 传入 FLA Triton；Triton 核遇到 -1 自动跳过状态读写。", "afterSummaryEn": "Wide windows (ndim == 2 and width > 8) bypass flattening and pass 2-D ssm_state_indices, cu_seqlens, and num_accepted_tokens directly so FLA Triton skips -1 slots natively.", "beforeStepsZh": ["常规 <= 8 路径依赖 _flatten_recurrent_state_indices() 压扁索引。", "直接将该模式套用到 > 8 混合批会破坏每条序列各自的 2-D 页行对齐。", "若 -1 槽位未过滤直接作为池下标，可能误读写状态池尾部数据。"], "beforeStepsEn": ["The <= 8 path flattens indices via _flatten_recurrent_state_indices().", "Applying 1-D flattening to > 8 mixed batches breaks per-sequence 2-D row alignment.", "Unfiltered -1 slot indices risk reading or overwriting unintended state pool entries."], "afterStepsZh": ["仅 1-D 或 width <= 8 时保留原有的 fla_npu 与展平逻辑，常规路径零改动。", "2-D width > 8 分支原样透传 ssm_state_indices，保留真实物理页步长。", "FLA Triton 内核原生判断槽位 == -1 并跳过状态加载与原位回写。"], "afterStepsEn": ["Existing fla_npu and 1-D flattening remain untouched for width <= 8 or 1-D tables.", "The 2-D width > 8 branch forwards ssm_state_indices intact with true row strides.", "FLA Triton checks for -1 slots natively and skips state loads/in-place updates."], "beforeMetrics": [{"kZh": "索引维度处理", "kEn": "Index Handling", "v": "1-D Flatten"}, {"kZh": "PAD_SLOT_ID = -1", "kEn": "PAD_SLOT_ID = -1", "v": "Needs Extra Guard"}, {"kZh": "常规 <=8 路径影响", "kEn": "<=8 Path Impact", "v": "Baseline"}], "afterMetrics": [{"kZh": "索引维度处理", "kEn": "Index Handling", "v": "Direct 2-D Stride"}, {"kZh": "PAD_SLOT_ID = -1", "kEn": "PAD_SLOT_ID = -1", "v": "Native Kernel Skip"}, {"kZh": "<=8 / >8 路由单测", "kEn": "Dispatch UT", "v": "3/3 Pass (169 Total)"}]}, {"labelZh": "场景 C：ACLGraph FULL_DECODE_ONLY 图重放", "labelEn": "Scenario C: ACLGraph FULL_DECODE_ONLY Graph Replay", "beforeBadgeZh": "潜在重编译风险", "beforeBadgeEn": "Recompile Risk", "afterBadgeZh": "0 次重编译", "afterBadgeEn": "0 Recompiles", "beforeSummaryZh": "在静态图 FULL_DECODE_ONLY 模式下，若分流分支导致输入张量维度、dtype 或核函数签名在图捕获与重放期间不一致，会触发 ACLGraph 或 Triton 动态重编译。", "beforeSummaryEn": "Under FULL_DECODE_ONLY graph mode, inconsistent tensor ranks, dtypes, or kernel signatures between capture and replay trigger ACLGraph or Triton recompilations.", "afterSummaryZh": "分流条件基于静态图捕获期即可确定的 ssm_state_indices 形状宽度（> 8），且 Triton 参数 dtype/shape 固定；Atlas A3 上 K=7 与 K=8 均实测 0 次重编译。", "afterSummaryEn": "Dispatch depends on ssm_state_indices shape width (> 8) fixed at graph capture, keeping Triton tensor shapes/dtypes constant; Atlas A3 measures 0 recompiles for K=7 and K=8.", "beforeStepsZh": ["图捕获期与在线推理期若出现形状或步长变化，易导致重编译卡顿。", "releases/v0.32.0rc 锁定 vLLM v0.32.0，需兼容无 use_upstream_recurrent 字段的元数据对象。"], "beforeStepsEn": ["Shape or stride drift across capture vs replay causes compilation stalls.", "releases/v0.32.0rc pins vLLM v0.32.0 where spec_decode_metadata may lack use_upstream_recurrent."], "afterStepsZh": ["通过 getattr(..., 'use_upstream_recurrent', False) 安全读取可选开关。", "外层复用统一 l2norm_fwd，宽窗 Triton 参数形态完全固定。", "Atlas A3 16 请求 c=8 压测实测 K=7 与 K=8 重编译计数均为 0。"], "afterStepsEn": ["Optional flag read safely via getattr(..., 'use_upstream_recurrent', False).", "Shared outer l2norm_fwd keeps Triton input tensor shapes/dtypes static.", "Atlas A3 (16 requests, concurrency=8) records 0 recompiles at K=7 and K=8."], "beforeMetrics": [{"kZh": "基线兼容性", "kEn": "v0.32.0 Compat", "v": "Requires Guard"}, {"kZh": "Diff 影响范围", "kEn": "Diff Scope", "v": "Unscoped"}, {"kZh": "重编译状态", "kEn": "Recompile State", "v": "Unverified"}], "afterMetrics": [{"kZh": "K=7 / K=8 重编译", "kEn": "K=7 / K=8 Recompiles", "v": "0 / 0"}, {"kZh": "代码修改体量", "kEn": "Diff Size", "v": "3 files (+136/-19)"}, {"kZh": "合入与门禁", "kEn": "Merge & CI", "v": "MERGED (28 Pass)"}]}]};
-    const SIM_MOONCAKE = {"beforeBtnZh": "当前故障态（默认 qos=1 + 480s 锁死）", "beforeBtnEn": "Current Failure (Default qos=1 + 480s Lock)", "afterBtnZh": "止血+修复态（去 qos=1 + 短超时 + 联动重启）", "afterBtnEn": "Mitigated & Fixed (Opt-in QoS + Short Timeout)", "scenarios": [{"labelZh": "场景 1：QoS=1 / RoCE PFC 冲突触发 TP0 30s 超时", "labelEn": "Scenario 1: QoS=1 / RoCE PFC Mismatch Triggers TP0 30s Timeout", "beforeBadgeZh": "30s 超时 + ret=-1", "beforeBadgeEn": "30s Timeout + ret=-1", "afterBadgeZh": "消除隐式 QoS 冲突", "afterBadgeEn": "No Implicit QoS Conflict", "beforeSummaryZh": "镜像启动日志默认注入 comm_resource_config.qos=1，与交换机 RoCE PFC 队列配置冲突时，D 节点 TP0 持续卡满 30s 超时（Sync batch data transfer timeout），随后进入 deferred cleanup 并暴露并发读写窗口。", "beforeSummaryEn": "Startup injects comm_resource_config.qos=1 by default. Conflicting with switch RoCE PFC queues stalls D-node TP0 for 30s until Sync batch data transfer timeout, triggering deferred cleanup and a memory-safety race.", "afterSummaryZh": "合入 vllm-ascend#22334 移除默认 qos=1 注入（改为显式 opt-in），并按 #21821 核对 NPU 网卡 SL/PFC 与交换机 RoCE 优先级队列一致，从源头消除 30s 超时与 deferred cleanup。", "afterSummaryEn": "Backport vllm-ascend#22334 so qos_priority is opt-in rather than defaulted to 1, and align NIC SL/PFC with switch RoCE PFC queues per #21821 to eliminate 30s timeouts at the source.", "beforeStepsZh": ["启动触发 utils.py:43 默认注入 comm_resource_config.qos=1。", "DP2/3/4/7 的 TP0 卡死 30s，multi_transport.cpp:198 报 still busy; cleanup has been deferred。", "47 秒后 Worker_DP7_TP0 在 mooncake_hybrid_connector.py:819 发生 C++ Segfault。"], "beforeStepsEn": ["Startup log hits utils.py:43: Injected comm_resource_config.qos=1.", "TP0 on DP2/3/4/7 stalls 30s; multi_transport.cpp:198 defers busy batch cleanup.", "47s later Worker_DP7_TP0 crashes with C++ Segfault at mooncake_hybrid_connector.py:819."], "afterStepsZh": ["应用 PR #22334：未显式配置 kv_connector_extra_config.qos_priority 时保持环境默认。", "按 #21821 核验 NPU 网卡与交换机 RoCE 队列的 PFC/SL 一致，无丢包无 NOTIFY 阻塞。", "单次 KV 拉取保持毫秒级完成（如正常卡 ~7-126ms），TP0 不再触发 30s deferred cleanup。"], "afterStepsEn": ["Apply PR #22334: leave QoS untouched unless explicitly configured.", "Align NIC and switch RoCE PFC/SL queues per #21821 to prevent control-packet drops.", "KV reads finish in milliseconds without entering 30s deferred cleanup."], "beforeMetrics": [{"kZh": "单批传输耗时", "kEn": "Batch Transfer", "v": "30,029 ms (ret=-1)"}, {"kZh": "后续崩溃时间", "kEn": "Time to Segfault", "v": "+47 s (line 819)"}, {"kZh": "社区状态", "kEn": "Upstream Status", "v": "#22334 / #21821"}], "afterMetrics": [{"kZh": "隐式 qos=1", "kEn": "Implicit qos=1", "v": "Removed (Opt-in)"}, {"kZh": "30s 超时触发", "kEn": "30s Timeouts", "v": "Target 0"}, {"kZh": "底线修复", "kEn": "Mooncake Patch", "v": "#5881 + coredump"}]}, {"labelZh": "场景 2：单 DP 崩死导致其余 7 个 DP 僵尸 10 分钟", "labelEn": "Scenario 2: Single-DP Crash Leaves 7 Other DPs Zombied for 10 Min", "beforeBadgeZh": "僵尸 10 分钟 · /health 200", "beforeBadgeEn": "10 Min Zombie · /health 200", "afterBadgeZh": "任意 DP 异常即刻摘流重启", "afterBadgeEn": "Immediate Isolate & Restart", "beforeSummaryZh": "Worker_DP7_TP0 崩死后仅 EngineCore_DP7 与 APIServer(pid=110) 退出；DP0-DP6 仍返回 /health 200 OK，但 8 引擎全停在 0.0 tok/s，60s 报 shm_broadcast，204s 才等来 NPU HCCL 507011。", "beforeSummaryEn": "When Worker_DP7_TP0 segfaults, only EngineCore_DP7 and APIServer(pid=110) exit. DP0-DP6 keep answering /health 200 OK while stalled at 0.0 tok/s for ~10 min until HCCL 507011 (204s).", "afterSummaryZh": "为 D 节点配置引擎级探活或 DP 进程组联动退出策略：任意单个 EngineCore/APIServer 退出或吞吐长期卡死且无进展时，立即摘除路由并重启整 Pod。", "afterSummaryEn": "Enable engine-level liveness checks and coordinated process-group exit on D nodes: any single-DP failure immediately drains traffic and restarts the full Pod.", "beforeStepsZh": ["15:29:13 DP7 退出，但 DP0-DP6 的 APIServer 仍对 /health、/metrics 返回 200 OK。", "15:29:26 剩余 6 个 EngineCore 刷屏 shm_broadcast.py:871 (60s)；router 继续把请求发进死 D。", "15:32:29 NPU 等满 timeout=204s 报 507011，至 15:38:39 才完成整 Pod 重建。"], "beforeStepsEn": ["15:29:13 DP7 exits, yet DP0-DP6 APIServers still return 200 OK to /health and /metrics.", "15:29:26 6 surviving EngineCores hit 60s shm_broadcast timeouts; router keeps sending traffic.", "15:32:29 NPU HCCL 507011 hits at 204s; Pod only recovers at 15:38:39 (~10 min later)."], "afterStepsZh": ["禁止仅以单端口 HTTP /health 200 判定多 DP 实例整体存活。", "任一 DP Worker/EngineCore 异常退出即触发全 Pod 失败重启，不再保留半残实例。", "同时排查 connector 吞错放行脏 KV（ret=-1 不再盲目 update_done_task_count）。"], "afterStepsEn": ["Stop relying solely on HTTP /health 200 across multi-DP Pods.", "Exit/restart the entire Pod as soon as any DP EngineCore or Worker dies.", "Stop swallowing ret=-1 as done so decode/DSpark never runs on corrupted KV."], "beforeMetrics": [{"kZh": "死锁耗时", "kEn": "Zombie Duration", "v": "~10 min (15:28->15:38)"}, {"kZh": "HCCL  wait 超时", "kEn": "HCCL Timeout", "v": "204 s (507011)"}, {"kZh": "DP 存活态", "kEn": "Surviving DPs", "v": "7/8 Return 200 OK"}], "afterMetrics": [{"kZh": "摘流/联动延迟", "kEn": "Drain Latency", "v": "Seconds (No Zombie)"}, {"kZh": "对 P 污染窗口", "kEn": "P Lockup Window", "v": "Contained"}, {"kZh": "脏 KV 推理", "kEn": "Dirty KV Guard", "v": "Abort on ret=-1"}]}, {"labelZh": "场景 3：P 节点 480s 延迟释放、22.8% 积压与雪崩重启", "labelEn": "Scenario 3: P-Node 480s Retention, 22.8% Queue & Avalanche Restart", "beforeBadgeZh": "积压 93 · 探活重启", "beforeBadgeEn": "93 Queued · Restart", "afterBadgeZh": "30-60s 快速释放 · 不再误伤 P", "afterBadgeEn": "30-60s Release · P Protected", "beforeSummaryZh": "D 僵尸期间不再拉取 KV，P 侧 delayed_free_requests 硬锁 480s 且同期 router:7100 失联；15:37:39 P 节点聚合 KV 占比仅 22.8%（Deferred: 5），但 Running: 0、Waiting 积压 93 条、吞吐归 0 被 loggers.py 静音，探活超时并频繁重启。", "beforeSummaryEn": "While D is zombied, P locks KV 480s and router:7100 refuses connections. At 15:37:39 total KV usage is only 22.8% (Deferred: 5), yet Running=0 with 93 Waiting reqs muted by loggers.py until probes fail and P restarts.", "afterSummaryZh": "将 P 节点 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT 从 480s 下调至 30-60s，并排查 router:7100 与 Deferred/UCM 阻塞；孤立 KV 快速回收，保住 P 节点调度吞吐与探活。", "afterSummaryEn": "Lower VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT from 480s to 30-60s on P nodes and inspect router:7100 / Deferred blocks so orphaned KV releases rapidly without starving probes.", "beforeStepsZh": ["15:29:19 P 节点仍正常（1306.3 tok/s，KV 11.1%）；随后 router:7100 报 Connection refused (15/60 -> 50/60)。", "15:32:12 DP0/DP1 探活 'hi' 超时；15:37:39 聚合 KV 22.8%（Deferred: 5），Running=0 积压 Waiting: 93 条。", "15:36:24 / 15:37:02 精确满 480s Force freed + _bincount_kernel（无害恢复信号），随即探活触发 P 重启。"], "beforeStepsEn": ["15:29:19 P is healthy (1306.3 tok/s, KV 11.1%); later router:7100 refuses connections (15/60 -> 50/60).", "15:32:12 DP0/DP1 'hi' probes time out; 15:37:39 KV usage reads 22.8% (Deferred: 5), Running=0, Waiting=93.", "15:36:24 / 15:37:02 Exact +480s Force freed + harmless _bincount_kernel; probe limits restart P."], "afterStepsZh": ["设置 VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=45（或 30-60s），匹配 30s 传输上限。", "孤立 KV 块 1 分钟内回收，不会打满 P 显存或饿死健康探活。", "配合 D 侧去 qos=1 与快速摘流，彻底消除 P 节点级联重启。"], "afterStepsEn": ["Set VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=45 (30-60s), aligned with 30s transfer timeout.", "Orphaned KV releases within 1 min, preventing queue starvation and probe failures.", "Combined with opt-in QoS and D-side draining, P cascade restarts stop completely."], "beforeMetrics": [{"kZh": "KV 锁定时长", "kEn": "KV Lock Timeout", "v": "480 s (Default)"}, {"kZh": "P 静音误导", "kEn": "Mute Window", "v": "~7 min (loggers.py)"}, {"kZh": "_bincount_kernel", "kEn": "_bincount_kernel", "v": "Harmless JIT Warn"}], "afterMetrics": [{"kZh": "推荐超时阈值", "kEn": "Abort Timeout", "v": "30 - 60 s"}, {"kZh": "KV 回收延迟", "kEn": "KV Reclaim", "v": "< 1 min"}, {"kZh": "P 节点可用性", "kEn": "P Availability", "v": "No Cascade Restart"}]}]};
-    const RETRO_MD = "# vLLM-Ascend 问题复盘合集\n\n> **包含专题**：PD 分离 P 节点 KV 滞留 480s / MC2 与 ALLTOALL 通信冲突 / PR #11641 GDN 宽窗口修复 / DSv4 PD 频繁重启定位  \n> **在线合集**：https://liuchenbing-2026.github.io/vllm-ascend-pd-task126-retrospective/  \n> **整理日期**：2026-12-09（已完成脱敏核查）\n\n---\n\n## 总览\n\n| 专题 | 涉及版本 / 分支 | 直接原因 | 当前结论与状态 |\n| --- | --- | --- | --- |\n| **1. PD 分离架构 P 节点 KV 滞留 480s** | `v0.30.0` / `v0.32.0rc1` / `main` | Proxy 发 P 改写 `max_tokens=1` 而发 D 透传原参数；`v0.30.0` 缺 `vllm#57035` 与 `vllm-ascend#20605`，D 报 400 拒收后吞掉释放回调，P 端等待 480s 超时强释放 | `v0.32.0rc1` 已解决（A2 实测 `Force freed expired = 0`）；Proxy 前置拦截分支 `fix/proxy-validate-max-tokens-before-prefill`（`35e422f13`）已通过 101 项 0-NPU 单测 |\n| **2. MC2 / ALLTOALL 通信冲突与步点错位** | 跳过 DP allreduce 场景 | 健康探针绕过 P 直打 D 发送 `> 512 tokens` 请求，触发 15 卡进融合 MC2、1 卡进两段 ALLTOALL（共用同一 `self.ep_group` 相互等待导致永久阻塞） | 已验证 `allreduce + pad` 可从机理对齐（社区评估规范部署不触发，未合入主干）；已修改健康探针统一走 `/health`，当前运行正常 |\n| **3. PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 乱码** | `releases/v0.32.0rc`（HEAD `34daea6001`） | `fla_npu` AscendC 核存在 8 槽上限，Dspark `K=7/8` 产生宽度 `> 8` 的 2-D `ssm_state_indices` 后核函数不报错早退，输出缓冲区保留未初始化内容 | PR #11641 已合入 `releases/v0.32.0rc`（`3 files +136/-19`），`> 8` 槽分流至 FLA Triton，Atlas A3 实测准确输出 `391` 且重编译为 `0` |\n| **4. DSv4 PD 频繁重启定位：Mooncake 30s 超时 -> line 819 Segfault -> P 480s 雪崩** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | 默认注入 `comm_resource_config.qos=1` 与交换机 RoCE/PFC 队列冲突致 D 节点 `TP0` 频发 30s 超时与 `deferred cleanup`，随后在 `mooncake_hybrid_connector.py:819` 触发 C++ Segfault 崩死单 DP；其余 7 DP 僵尸 10 分钟反向把 P 锁满 480s 重启 | 命中已知问题 `vllm-ascend#22229`/`#22334`（去默认 `qos=1`）与 `#21821`（PFC/SL 一致性）；建议合入 `#22334` + 调小 P 侧 `480s` 超时 + D 侧单 DP 退出联动重启 + 抓取 coredump |\n\n---\n\n## 一、PD 分离架构 P 节点 KV Cache 滞留 480s 问题复盘\n\n> **排查版本**：`v0.30.0` / `v0.32.0rc1` / `main` ｜ **默认连接器**：`MooncakeConnectorV2`  \n> **实机验证平台**：Atlas 800I A2（1P1D、`Qwen3-1.7B`、`v0.32.0rc1`、`abort_timeout=15s`）  \n> **核心结论**：`v0.30.0` 同时缺少 `vllm#57035` 与 `vllm-ascend#20605`，导致**普通超长**与**单参数超长**两类高频请求在 D 节点拒收 400 后未回传释放回调、锁死 P 节点 KV **480s**；`v0.32.0rc1` 已消除该滞留问题，A2 实机实测 **`Force freed expired = 0`**。\n\n### 1.1 问题现象与影响范围\n\n- **P 节点算力空闲（`Running: 0`）**：Prefill 节点无活跃计算任务，但 NPU KV Cache 占用持续上涨且不释放。\n- **业务请求大面积排队（`WAITING` 积压）**：可用 KV 块耗尽后，正常请求被阻塞在等待队列。\n- **D 节点未拉取 KV**：对应请求的 KV 块滞留在 P 侧约 **480 秒（8 分钟）** 后才触发超时强制释放（`Force freed expired`）。\n\n| 评估维度 | 具体影响与实测指标 |\n| --- | --- |\n| **波及版本与节点角色** | 仅影响 `v0.30.0`（及更早缺补丁版本）PD 分离架构的 Prefill（P）节点；Decode 节点、非 PD 混部及 `v0.32.0rc1+` 高频场景零滞留。 |\n| **KV 容量叠加速率** | Atlas 800I A2 实测：单条约 `1.8k tokens` 请求锁住 **15 blocks**（`1.7%` KV）；**14 秒内 3 条**即将 P 侧 KV 占用从 **`1.7%` 升至 `5.2%`**（45 blocks）。 |\n| **业务性能影响** | KV 池假满载导致正常请求排队，造成 TTFT 上升与有效吞吐下降。 |\n| **单次恢复周期** | `v0.30.0` 需等待 **480s** 超时强释放；`v0.32.0rc1` 实现毫秒级释放、零叠加。 |\n\n### 1.2 问题根因（两跳不对称 + `delayed_free_requests` + 双补丁缺失）\n\n在 PD 分离链路中，Proxy 将一次请求拆成两跳执行：\n\n1. **发 P（改写参数）**：Proxy 的 `build_prefill_request()` 在发往 Prefill 节点前，将请求参数改写为 `max_tokens=1`。只要 P 生成的第 1 个 token 不是 EOS（常规请求绝大多数如此），P 就会以 `FINISHED_LENGTH_CAPPED`（`finish_reason=\"length\"`）结束，而不会走 `stop` 路径自动释放 KV。\n2. **锁 KV（`delayed_free_requests`）**：为防止 P 在 D 完成 RDMA 拉取前覆盖 KV 块，`pull_scheduler.py` 将该请求挂入 `delayed_free_requests` 队列，等待 D 回发 ZMQ `DONE_RECVING_MSG`。\n3. **发 D（透传完整原参数）**：P 返回 `200 OK` 并锁住 KV 后，Proxy 将携带**原始完整参数**的请求发给 Decode（D）节点；一旦 D 校验不通过直接拒收 400 且未向 P 回发 `DONE_RECVING_MSG`，P 侧 KV 块只能等待 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT`（默认 **480 秒**）到期强释放。\n\n| # | 高频触发场景 | 场景含义与典型示例 | 在 `v0.30.0` 锁死 P 480s 的原因 |\n| :---: | --- | --- | --- |\n| **1** | **普通超长**（`max_tokens <= max_model_len` 且 `input + max_tokens > max_model_len`） | 单参数和输入各自未超限，但之和超限（例：`max_model_len=2048`，`input=1800` + `max_tokens=1000`）。 | `v0.30.0` 缺少 `vllm#57035`：旧版 `vllm/renderers/params.py:222` 在 Tokenizer 阶段将 `max_tokens` 从输入上限扣除（`2048-1000=1048 < 1800`），导致 D 报 400 拒收；同时缺少 `vllm-ascend#20605`，D 未通知 P 释放，P 锁死 480s。 |\n| **2** | **单参数超长**（`max_tokens > max_model_len`） | 单个输出上限参数即大于模型上下文上限（例：`max_model_len=2048`，`input=10`，SDK 默认传 `max_tokens=3000`）。 | Proxy 发 P 强改 `max_tokens=1`，P 先返回 200 锁块并执行一次无效 Prefill；发 D 带原值 `3000`，D 在 `vllm/renderers/params.py:259` 入口校验直接返回 **400（不进 Scheduler）**。`v0.30.0` 因缺 `#20605` 未通知释放，P 锁死 480s。 |\n\n### 1.3 定位过程（五步排查与实机纠偏）\n\n| 步骤 | 定位动作 | 关键发现 |\n| :---: | --- | --- |\n| **Step 1 · 现象定界** | 核实 P 节点 `Running: 0` 却 `WAITING` 积压 | 确认问题不在计算引擎阻塞，而在 `pull_scheduler.py` 的 `delayed_free_requests` 480s 超时机制。 |\n| **Step 2 · 源码链路审计** | 追踪 `Proxy -> P -> D` 两跳调用 | 发现 Proxy `build_prefill_request()` 强改发 P `max_tokens=1`，对 D 透传原始超长参数，造成两跳校验不对称。 |\n| **Step 3 · 跨版本源码对齐** | 对比 `v0.30.0` / `v0.32.0rc1` / `main` | 查明 `v0.30.0` 同时缺少 `vllm#57035` 与 `vllm-ascend#20605`，解释了现网普通超长场景高发卡死的原因。 |\n| **Step 4 · A2 实机纠偏** | 在 Atlas 800I A2 上设 `abort_timeout=15s` 实测 `v0.32.0rc1` | 静态读码最初怀疑 `v0.32` 在 `max_tokens=3000 > 2048` 报 400 时也会锁 P；实机中原生 `v0.32` 未触发 `Force freed`，且捕捉到 P 侧 `with no pending delayed free` 告警，据此回溯源码确认 `vllm/entrypoints/generate/base/serving.py:271-297` 的 `_with_kv_transfer_rejection_cleanup()` 清理钩子已在入口负责释放。 |\n| **Step 5 · 闭环验证** | 核验两类核心场景在 `v0.32.0rc1` 的表现 | 确认 `v0.32.0rc1`（默认 `MooncakeConnectorV2`）对普通超长与单参数超长均无滞留（`Force freed expired = 0`）。 |\n\n### 1.4 三版本状态对照、验证边界与落地建议\n\n| # | 高频触发场景 | `v0.30.0` | `v0.32.0rc1` | `main` | 解决机理与关联 PR |\n| :---: | --- | --- | --- | --- | --- |\n| **1** | **普通超长**（`max_tokens <= max_model_len` 且 `input + max_tokens > max_model_len`） | 锁 P 480s | 已规避 | 已规避 | `vllm#57035`（路径 A）：不再从输入上限扣除 `max_tokens`，在 `get_max_tokens()` 自动 clamp 至 `max_model_len - input_len`（例：缩为 `248`），D 返回 200 正常完成且不浪费 P 算力。 |\n| **2** | **单参数超长**（`max_tokens > max_model_len`） | 锁 P 480s | 不锁 KV（P 仍算一次 Prefill） | 已提交 Proxy 前置拦截分支 | **引擎保底**：`OpenAIServing` 钩子 + `vllm-ascend#20605` 在 D 报 400 时发 ZMQ DONE 释放 P；<br>**Proxy 前置拦截（方案 B）**：分支 `fix/proxy-validate-max-tokens-before-prefill`（Commit `35e422f13`）发 P 前校验返回 400，**0 P/D 命中、0 Prefill 算力浪费**。 |\n\n**实机与单测验证边界**：\n- **A2 实机已测项**（Atlas 800I A2 1P1D · `Qwen3-1.7B` · `v0.32.0rc1` · `abort_timeout=15s`）：\n  - **D 无 DONE 叠锁机理**：14 秒内 3 条约 `1.8k tokens` 请求在 P `Running: 0` 下将 KV 从 `1.7%` 叠到 `5.2%`（45 blocks），15s 后报错 `Force freed expired Mooncake request ... after 15 seconds`。\n  - **场景 2 修复态（`v0.32.0rc1`）**：实发 `max_tokens=3000 > 2048` 确认 D 报 400 后由 `OpenAIServing` 钩子 + `#20605` 即时释放 P，`Force freed expired = 0`。\n- **镜像源码核实项（未单起 `v0.30.0` 容器跑请求）**：`v0.30.0` 镜像缺少 `vllm#57035` + `#20605`，`v0.32.0rc1` 场景 1 `vllm#57035` clamp 已逐行核实源码。\n- **方案 B 0-NPU 单测验证（Commit `35e422f13`）**：修改 `examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py`（`+91/-1` 行）；未打补丁时新增用例 `test_max_tokens_exceeds_max_model_len_rejected_before_prefill` 失败（`2 failed, 99 deselected`），打补丁后 `pytest tests/ut/proxy/ -v` **`101 passed in 20.42s`**，超限请求 P/D 命中计数均为 `0`，`ruff` / `mypy` / `check_vllm_ascend_pins.sh` 全绿（待 1P1D 实机补充端到端验证）。\n\n**落地措施汇总**：\n1. **方案 A（引擎升级 / 最小回合）**：首选升级至 `v0.32.0rc1+`；若现网 `v0.30.0` 暂不便整版升级，回合 `vllm-ascend#20605`（`pull_scheduler.py` 补齐 `do_remote_prefill=True` 发送 ZMQ `DONE_RECVING_MSG`）可立即停止 480s 锁死，可选同步回合 `vllm#57035`。\n2. **方案 B（Proxy 前置拦截）**：通过懒加载缓存 `/models` 的 `max_model_len`（实例池变更时失效，异常时 Fail-Open），在 `assign_instances()` 前校验整数 `max_tokens` / `max_completion_tokens` 是否大于 `max_model_len`，超限直接返回 HTTP 400；`input + max_tokens > max_model_len` 仍交给下游 `vllm#57035` clamp 处理，形成“能算准的网关早拦截，依赖 Tokenizer 的引擎兜底”双层分工。\n3. **方案 C（运维超时兜底）**：在 P 节点显式将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480s` 调紧至 `30~60s`（`main` 对应配置 `kv_lease_duration`），同时对齐客户端默认 `max_tokens`。\n\n---\n\n## 二、MC2 / ALLTOALL 通信冲突与步点错位机制复盘\n\n> **核心结论**：探索并验证了 `allreduce + pad` 可从机理上解决步点错位与跨 512 算子分叉，但社区评审认为规范部署下探针不会绕过 P 直接向 D 发推理请求，未合入主干；**现网已修改健康探针逻辑（统一走 `/health`），当前运行正常，暂无问题**。\n\n### 2.1 冲突机理：健康探针越界触发 MC2 与 ALLTOALL 死锁\n\n#### 1. 负载分叉（跳过 DP allreduce 前提下）\n- **15 张正常 Decode 卡**：`rank 0–4, 6–15` 单步仅处理正常解码请求（`<= 512 tokens`，例如 `384 tokens`），本地判定进入融合 **MC2**。\n- **1 张命中健康探针的 D 卡（`r5`）**：健康探针绕过 Prefill 直接向 Decode 发来大于 `512 tokens` 的推理请求（例如 `600 tokens`），本地判定进入两段式 **ALLTOALL**。（此外若误打 `_dummy_run(1)` 让 `0-token` rank 单独多跑一圈，同样会引发步点圈号错位。）\n\n#### 2. 底层各自在等什么，为什么等不回来（`vllm_ascend/ops/fused_moe/token_dispatcher.py`）\n\n| 参与方 | 实际发起的集合通信调用 | 各自在等什么与为何等不回来 |\n| --- | --- | --- |\n| **15 张走 MC2 的卡**（`TokenDispatcherWithMC2`） | `torch_npu.npu_moe_distribute_dispatch_v2(group_ep=moe_all_to_all_group_name)` | 直接进入 MC2 融合通信窗口，在 HCCL 域屏障等待第 16 张卡（`r5`）也调用 `npu_moe_distribute_dispatch_v2` 完成握手并交换 token。这 15 张卡已停在融合算子内，不会发出其他集合通信。 |\n| **1 张走 ALLTOALL 的卡 (`r5`)**（`TokenDispatcherWithAll2AllV`） | `_dispatch_preprocess()` 内先调用 `gather_from_sequence_parallel_region(num_local_tokens_per_expert, group=self.ep_group)`（后续再调 `async_all_to_all` + `.wait()`） | 尚未走到发送 token 数据，就先在同一 `self.ep_group` 上发起 `AllGather`，等待其余 15 张卡上报各自的 `num_local_tokens_per_expert` 来计算 `output_splits`。算不出 `output_splits` 就无法继续执行 `all_to_all`，也不会进入 `dispatch_v2`。 |\n\n**死锁原因**：双方复用同一 `self.ep_group`（同一条 HCCL 通信环），但 15 张卡在等 `npu_moe_distribute_dispatch_v2`，第 16 张卡在等 `AllGather(num_local_tokens_per_expert)`，彼此都不会发出对方等待的集合通信调用；NPU 流阻塞等待且无自动超时退出，导致 `num_requests_running=0`、`shm_broadcast` 每 60s 超时打印，只能重启恢复。\n\n### 2.2 对齐方案说明：`allreduce + pad` 与社区评审结论\n\n- **什么是 `allreduce`（开算前先对齐全局上限）**：16 张卡把“本步各自有多少 token”写入一张 **384 字节（`6x16 int32`）** 元数据表，通过 `dist.all_reduce(MAX)` 汇总出全组唯一的 `max_num_tokens`（例 `max(384, 0, 600) = 600`），据此决定全组统一走 `ALLTOALL`（`>512`）或统一走 `MC2`（`<=512`）。\n- **什么是 `pad`（补齐等高并附带 mask）**：16 张卡本地张量行数不等（`[384, H]`、`[0, H]`、`[600, H]`）。`pad` 在行数不足的卡末尾补占位零行，使全组张量形状一致均为 `[600, H]`；同时用 `x_active_mask` 将真实行标 `True`、补齐行标 `False`，MoE 计算阶段跳过 `False` 行，保证计算结果不受补齐行影响。\n\n| 步骤 | 核心机制 | 解决的问题 |\n| :---: | --- | --- |\n| **Step 1 · 同步报 0 不抢跑** | 有负载 rank 报真实 token 数（如 `384` / `600`）；`0-token` rank 在同一次 allreduce 里同步报 `0` | 既不缺席同步，也不单独多跑 `_dummy_run(1)`，16 卡步点序号保持一致 |\n| **Step 2 · 384B 元数据对齐** | `dp_utils._run_ar()` 执行 `dist.all_reduce`（`6x16 int32 = 384B` 轻量元数据），全组 16 rank 拿到同一个 `max_num_tokens`（例 `600`） | 消除各 rank 视角差异，提供唯一算子选择依据与 padding 目标上限 |\n| **Step 3 · 统一算子与形状** | 全组依据同一 `max_num_tokens` 同走 MC2 或同走 ALLTOALL；统一按 `max_num_tokens` padding（例 `[384/0/600, H] -> [600, H]`），补齐行置 `x_active_mask=False` | 通信次数、算子原语与张量形状完全一致，补齐行不参与 MoE 计算 |\n\n**社区评审结论**：`allreduce + pad` 已完成技术验证，但社区评审认为在规范 PD 部署下（健康探针不绕过 P 直接向 D 发推理请求）不会触发该问题，不建议在主干引入全步同步与 padding 开销，最终未予合入。\n\n### 2.3 当前处置与状态\n\n- **已修改健康探针逻辑**：探活请求统一收敛到 `/health`，停止健康探针绕过 Prefill 直接向 Decode 节点发推理请求。\n- **当前状态**：保持上游主干代码精简，修改探针后现网运行平稳，当前暂无问题。\n\n---\n\n## 三、PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 静默乱码修复\n\n> **PR 链接**：https://github.com/vllm-project/vllm-ascend/pull/11641 ｜ **状态**：`MERGED`（2026-11-27 16:52 CST，由 `@wxsIcey` 合入）  \n> **目标分支**：`releases/v0.32.0rc`（HEAD `34daea6001`，锁定 `vLLM v0.32.0`） ｜ **改动体量**：`3 files +136/-19`（生产 `+50/-19`）  \n> **涉及特性**：`Qwen3.6-35B-A3B` + DSpark 投机解码（`K=7/8`，窗口宽 `8–9` 槽）\n\n### 3.1 根因分析与 8 槽分流机制\n\n在线性注意力（Gated Delta Net，GDN）的投机解码验证步中，每条序列携带 `1 + K` 个验证 token。常用草稿步数 `K=3/4`（窗口宽 `4/5`）未超过 `fla_npu` AscendC 核函数 `recurrent_gated_delta_rule` 硬编码的 **8 槽上限**（`_MAX_RECURRENT_GDN_TOKENS = 8`），可正常计算；当 DSpark 开启 `K=7/8` 使二维 `ssm_state_indices` 宽度 `> 8` 时，AscendC 核函数检测到超限后**不抛异常直接早退返回**，导致输出缓冲区保留未初始化数据，下游生成 `256` 个 `U+FFFD` 乱码，接收率降至 `0%`（`0/2040`）。\n\n**修复策略（`vllm_ascend/ops/gdn.py`，`+50/-19`）**：\n1. 在 `AscendGatedDeltaNetAttention._forward_core()` 进入分流判断前，外层先统一执行一次 `l2norm_fwd(query_spec)` 与 `l2norm_fwd(key_spec)`。\n2. 通过 `use_upstream_recurrent = getattr(attn_metadata.spec_decode_metadata, \"use_upstream_recurrent\", False) or (spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] > _MAX_RECURRENT_GDN_TOKENS)` 判定路径：\n   - **窄窗口 / 1-D（`<= 8` 槽）**：保留原有 `_flatten_recurrent_state_indices()` 与 `fla_npu` AscendC 路径，常规并发路径完全不变。\n   - **宽窗口（`> 8` 槽，2-D）或显式指定**：直接透传 2-D `ssm_state_indices`、`cu_seqlens` 与 `num_accepted_tokens`，分流至 FLA Triton `fused_recurrent_gated_delta_rule`。\n\n**切换至 FLA Triton 路径的三项关键约束**：\n1. **单次 L2 归一化与显式缩放**：外层已执行 `l2norm_fwd`，调用 FLA Triton 必须保持默认 `use_qk_l2norm_in_kernel=False` 避免核内二次归一化造成数值偏移，同时显式传入 `scale=key_spec.shape[-1] ** -0.5`。\n2. **二维索引透传与 `-1` 槽跳过**：宽窗口跳过一维展平，保留混合批中各请求的真实二维页步长；FLA Triton 原生识别 `PAD_SLOT_ID = -1` 空槽位并跳过状态读写，避免污染状态池。\n3. **ACLGraph 静态形态兼容**：分流依据图捕获期即可确定的 `ssm_state_indices` 第二维宽度，参数 dtype/shape 与 `inplace_final_state=True` 保持静态一致，重放不触发动态重编译。\n\n### 3.2 Atlas A3 实测数据与改动文件清单\n\n**实测环境**：Atlas A3 · `Qwen3.6-35B-A3B` + DSpark · TP2+EP · `FULL_DECODE_ONLY` · `v0.32.0`（16 请求 / 并发 8）\n\n| 实验组 | 窗口宽度 | 确定性输出（`17*23`） | 吞吐（`c=8`） | 接收率 / 平均接收长度 | ACLGraph 重编译次数 |\n| --- | --- | --- | --- | --- | --- |\n| **修复前 · `K=8`** | 9 slots（`> 8`） | `256 x U+FFFD` · `0%`（`0/2040`） | `118.56 tok/s` | `0.01%` / `1.00` | — |\n| **修复后 · `K=7`** | 8 slots | `391`（0 `U+FFFD` · `28.57%`） | `192.61 tok/s` | `25.87%` / `2.81` | `0` |\n| **修复后 · `K=8`** | 9 slots（`> 8`） | `391`（0 `U+FFFD` · `25.00%`） | `126.65 tok/s` | `25.33%` / `3.03` | `0` |\n\n**修改文件清单（`3 files +136/-19`）与 CI 结果**：\n\n| 文件路径 | 改动量 | 职责定位 | 关键细节 |\n| --- | --- | --- | --- |\n| `vllm_ascend/ops/gdn.py` | `+50 / -19` | 生产代码（唯一） | 定义 `_MAX_RECURRENT_GDN_TOKENS = 8`；外层单次 `l2norm_fwd`；宽窗口透传 2-D `ssm_state_indices` 分流至 FLA Triton。 |\n| `tests/ut/ops/test_gdn_spec_recurrent_dispatch.py` | `+82 / -0` | 单元测试 | 新增参数化单测 `test_spec_recurrent_dispatches_by_window_width`（覆盖窗口 `8` 走 AscendC 与 `9`/`16` 走 FLA Triton）；修复前后 `3 failed -> 3 passed`（`test_gdn*.py` 全量 `169 passed`）。 |\n| `release_notes/fragments/11641.yaml` | `+4 / -0` | 发布说明 | 补充 `releases/v0.32.0rc` 用户可见 BugFix 条目。 |\n\n- **合并前门禁 CI**：`28 pass`（覆盖 `pre-commit`、双基线 `cpu-ut` 与 `ci-gate`）。\n\n### 3.3 关键技术问答摘要\n\n1. **为什么 `K=3/4` 正常而 `K=7/8` 静默乱码不报错**：`K=3/4` 验证宽度为 `4/5 <= 8` 在 `fla_npu` AscendC 支持范围内；`K=7/8` 宽度达 `9 > 8` 时核内直接早退未写输出缓冲且不抛异常，导致读到未初始化数据。\n2. **如何防止切换到 FLA Triton 后发生重复 L2 归一化**：在进入分流判断前外层统一做一次 `l2norm_fwd`，FLA Triton 保持 `use_qk_l2norm_in_kernel=False` 并显式传入 `scale=head_dim ** -0.5`。\n3. **为什么宽窗口直接传 2-D `ssm_state_indices` 而不展平**：一维展平仅适配 `fla_npu` 签名；直接传 2-D 可在混合批中保留行步长并由 FLA Triton 原生跳过 `PAD_SLOT_ID = -1`。\n4. **为什么使用 `getattr(..., \"use_upstream_recurrent\", False)`**：`releases/v0.32.0rc` 锁定 `vLLM v0.32.0`，元数据对象可能尚未暴露该属性，使用 `getattr` 可避免 `AttributeError`。\n5. **开启 `FULL_DECODE_ONLY` 后是否引入 ACLGraph 重编译**：不会；Atlas A3 实测 `K=7` 与 `K=8` 重编译次数均为 `0`。\n\n---\n\n## 四、DeepSeek-V4-Flash PD 分离频繁重启定位复盘\n\n> **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  \n> **核心结论**：并非 P 节点算子阻塞，而是 **D 节点率先触发 30s KV 拉取超时与 `mooncake_hybrid_connector.py:819` 段错误崩死单 DP**；在其余 7 个 DP 未联动退出、`/health` 仍返 `200 OK` 的 10 分钟僵尸期内，**P 节点经 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT = 480s` 延迟释放与同期 `router:7100` 失联影响积压 93 条请求并探活重启**。目前头号强嫌疑为隐式注入 `qos=1` 与交换机 RoCE/PFC 队列冲突（`vllm-ascend#22229`/`#22334` 与 `#21821`），尚待现场核验。\n\n### 一句话进展（分条速览）\n\n- **第一现场在 D 节点**：HIXL 底层在 `TP0` 频发 **30s KV 拉取超时（`deferred cleanup`）**，随后于 `mooncake_hybrid_connector.py:819` 触发 **C++ 段错误崩死单 DP**；\n- **伴生与放大链**：`15:28:03` 伴生连续 24 步 `0/120` DSpark 零接收脏 KV 实锤（全天 `Drafted: 5` 的 0% 接收率已排除为常态噪声）；其余 7 个 DP 僵尸 ~10 分钟至 HCCL `204s` 超时退出，反向经 `480s` 延迟释放与同期 `router:7100` 失联拖死 P 节点，并触发无害 `_bincount_kernel` 告警与探活重启；\n- **当前头号强嫌疑**：镜像默认注入 `comm_resource_config.qos=1` 与交换机 RoCE/PFC 队列冲突（命中社区 `vllm-ascend#22229` / `#22334` 与 `#21821`，尚待现场核验）；\n- **下一步动作**：立即核查 `TP0`/`TP1` 网卡 PFC 丢包并灰度去默认 `qos=1`、补捞 `15:26:30–15:28:30` 故障卡（`DP2/3/7_TP0`）plog 与 coredump、核查 `router:7100` 失联原因，并先调小 P 侧 `480s` 超时与补齐 D 侧单 DP 退出联动重启止血。\n\n### 4.0 下一步排查思路与现场指导\n\n1. **5 分钟定音 `qos=1` / RoCE PFC 强嫌疑（实锤或排除二选一）**：\n   - 现场执行 `hccn_tool -i <id> -pfc -g` / `-dscp_to_tc -g` / `-stat -g`，对比 **`TP0` 与 `TP1` 对应网卡** PFC 队列映射、错包/丢包与 pause 计数，并核对交换机侧 RoCE PFC 队列号；同时合入 `vllm-ascend#22334` 灰度去掉默认 `comm_resource_config.qos=1` 注入验证一轮。\n   - **判断标准**：若查出 PFC 错配丢包或关闭 `qos=1` 后 30s 超时归零，即**实锤**（按 `#21821` 对齐队列 + `#22334` 闭环）；若网卡 `0` 丢包且关闭 `qos=1` 后 `TP0` 照样 30s 超时，即**排除 QoS**，立刻转第 2 步深挖 `TP0` 对应 P 端或 Mooncake/HIXL 自身逻辑。\n2. **捞对时间窗与进程号的底层证据（plog + coredump）**：\n   - 补捞 **`15:26:30–15:28:30` 故障卡（`DP2_TP0 pid=3552`、`DP3_TP0 pid=3554`、`DP7_TP0`）的 HIXL plog**（已阅 plog 为上午 `11:10–11:51` 存活卡 `EP0`，不是这批卡），确认 `15:27:06` 之前的卡死起点与对端 P session 是否发生过断链/重启。\n   - 在 D 节点开启 `ulimit -c unlimited`，抓取 `mooncake_hybrid_connector.py:819` 触发时的 **C++ coredump（`gdb bt`）**，核实是否落在 `deferredCleanupLoop` 或对端失效内存读取，并评估升级 `mooncake-transfer-engine-npu` 带入 12 月修复（如 `#5881`）。\n3. **补查 `router:7100` 失联与 P 节点 `22.8%` 积压**：\n   - 拉取 `15:28:45–15:37:42` `router` Pod（`7100` 端口）日志，确认为何 P/D 两侧同期持续报 `Connection refused`（`Attempt 15/60 -> 50/60`）；核查 P 节点 `Waiting: 93 / Deferred: 5`（总 KV 仅 `22.8%`）是 Hybrid 某个子池被 `480s` 滞留写满还是 UCM 加载阻塞。\n4. **并行立刻止血（先防再次雪崩重启）**：\n   - **P 节点**：将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480s` 下调至 **`30–60s`**；\n   - **D 节点**：改用引擎级探活，任意单 DP `EngineCore`/`APIServer` 退出立即摘流重启整 Pod；排查 `mooncake_hybrid_connector.py:691-698` 捕获 `ret=-1` 后不再调用 `update_done_task_count` 放行脏 KV 推理。\n\n### 4.1 四级多米诺雪崩链路（P/D 双侧全咬合）\n\n1. **第一扳机（头号强嫌疑 · 待现场核验：`qos=1` / RoCE PFC 冲突或 `TP0` 链路异常 -> 30s 超时）**：启动日志确认生效了 `Injected comm_resource_config.qos=1`；D 节点 `TP0`（`DP2/3/4_TP0`）高频出现 `Sync batch data transfer timeout after ~30s`，触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`。（为何高度集中在 `TP0`，待核查网卡 `hccn_tool` PFC/丢包与去默认 `qos=1` 灰度后拍板。）\n2. **第二级崩溃（D 节点单 DP 段错误崩死）**：`15:27:36` 超时波发生 47 秒后，`15:28:24` `Worker_DP7_TP0_EP14` 在 `mooncake_hybrid_connector.py:819`（`batch_transfer_sync_read`）进入底层 C++ 触发 `Fatal Python error: Segmentation fault`（与同日上午 `10:35:55` 崩溃命中完全同一行）。\n3. **第三级放大（单 DP 退出，7 DP 僵尸 ~10 分钟）**：`15:29:13` 仅 `EngineCore_DP7` 与 `APIServer(pid=110)` 退出；`DP0~DP6` 全部存活未退出，APIServer 继续对 `/health` 和 `/metrics` 返回 `200 OK`，8 个引擎全部锁死在 `0.0 tokens/s`，`15:29:26`（崩后 +60s）刷屏 `shm_broadcast.py:871`，`15:32:29` 触发 NPU HCCL 超时 `507011`（`timeout=204s`），直到 `15:38:39` 才重建拉起。\n4. **第四级雪崩（P 节点积压与主动重启）**：P 节点于 `15:29:19` 吞吐仍正常（`1306.3 tok/s`，总 KV 占用 `11.1%`）；D 僵尸期间 P 节点将未拉走的 KV 块挂入 `delayed_free_requests` 硬锁 `480s`，叠加同期 `15:32:10–15:37:42` `router:7100` 持续报 `Connection refused`（`Attempt 15/60 -> 50/60`），到 `15:37:39` 聚合 KV 占用虽为 `22.8%`（仍存在 Hybrid 子池锁定或 `Deferred: 5 reqs` 阻塞可能），却已有 `Running: 0, Waiting: 93 reqs` 长期吞吐归 `0` 被 `loggers.py` 静音；期间 `15:32:12` DP 探活 `\"hi\"` 请求超时，在精确满 **`480s`（`15:28:24 -> 15:36:24`、`15:29:02 -> 15:37:02`）** 首批强制释放恢复调度并触发重启。\n\n### 4.2 双侧时间线精确对齐与干扰项澄清\n\n| 时间 | 节点 / 进程 | 实测日志现象 | 源码机理对应与定性 |\n| --- | --- | --- | --- |\n| `10:35:55` | D 节点 Worker | `Fatal Python error: Segmentation fault` at `mooncake_hybrid_connector.py:819`；随后 8 引擎 `0.0 tok/s` 但 `/health` `200 OK` | 上午首发同类崩溃，与下午 `15:28:24` 命中完全同一调用栈。 |\n| `11:10–11:51` | D `0_TP0_EP0 (pid=3568)` plog | `hixl_client.cc:409 HixlClient CheckAlive send heartbeat failed, errno=32 Broken pipe`；`11:51:47` `notify wait timeout=204s`（`stream_id:50/90`）-> `event wait timeout=234s` -> `ErrCode=107020` | 实锤底层走 HIXL；对端 P 重启后旧连接报 `Broken pipe`，`11:51` 为上午存活卡在 HCCL 死等兄弟卡满 `204s` 的退出栈（与下午 `15:32:29` 同源）。 |\n| `15:27:06` | D 节点 Worker | `Mooncake transfer failed ... ret=-1` | 下午新一轮可见首报（按 30s 超时倒推，约 `15:26:36` 底层即开始阻塞）。 |\n| `15:27:23` & `15:28:03` | D `APIServer(99)` | `15:27:23` `Accepted: 0 / Drafted: 9`；**`15:28:03.811` `Accepted: 0 / Drafted: 120 tokens (12.00 tok/s)`, `Per-position: 0.000 x 5`, `Avg Draft acceptance rate: 0.0%`**（全天 24h 另见 `1,638` 条单步 `Drafted: 5`） | 全天多数 `Drafted: 5, Accepted: 0` 属单步短请求/探活常态噪声；**`15:28:03` 连续 24 步（120 token）零接收则是 `ret=-1` 吞错（`mooncake_hybrid_connector.py:691-698`）放行脏 KV 推理的真实实锤**。 |\n| `15:27:36–37` | D `DP2_TP0` / `DP3_TP0` | `transfer_engine_py.cpp:1200] Sync batch data transfer timeout after 30029ms` + `multi_transport.cpp:198] still busy; cleanup has been deferred` + `ret=-1` | `ret=-1` 实为 30 秒硬超时触发 `deferred cleanup`；异常清一色集中在 `TP0`。 |\n| `15:28:24` | D `Worker_DP7_TP0` | `Segmentation fault` at `mooncake_hybrid_connector.py:633 -> 689 -> 819` (`batch_transfer_sync_read`) | **第一张骨牌**：单 Worker 崩死，同组 `DP7_TP1` 当秒仍正常完成 KV 拉取（`126ms`）。 |\n| `15:28:26–44` | D `DP4/2_TP0` 与存活 Engine | 再次爆发 30s 超时 + `deferred cleanup`；全部 8 引擎锁死 `0.0 tok/s`，`15:28:45` `router:7100` `Connection refused` | D 节点进入通信阻塞锁死态。 |\n| `15:29:13–19` | D `DP7` / P `Engine 000` | D 侧仅 `EngineCore_DP7` + `APIServer(110)` 退出（`DP0~DP6` 未退出）；P 侧 `15:29:19` 仍正常（`1306.3 tok/s`，KV `11.1%`） | 多 DP 进程故障孤岛形成；此时 P 节点尚未阻塞。 |\n| `15:29:26` | D `DP0/1/3/4/5/6` | `shm_broadcast.py:871 No available shared memory broadcast block found in 60 seconds` | 距崩死正好 +60 秒。 |\n| `15:30:19–15:37:42` | P 节点 + `router:7100` | P 近 7 分钟无 `INFO` 吞吐日志；`15:32:10–15:37:42` `utils.py:131` 报 `router:7100 Connection refused`（`Attempt 15/60 -> 50/60`）；`15:32:12` DP 探活 `\"hi\"` 超时 | 吞吐归 0 后 `vllm/v1/metrics/loggers.py:261-280` 降级 `DEBUG` 造成假静音；同时需核查同期 `router:7100` 失联状态。 |\n| `15:32:29` | D `Worker_DP0_TP1` | `aclrtSynchronizeEvent error 507011` / `EE9999` / `notify wait timeout=204s` | 存活卡在 NPU 上死等已崩卡满 204s。 |\n| `15:36:24` / `15:37:02` / `15:37:39` | P 节点 | 批量 `Force freed expired request ... (480 seconds)` + `_bincount_kernel` 告警；`15:37:39` `Waiting: 93 reqs, Deferred: 5 reqs, NPU KV cache usage: 22.8%` | **`15:28:24 + 480s = 15:36:24` 精确咬合**；总 KV 占比仅 `22.8%` 说明并非整池 100% 写满，而指向 Hybrid 子池滞留、`Deferred: 5` 阻塞或 `router:7100` 异常，于 `15:37` 探活重启。 |\n| `15:38:39` | D 节点 | 重建拉起并打印 `Injected comm_resource_config.qos=1` | 若不关闭默认 `qos=1` 与修复 PFC/链路，重启后仍有复发风险。 |\n\n**三项已排除/修正的干扰与伴生现象**：\n1. **`_bincount_kernel` 告警完全无害**：Triton-Ascend 对采样惩罚核（`penalties.py` 使用原子加法）自动禁用不安全 `AutoBlockify` 的编译器正常提示；与 `Force freed` 同毫秒刷出，恰恰说明 P 刚抢回 KV 恢复调度。\n2. **P 节点 7 分钟无吞吐日志不是 100% KV 满载或自身算子死锁**：`vllm/v1/metrics/loggers.py` 在 `Waiting > 0` 且吞吐归 0 时会降级 `DEBUG` 隐藏日志；且 `15:37:39` 实测总 KV 占比仅 `22.8%`（伴有 `Deferred: 5 reqs` 与 `router:7100` `Connection refused`），并非全卡显存写满 100%。\n3. **D 节点 DSpark 0% 接收率区分（24h 噪声 vs `15:28:03` 真实异常）**：24 小时共 `1,638` 条 `acceptance length: 1.00` 中绝大多数是单步 `Drafted: 5, Accepted: 0`（短请求/探活在空闲 DP 的常态）；真正受 Mooncake `ret=-1` 吞错（`mooncake_hybrid_connector.py:691-698` 未置失败态、照常 `update_done_task_count` 放行脏 KV 推理）波及的实锤是 **`15:28:03` 连续 24 步 `Accepted: 0 / Drafted: 120 tokens`**。\n\n### 4.3 社区已知问题映射与定位状态矩阵\n\n| 层级 | 状态 | 对应社区 PR / Issue | 核心证据与结论 |\n| --- | --- | --- | --- |\n| **30s KV 超时（`qos=1` / PFC 冲突）** | **已知问题命中** | `vllm-ascend#22229`、`#22334`（已于 `11-30` 合入 `main`）；`vllm-ascend#21821`（`12-09` 结案） | 当前镜像触发了 `Injected comm_resource_config.qos=1`；社区 PR `#22334` 明确指出隐式注入 `qos=1` 会与交换机配置冲突造成传输 hang/超时并改为 opt-in。`#21821` 同为 DSv4.1-Flash PD 分离因网卡/交换机 RoCE PFC/SL 不一致引发 30s+ 超时与 `Force freed`，对齐后恢复。 |\n| **`deferred cleanup` + `line 819` Segfault** | **待 coredump 实锤底层位置** | `kvcache-ai/Mooncake#5881`（`12-02` 合入 `deferredCleanupLoop` UAF 修复）；`Mooncake#6110`（open） | 当前 `0.3.14.post1`（`11-23` 发布）缺 12 月修复；且 `mooncake_hybrid_connector.py:691-705` 在 30s 超时返回 `-1`、底层 `still busy` 仍在飞时，`finally` 仍立即通知 P 释放远端 KV，存在并发踩内存窗口。 |\n| **单 DP 退出与 P 480s 雪崩** | **已 100% 闭环** | 运维/配置层面闭环 | 单 DP 退出未联动整 Pod 重启 + P 默认 `480s` 锁定放大为级联重启。 |\n\n### 4.4 止血与根治动作（按优先级排序）\n\n1. **优先核验并解除第一扳机（最高优）**：用 `hccn_tool` 核对 `TP0`/`TP1` 网卡 PFC/SL 配置及丢包计数（对照 `#21821`），同时合入 `vllm-ascend#22334` 灰度取消默认 `comm_resource_config.qos=1` 注入，验证 `TP0` 30s 超时是否直接归零。\n2. **立即切断雪崩链（必做止血）**：\n   - **P 节点**：将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480` 下调至 **`30~60` 秒**，并同步核查 `15:32–15:37` `router:7100` `Connection refused` 的原因。\n   - **D 节点**：改用引擎级探活/进程组联动退出，任意单 DP `EngineCore`/`APIServer` 退出即摘流重启整 Pod；修复 `ret=-1` 吞错放行脏 KV 逻辑。\n3. **补齐最后 5% 底层定责**：补捞 **`15:26:30–15:28:30` 故障卡（`DP2/3/7_TP0`）的 HIXL plog** 与 `line 819` 的 **C++ coredump（`gdb bt`）**（此前所看 plog 为上午 `11:10–11:51` 存活卡 `EP0` 日志），并评估升级 `mooncake-transfer-engine-npu` 引入 12 月 `deferred cleanup` 内存安全修复。\n";
+    const RETRO_MD = "# vLLM-Ascend 问题复盘合集\n\n> **包含专题**：PD 分离 P 节点 KV 滞留 480s / MC2 与 ALLTOALL 通信冲突 / PR #11641 GDN 宽窗口修复 / DSv4 PD 频繁重启定位  \n> **在线合集**：https://liuchenbing-2026.github.io/vllm-ascend-pd-task126-retrospective/  \n> **整理日期**：2026-12-09（已完成脱敏核查）\n\n---\n\n## 总览\n\n| 专题 | 涉及版本 / 分支 | 直接原因 | 当前结论与状态 |\n| --- | --- | --- | --- |\n| **1. PD 分离架构 P 节点 KV 滞留 480s** | `v0.30.0` / `v0.32.0rc1` / `main` | Proxy 发 P 改写 `max_tokens=1` 而发 D 透传原参数；`v0.30.0` 缺 `vllm#57035` 与 `vllm-ascend#20605`，D 报 400 拒收后吞掉释放回调，P 端等待 480s 超时强释放 | `v0.32.0rc1` 已解决（A2 实测 `Force freed expired = 0`）；Proxy 前置拦截分支 `fix/proxy-validate-max-tokens-before-prefill`（`35e422f13`）已通过 101 项 0-NPU 单测 |\n| **2. MC2 / ALLTOALL 通信冲突与步点错位** | 跳过 DP allreduce 场景 | 健康探针绕过 P 直打 D 发送 `> 512 tokens` 请求，触发 15 卡进融合 MC2、1 卡进两段 ALLTOALL（共用同一 `self.ep_group` 相互等待导致永久阻塞） | 已验证 `allreduce + pad` 可从机理对齐（社区评估规范部署不触发，未合入主干）；已修改健康探针统一走 `/health`，当前运行正常 |\n| **3. PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 乱码** | `releases/v0.32.0rc`（HEAD `34daea6001`） | `fla_npu` AscendC 核存在 8 槽上限，Dspark `K=7/8` 产生宽度 `> 8` 的 2-D `ssm_state_indices` 后核函数不报错早退，输出缓冲区保留未初始化内容 | PR #11641 已合入 `releases/v0.32.0rc`（`3 files +136/-19`），`> 8` 槽分流至 FLA Triton，Atlas A3 实测准确输出 `391` 且重编译为 `0` |\n| **4. DSv4 PD 频繁重启定位（D 节点 30s 超时 / line 819 段错误）** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并进 `deferred cleanup`，随后 `Worker_DP7_TP0` 在 `mooncake_hybrid_connector.py:819` 段错误退出；其余 7 DP 未退出且 `/health` 仍返 200 僵死约 10 分钟，连带触发 P 节点 480s 延迟释放与重启 | 疑似默认注入 `qos=1` 与交换机 PFC 冲突（对应 `vllm-ascend#22229`/`#22334` 与 `#21821`），需现场用 `hccn_tool` 和去 `qos=1` 验证；建议同步抓 `15:26:30–15:28:30` `TP0` plog 与 coredump，并将 P 超时调到 `30–60s` + D 单 DP 退出重启整 Pod |\n\n---\n\n## 一、PD 分离架构 P 节点 KV Cache 滞留 480s 问题复盘\n\n> **排查版本**：`v0.30.0` / `v0.32.0rc1` / `main` ｜ **默认连接器**：`MooncakeConnectorV2`  \n> **实机验证平台**：Atlas 800I A2（1P1D、`Qwen3-1.7B`、`v0.32.0rc1`、`abort_timeout=15s`）  \n> **核心结论**：`v0.30.0` 同时缺少 `vllm#57035` 与 `vllm-ascend#20605`，导致**普通超长**与**单参数超长**两类高频请求在 D 节点拒收 400 后未回传释放回调、锁死 P 节点 KV **480s**；`v0.32.0rc1` 已消除该滞留问题，A2 实机实测 **`Force freed expired = 0`**。\n\n### 1.1 问题现象与影响范围\n\n- **P 节点算力空闲（`Running: 0`）**：Prefill 节点无活跃计算任务，但 NPU KV Cache 占用持续上涨且不释放。\n- **业务请求大面积排队（`WAITING` 积压）**：可用 KV 块耗尽后，正常请求被阻塞在等待队列。\n- **D 节点未拉取 KV**：对应请求的 KV 块滞留在 P 侧约 **480 秒（8 分钟）** 后才触发超时强制释放（`Force freed expired`）。\n\n| 评估维度 | 具体影响与实测指标 |\n| --- | --- |\n| **波及版本与节点角色** | 仅影响 `v0.30.0`（及更早缺补丁版本）PD 分离架构的 Prefill（P）节点；Decode 节点、非 PD 混部及 `v0.32.0rc1+` 高频场景零滞留。 |\n| **KV 容量叠加速率** | Atlas 800I A2 实测：单条约 `1.8k tokens` 请求锁住 **15 blocks**（`1.7%` KV）；**14 秒内 3 条**即将 P 侧 KV 占用从 **`1.7%` 升至 `5.2%`**（45 blocks）。 |\n| **业务性能影响** | KV 池假满载导致正常请求排队，造成 TTFT 上升与有效吞吐下降。 |\n| **单次恢复周期** | `v0.30.0` 需等待 **480s** 超时强释放；`v0.32.0rc1` 实现毫秒级释放、零叠加。 |\n\n### 1.2 问题根因（两跳不对称 + `delayed_free_requests` + 双补丁缺失）\n\n在 PD 分离链路中，Proxy 将一次请求拆成两跳执行：\n\n1. **发 P（改写参数）**：Proxy 的 `build_prefill_request()` 在发往 Prefill 节点前，将请求参数改写为 `max_tokens=1`。只要 P 生成的第 1 个 token 不是 EOS（常规请求绝大多数如此），P 就会以 `FINISHED_LENGTH_CAPPED`（`finish_reason=\"length\"`）结束，而不会走 `stop` 路径自动释放 KV。\n2. **锁 KV（`delayed_free_requests`）**：为防止 P 在 D 完成 RDMA 拉取前覆盖 KV 块，`pull_scheduler.py` 将该请求挂入 `delayed_free_requests` 队列，等待 D 回发 ZMQ `DONE_RECVING_MSG`。\n3. **发 D（透传完整原参数）**：P 返回 `200 OK` 并锁住 KV 后，Proxy 将携带**原始完整参数**的请求发给 Decode（D）节点；一旦 D 校验不通过直接拒收 400 且未向 P 回发 `DONE_RECVING_MSG`，P 侧 KV 块只能等待 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT`（默认 **480 秒**）到期强释放。\n\n| # | 高频触发场景 | 场景含义与典型示例 | 在 `v0.30.0` 锁死 P 480s 的原因 |\n| :---: | --- | --- | --- |\n| **1** | **普通超长**（`max_tokens <= max_model_len` 且 `input + max_tokens > max_model_len`） | 单参数和输入各自未超限，但之和超限（例：`max_model_len=2048`，`input=1800` + `max_tokens=1000`）。 | `v0.30.0` 缺少 `vllm#57035`：旧版 `vllm/renderers/params.py:222` 在 Tokenizer 阶段将 `max_tokens` 从输入上限扣除（`2048-1000=1048 < 1800`），导致 D 报 400 拒收；同时缺少 `vllm-ascend#20605`，D 未通知 P 释放，P 锁死 480s。 |\n| **2** | **单参数超长**（`max_tokens > max_model_len`） | 单个输出上限参数即大于模型上下文上限（例：`max_model_len=2048`，`input=10`，SDK 默认传 `max_tokens=3000`）。 | Proxy 发 P 强改 `max_tokens=1`，P 先返回 200 锁块并执行一次无效 Prefill；发 D 带原值 `3000`，D 在 `vllm/renderers/params.py:259` 入口校验直接返回 **400（不进 Scheduler）**。`v0.30.0` 因缺 `#20605` 未通知释放，P 锁死 480s。 |\n\n### 1.3 定位过程（五步排查与实机纠偏）\n\n| 步骤 | 定位动作 | 关键发现 |\n| :---: | --- | --- |\n| **Step 1 · 现象定界** | 核实 P 节点 `Running: 0` 却 `WAITING` 积压 | 确认问题不在计算引擎阻塞，而在 `pull_scheduler.py` 的 `delayed_free_requests` 480s 超时机制。 |\n| **Step 2 · 源码链路审计** | 追踪 `Proxy -> P -> D` 两跳调用 | 发现 Proxy `build_prefill_request()` 强改发 P `max_tokens=1`，对 D 透传原始超长参数，造成两跳校验不对称。 |\n| **Step 3 · 跨版本源码对齐** | 对比 `v0.30.0` / `v0.32.0rc1` / `main` | 查明 `v0.30.0` 同时缺少 `vllm#57035` 与 `vllm-ascend#20605`，解释了现网普通超长场景高发卡死的原因。 |\n| **Step 4 · A2 实机纠偏** | 在 Atlas 800I A2 上设 `abort_timeout=15s` 实测 `v0.32.0rc1` | 静态读码最初怀疑 `v0.32` 在 `max_tokens=3000 > 2048` 报 400 时也会锁 P；实机中原生 `v0.32` 未触发 `Force freed`，且捕捉到 P 侧 `with no pending delayed free` 告警，据此回溯源码确认 `vllm/entrypoints/generate/base/serving.py:271-297` 的 `_with_kv_transfer_rejection_cleanup()` 清理钩子已在入口负责释放。 |\n| **Step 5 · 闭环验证** | 核验两类核心场景在 `v0.32.0rc1` 的表现 | 确认 `v0.32.0rc1`（默认 `MooncakeConnectorV2`）对普通超长与单参数超长均无滞留（`Force freed expired = 0`）。 |\n\n### 1.4 三版本状态对照、验证边界与落地建议\n\n| # | 高频触发场景 | `v0.30.0` | `v0.32.0rc1` | `main` | 解决机理与关联 PR |\n| :---: | --- | --- | --- | --- | --- |\n| **1** | **普通超长**（`max_tokens <= max_model_len` 且 `input + max_tokens > max_model_len`） | 锁 P 480s | 已规避 | 已规避 | `vllm#57035`（路径 A）：不再从输入上限扣除 `max_tokens`，在 `get_max_tokens()` 自动 clamp 至 `max_model_len - input_len`（例：缩为 `248`），D 返回 200 正常完成且不浪费 P 算力。 |\n| **2** | **单参数超长**（`max_tokens > max_model_len`） | 锁 P 480s | 不锁 KV（P 仍算一次 Prefill） | 已提交 Proxy 前置拦截分支 | **引擎保底**：`OpenAIServing` 钩子 + `vllm-ascend#20605` 在 D 报 400 时发 ZMQ DONE 释放 P；<br>**Proxy 前置拦截（方案 B）**：分支 `fix/proxy-validate-max-tokens-before-prefill`（Commit `35e422f13`）发 P 前校验返回 400，**0 P/D 命中、0 Prefill 算力浪费**。 |\n\n**实机与单测验证边界**：\n- **A2 实机已测项**（Atlas 800I A2 1P1D · `Qwen3-1.7B` · `v0.32.0rc1` · `abort_timeout=15s`）：\n  - **D 无 DONE 叠锁机理**：14 秒内 3 条约 `1.8k tokens` 请求在 P `Running: 0` 下将 KV 从 `1.7%` 叠到 `5.2%`（45 blocks），15s 后报错 `Force freed expired Mooncake request ... after 15 seconds`。\n  - **场景 2 修复态（`v0.32.0rc1`）**：实发 `max_tokens=3000 > 2048` 确认 D 报 400 后由 `OpenAIServing` 钩子 + `#20605` 即时释放 P，`Force freed expired = 0`。\n- **镜像源码核实项（未单起 `v0.30.0` 容器跑请求）**：`v0.30.0` 镜像缺少 `vllm#57035` + `#20605`，`v0.32.0rc1` 场景 1 `vllm#57035` clamp 已逐行核实源码。\n- **方案 B 0-NPU 单测验证（Commit `35e422f13`）**：修改 `examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py`（`+91/-1` 行）；未打补丁时新增用例 `test_max_tokens_exceeds_max_model_len_rejected_before_prefill` 失败（`2 failed, 99 deselected`），打补丁后 `pytest tests/ut/proxy/ -v` **`101 passed in 20.42s`**，超限请求 P/D 命中计数均为 `0`，`ruff` / `mypy` / `check_vllm_ascend_pins.sh` 全绿（待 1P1D 实机补充端到端验证）。\n\n**落地措施汇总**：\n1. **方案 A（引擎升级 / 最小回合）**：首选升级至 `v0.32.0rc1+`；若现网 `v0.30.0` 暂不便整版升级，回合 `vllm-ascend#20605`（`pull_scheduler.py` 补齐 `do_remote_prefill=True` 发送 ZMQ `DONE_RECVING_MSG`）可立即停止 480s 锁死，可选同步回合 `vllm#57035`。\n2. **方案 B（Proxy 前置拦截）**：通过懒加载缓存 `/models` 的 `max_model_len`（实例池变更时失效，异常时 Fail-Open），在 `assign_instances()` 前校验整数 `max_tokens` / `max_completion_tokens` 是否大于 `max_model_len`，超限直接返回 HTTP 400；`input + max_tokens > max_model_len` 仍交给下游 `vllm#57035` clamp 处理，形成“能算准的网关早拦截，依赖 Tokenizer 的引擎兜底”双层分工。\n3. **方案 C（运维超时兜底）**：在 P 节点显式将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480s` 调紧至 `30~60s`（`main` 对应配置 `kv_lease_duration`），同时对齐客户端默认 `max_tokens`。\n\n---\n\n## 二、MC2 / ALLTOALL 通信冲突与步点错位机制复盘\n\n> **核心结论**：探索并验证了 `allreduce + pad` 可从机理上解决步点错位与跨 512 算子分叉，但社区评审认为规范部署下探针不会绕过 P 直接向 D 发推理请求，未合入主干；**现网已修改健康探针逻辑（统一走 `/health`），当前运行正常，暂无问题**。\n\n### 2.1 冲突机理：健康探针越界触发 MC2 与 ALLTOALL 死锁\n\n#### 1. 负载分叉（跳过 DP allreduce 前提下）\n- **15 张正常 Decode 卡**：`rank 0–4, 6–15` 单步仅处理正常解码请求（`<= 512 tokens`，例如 `384 tokens`），本地判定进入融合 **MC2**。\n- **1 张命中健康探针的 D 卡（`r5`）**：健康探针绕过 Prefill 直接向 Decode 发来大于 `512 tokens` 的推理请求（例如 `600 tokens`），本地判定进入两段式 **ALLTOALL**。（此外若误打 `_dummy_run(1)` 让 `0-token` rank 单独多跑一圈，同样会引发步点圈号错位。）\n\n#### 2. 底层各自在等什么，为什么等不回来（`vllm_ascend/ops/fused_moe/token_dispatcher.py`）\n\n| 参与方 | 实际发起的集合通信调用 | 各自在等什么与为何等不回来 |\n| --- | --- | --- |\n| **15 张走 MC2 的卡**（`TokenDispatcherWithMC2`） | `torch_npu.npu_moe_distribute_dispatch_v2(group_ep=moe_all_to_all_group_name)` | 直接进入 MC2 融合通信窗口，在 HCCL 域屏障等待第 16 张卡（`r5`）也调用 `npu_moe_distribute_dispatch_v2` 完成握手并交换 token。这 15 张卡已停在融合算子内，不会发出其他集合通信。 |\n| **1 张走 ALLTOALL 的卡 (`r5`)**（`TokenDispatcherWithAll2AllV`） | `_dispatch_preprocess()` 内先调用 `gather_from_sequence_parallel_region(num_local_tokens_per_expert, group=self.ep_group)`（后续再调 `async_all_to_all` + `.wait()`） | 尚未走到发送 token 数据，就先在同一 `self.ep_group` 上发起 `AllGather`，等待其余 15 张卡上报各自的 `num_local_tokens_per_expert` 来计算 `output_splits`。算不出 `output_splits` 就无法继续执行 `all_to_all`，也不会进入 `dispatch_v2`。 |\n\n**死锁原因**：双方复用同一 `self.ep_group`（同一条 HCCL 通信环），但 15 张卡在等 `npu_moe_distribute_dispatch_v2`，第 16 张卡在等 `AllGather(num_local_tokens_per_expert)`，彼此都不会发出对方等待的集合通信调用；NPU 流阻塞等待且无自动超时退出，导致 `num_requests_running=0`、`shm_broadcast` 每 60s 超时打印，只能重启恢复。\n\n### 2.2 对齐方案说明：`allreduce + pad` 与社区评审结论\n\n- **什么是 `allreduce`（开算前先对齐全局上限）**：16 张卡把“本步各自有多少 token”写入一张 **384 字节（`6x16 int32`）** 元数据表，通过 `dist.all_reduce(MAX)` 汇总出全组唯一的 `max_num_tokens`（例 `max(384, 0, 600) = 600`），据此决定全组统一走 `ALLTOALL`（`>512`）或统一走 `MC2`（`<=512`）。\n- **什么是 `pad`（补齐等高并附带 mask）**：16 张卡本地张量行数不等（`[384, H]`、`[0, H]`、`[600, H]`）。`pad` 在行数不足的卡末尾补占位零行，使全组张量形状一致均为 `[600, H]`；同时用 `x_active_mask` 将真实行标 `True`、补齐行标 `False`，MoE 计算阶段跳过 `False` 行，保证计算结果不受补齐行影响。\n\n| 步骤 | 核心机制 | 解决的问题 |\n| :---: | --- | --- |\n| **Step 1 · 同步报 0 不抢跑** | 有负载 rank 报真实 token 数（如 `384` / `600`）；`0-token` rank 在同一次 allreduce 里同步报 `0` | 既不缺席同步，也不单独多跑 `_dummy_run(1)`，16 卡步点序号保持一致 |\n| **Step 2 · 384B 元数据对齐** | `dp_utils._run_ar()` 执行 `dist.all_reduce`（`6x16 int32 = 384B` 轻量元数据），全组 16 rank 拿到同一个 `max_num_tokens`（例 `600`） | 消除各 rank 视角差异，提供唯一算子选择依据与 padding 目标上限 |\n| **Step 3 · 统一算子与形状** | 全组依据同一 `max_num_tokens` 同走 MC2 或同走 ALLTOALL；统一按 `max_num_tokens` padding（例 `[384/0/600, H] -> [600, H]`），补齐行置 `x_active_mask=False` | 通信次数、算子原语与张量形状完全一致，补齐行不参与 MoE 计算 |\n\n**社区评审结论**：`allreduce + pad` 已完成技术验证，但社区评审认为在规范 PD 部署下（健康探针不绕过 P 直接向 D 发推理请求）不会触发该问题，不建议在主干引入全步同步与 padding 开销，最终未予合入。\n\n### 2.3 当前处置与状态\n\n- **已修改健康探针逻辑**：探活请求统一收敛到 `/health`，停止健康探针绕过 Prefill 直接向 Decode 节点发推理请求。\n- **当前状态**：保持上游主干代码精简，修改探针后现网运行平稳，当前暂无问题。\n\n---\n\n## 三、PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 静默乱码修复\n\n> **PR 链接**：https://github.com/vllm-project/vllm-ascend/pull/11641 ｜ **状态**：`MERGED`（2026-11-27 16:52 CST，由 `@wxsIcey` 合入）  \n> **目标分支**：`releases/v0.32.0rc`（HEAD `34daea6001`，锁定 `vLLM v0.32.0`） ｜ **改动体量**：`3 files +136/-19`（生产 `+50/-19`）  \n> **涉及特性**：`Qwen3.6-35B-A3B` + DSpark 投机解码（`K=7/8`，窗口宽 `8–9` 槽）\n\n### 3.1 根因分析与 8 槽分流机制\n\n在线性注意力（Gated Delta Net，GDN）的投机解码验证步中，每条序列携带 `1 + K` 个验证 token。常用草稿步数 `K=3/4`（窗口宽 `4/5`）未超过 `fla_npu` AscendC 核函数 `recurrent_gated_delta_rule` 硬编码的 **8 槽上限**（`_MAX_RECURRENT_GDN_TOKENS = 8`），可正常计算；当 DSpark 开启 `K=7/8` 使二维 `ssm_state_indices` 宽度 `> 8` 时，AscendC 核函数检测到超限后**不抛异常直接早退返回**，导致输出缓冲区保留未初始化数据，下游生成 `256` 个 `U+FFFD` 乱码，接收率降至 `0%`（`0/2040`）。\n\n**修复策略（`vllm_ascend/ops/gdn.py`，`+50/-19`）**：\n1. 在 `AscendGatedDeltaNetAttention._forward_core()` 进入分流判断前，外层先统一执行一次 `l2norm_fwd(query_spec)` 与 `l2norm_fwd(key_spec)`。\n2. 通过 `use_upstream_recurrent = getattr(attn_metadata.spec_decode_metadata, \"use_upstream_recurrent\", False) or (spec_state_indices_tensor.ndim == 2 and spec_state_indices_tensor.shape[1] > _MAX_RECURRENT_GDN_TOKENS)` 判定路径：\n   - **窄窗口 / 1-D（`<= 8` 槽）**：保留原有 `_flatten_recurrent_state_indices()` 与 `fla_npu` AscendC 路径，常规并发路径完全不变。\n   - **宽窗口（`> 8` 槽，2-D）或显式指定**：直接透传 2-D `ssm_state_indices`、`cu_seqlens` 与 `num_accepted_tokens`，分流至 FLA Triton `fused_recurrent_gated_delta_rule`。\n\n**切换至 FLA Triton 路径的三项关键约束**：\n1. **单次 L2 归一化与显式缩放**：外层已执行 `l2norm_fwd`，调用 FLA Triton 必须保持默认 `use_qk_l2norm_in_kernel=False` 避免核内二次归一化造成数值偏移，同时显式传入 `scale=key_spec.shape[-1] ** -0.5`。\n2. **二维索引透传与 `-1` 槽跳过**：宽窗口跳过一维展平，保留混合批中各请求的真实二维页步长；FLA Triton 原生识别 `PAD_SLOT_ID = -1` 空槽位并跳过状态读写，避免污染状态池。\n3. **ACLGraph 静态形态兼容**：分流依据图捕获期即可确定的 `ssm_state_indices` 第二维宽度，参数 dtype/shape 与 `inplace_final_state=True` 保持静态一致，重放不触发动态重编译。\n\n### 3.2 Atlas A3 实测数据与改动文件清单\n\n**实测环境**：Atlas A3 · `Qwen3.6-35B-A3B` + DSpark · TP2+EP · `FULL_DECODE_ONLY` · `v0.32.0`（16 请求 / 并发 8）\n\n| 实验组 | 窗口宽度 | 确定性输出（`17*23`） | 吞吐（`c=8`） | 接收率 / 平均接收长度 | ACLGraph 重编译次数 |\n| --- | --- | --- | --- | --- | --- |\n| **修复前 · `K=8`** | 9 slots（`> 8`） | `256 x U+FFFD` · `0%`（`0/2040`） | `118.56 tok/s` | `0.01%` / `1.00` | — |\n| **修复后 · `K=7`** | 8 slots | `391`（0 `U+FFFD` · `28.57%`） | `192.61 tok/s` | `25.87%` / `2.81` | `0` |\n| **修复后 · `K=8`** | 9 slots（`> 8`） | `391`（0 `U+FFFD` · `25.00%`） | `126.65 tok/s` | `25.33%` / `3.03` | `0` |\n\n**修改文件清单（`3 files +136/-19`）与 CI 结果**：\n\n| 文件路径 | 改动量 | 职责定位 | 关键细节 |\n| --- | --- | --- | --- |\n| `vllm_ascend/ops/gdn.py` | `+50 / -19` | 生产代码（唯一） | 定义 `_MAX_RECURRENT_GDN_TOKENS = 8`；外层单次 `l2norm_fwd`；宽窗口透传 2-D `ssm_state_indices` 分流至 FLA Triton。 |\n| `tests/ut/ops/test_gdn_spec_recurrent_dispatch.py` | `+82 / -0` | 单元测试 | 新增参数化单测 `test_spec_recurrent_dispatches_by_window_width`（覆盖窗口 `8` 走 AscendC 与 `9`/`16` 走 FLA Triton）；修复前后 `3 failed -> 3 passed`（`test_gdn*.py` 全量 `169 passed`）。 |\n| `release_notes/fragments/11641.yaml` | `+4 / -0` | 发布说明 | 补充 `releases/v0.32.0rc` 用户可见 BugFix 条目。 |\n\n- **合并前门禁 CI**：`28 pass`（覆盖 `pre-commit`、双基线 `cpu-ut` 与 `ci-gate`）。\n\n### 3.3 关键技术问答摘要\n\n1. **为什么 `K=3/4` 正常而 `K=7/8` 静默乱码不报错**：`K=3/4` 验证宽度为 `4/5 <= 8` 在 `fla_npu` AscendC 支持范围内；`K=7/8` 宽度达 `9 > 8` 时核内直接早退未写输出缓冲且不抛异常，导致读到未初始化数据。\n2. **如何防止切换到 FLA Triton 后发生重复 L2 归一化**：在进入分流判断前外层统一做一次 `l2norm_fwd`，FLA Triton 保持 `use_qk_l2norm_in_kernel=False` 并显式传入 `scale=head_dim ** -0.5`。\n3. **为什么宽窗口直接传 2-D `ssm_state_indices` 而不展平**：一维展平仅适配 `fla_npu` 签名；直接传 2-D 可在混合批中保留行步长并由 FLA Triton 原生跳过 `PAD_SLOT_ID = -1`。\n4. **为什么使用 `getattr(..., \"use_upstream_recurrent\", False)`**：`releases/v0.32.0rc` 锁定 `vLLM v0.32.0`，元数据对象可能尚未暴露该属性，使用 `getattr` 可避免 `AttributeError`。\n5. **开启 `FULL_DECODE_ONLY` 后是否引入 ACLGraph 重编译**：不会；Atlas A3 实测 `K=7` 与 `K=8` 重编译次数均为 `0`。\n\n---\n\n## 四、DeepSeek-V4-Flash PD 分离频繁重启定位记录\n\n> **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  \n> **核心结论**：问题起点不在 P 节点，而在 **D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并触发 `mooncake_hybrid_connector.py:819` 段错误退出**。其余 7 个 DP 未跟随退出且 `/health` 仍返 200，僵死约 10 分钟期间连带 P 节点触发 `480s` 延迟释放与 `router:7100` 失联，最终把 P 节点拖重启。目前已排除单卡硬件故障（涉及 `EP4/6/8/12/14`），最怀疑默认注入 `qos=1` 与交换机 RoCE/PFC 队列冲突（`vllm-ascend#22229`/`#22334` 与 `#21821`），需现场网卡和日志核验。\n\n### 当前定位进展\n\n- **已排除 P 节点与单卡硬件坏卡**：30s 超时与崩溃跨 `EP4`/`EP6`/`EP8`/`EP12`/`EP14` 至少 5 张不同卡，且全落在偶数 die（`TP0`），同组 `TP1` 正常；P 侧 `_bincount_kernel` 只是强释 KV 后恢复采样的无害编译提示。\n- **已锁定 D 节点崩溃点**：D 节点 HIXL 底层在 `TP0` 频发 30s 超时（触发 `deferred cleanup`）后，`Worker_DP7_TP0` 于 `mooncake_hybrid_connector.py:819` 发生 C++ 段错误；其余 7 个 DP 未退出、`/health` 仍返 200，卡死约 10 分钟直到 HCCL 等满 204s。\n- **P 侧与 DSpark 伴生现象已理清**：D 卡死期间，P 经 480s 延迟释放与同期 `router:7100` 失联影响积压 `Waiting: 93`（总 KV 仅占 22.8%，吞吐归 0 后 `loggers.py` 自动隐藏 INFO 日志）；`15:28:03` 的连续 24 步 `0/120` 是 `ret=-1` 吞错放行脏 KV 所致（全天单步 `Drafted: 5` 属正常噪声）。\n- **待核实问题**：启动日志打了默认注入 `comm_resource_config.qos=1`，怀疑与交换机 RoCE/PFC 队列冲突（对应 `vllm-ascend#22334` 与 `#21821`），但为何只集中在 `TP0` 尚需现场测网卡丢包和 `15:26:30–15:28:30` 故障卡 plog/coredump 后确认或排除。\n\n### 4.0 下一步排查思路与现场动作\n\n1. **核对或排除 `qos=1` / RoCE PFC 冲突**：\n   - 在机器上跑 `hccn_tool -i <id> -pfc -g` / `-dscp_to_tc -g` / `-stat -g`，对比 `TP0` 与 `TP1` 网卡 PFC 配置和错包/丢包计数，核对交换机 RoCE 队列；同时灰度合入 `vllm-ascend#22334` 去掉默认 `qos=1`。\n   - **判断方式**：查出丢包错配或关掉 `qos=1` 后 30s 超时归零 → 确认是 QoS/PFC；网卡无丢包且关后 `TP0` 照样 30s 超时 → 排除 QoS，专心查第 2 项。\n2. **补捞故障卡 plog 与 `line 819` coredump**：\n   - 之前看的 plog 是上午 `11:10–11:51` 存活卡 `EP0`；需要按 **`15:26:30–15:28:30` 捞 `DP2_TP0 (pid=3552)`、`DP3_TP0 (pid=3554)` 和 `DP7_TP0` 的 HIXL plog**，看对端 P 是否提前断链。\n   - 在 D 节点开 `ulimit -c unlimited` 抓一份 `line 819` 的 `gdb bt`，确认是否落在 `deferredCleanupLoop` 或失效远端指针，评估升级 Mooncake 引入 `#5881` 修复。\n3. **补看 `router:7100` 与 P 节点 `22.8%` 积压原因**：\n   - 看 `15:28:45–15:37:42` `router` Pod 日志定位 `Connection refused`（`Attempt 15/60 -> 50/60`）；核对 P 节点 `Waiting: 93 / Deferred: 5` 是 Hybrid 子池占满还是 UCM 卡住。\n4. **并行上线止血配置（缩短故障时长，不让 P 连坐重启）**：\n   - **P 节点**：把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`**（即使 D 挂了或重启，P 几十秒内放掉 KV 不至于被拖重启）；\n   - **D 节点**：改成单 DP 退出即整 Pod 重启（避免 7 个 DP 假活 `/health 200` 形成 10 分钟黑洞）；修复 `mooncake_hybrid_connector.py:691-698` 在 `ret=-1` 时仍调 `update_done_task_count` 放行脏 KV。\n\n### 4.1 故障传导过程（四阶段）\n\n1. **D 节点 `TP0` 30s 超时与 `deferred cleanup`**：启动日志显示默认注入了 `comm_resource_config.qos=1`。`DP2/3/4_TP0` 在 30s 超时后触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`。\n2. **`Worker_DP7_TP0` 段错误退出**：超时波发生 47 秒后，15:28:24 `Worker_DP7_TP0_EP14` 在 `mooncake_hybrid_connector.py:819`（`batch_transfer_sync_read`）进 C++ 发生 `Segmentation fault`（与同日上午 `10:35:55` 崩溃同一行）。\n3. **其余 7 个 DP 僵死约 10 分钟**：15:29:13 仅 `EngineCore_DP7` 与 `APIServer(pid=110)` 退出；`DP0~DP6` 未退出且 `/health` 仍返 200，8 个引擎卡在 `0.0 tokens/s`，+60s 报 `shm_broadcast`，`15:32:29` 等满 `HCCL_EXEC_TIMEOUT=204s` 报 `507011`，到 `15:38:39` Pod 才重建拉起。\n4. **P 节点积压与重启**：P 节点 15:29:19 仍正常（`1306.3 tok/s`，KV 11.1%）；D 僵死期间 P 因 480s 延迟释放和同期 `router:7100` 失联影响积压 93 条请求（总 KV 占 `22.8%`，`Deferred: 5`），吞吐归 0 后 `loggers.py` 隐藏 INFO 日志，到精确 `+480s`（15:36:24 / 15:37:02）到期强释并打印 `_bincount_kernel` 提示，随即因探活失败重启。\n\n### 4.2 两侧日志时间线与干扰项说明\n\n| 时间 | 节点 / 进程 | 日志内容 | 对应说明 |\n| --- | --- | --- | --- |\n| `10:35:55` | D 节点 Worker | `Fatal Python error: Segmentation fault` at `mooncake_hybrid_connector.py:819`；随后 8 引擎 `0.0 tok/s` 但 `/health 200 OK` | 上午出现过一次完全同栈的崩溃，与下午 `15:28:24` 相同。 |\n| `11:10–11:51` | D `0_TP0_EP0 (pid=3568)` plog | `hixl_client.cc:409 CheckAlive send heartbeat failed, errno=32 Broken pipe`；`11:51:47` `notify wait timeout=204s` -> `event wait timeout=234s` -> `ErrCode=107020` | 确认底层走 HIXL；对端 P 重启后旧连接报 `Broken pipe`，`11:51` 是上午存活卡等兄弟卡满 `204s` 后的退出日志（与下午 `15:32:29` 同类）。 |\n| `15:27:06` | D 节点 Worker | `Mooncake transfer failed ... ret=-1` | 下午最早见到的报错；按 30s 超时倒推，传输约从 `15:26:36` 开始阻塞。 |\n| `15:27:23` & `15:28:03` | D `APIServer(99)` | `15:27:23` `Accepted: 0 / Drafted: 9`；**`15:28:03.811` `Accepted: 0 / Drafted: 120 tokens (12.00 tok/s)`, `Per-position: 0.000 x 5`, `0.0%`**（全天 24h 另有 `1,638` 条单步 `Drafted: 5`） | 全天多数 `Drafted: 5` 是单步短请求常规统计；**`15:28:03` 连续 24 步 `0/120` 是 `ret=-1` 吞错放行脏 KV 推理导致**。 |\n| `15:27:36–37` | D `DP2_TP0` / `DP3_TP0` | `transfer_engine_py.cpp:1200] Sync batch data transfer timeout after 30029ms` + `multi_transport.cpp:198] still busy; cleanup has been deferred` + `ret=-1` | `ret=-1` 就是 30 秒硬超时触发了 `deferred cleanup`，多集中在 `TP0`。 |\n| `15:28:24` | D `Worker_DP7_TP0` | `Segmentation fault` at `mooncake_hybrid_connector.py:633 -> 689 -> 819` (`batch_transfer_sync_read`) | 单卡进 C++ 段错误崩溃，同组 `DP7_TP1` 同一秒仍正常拉完 KV（`126ms`）。 |\n| `15:28:26–44` | D `DP4/2_TP0` 与存活 Engine | 再次连续 30s 超时 + `deferred cleanup`；全部 8 引擎停在 `0.0 tok/s`，`15:28:45` `router:7100` `Connection refused` | D 节点全部引擎进入等待状态。 |\n| `15:29:13–19` | D `DP7` / P `Engine 000` | D 仅 `EngineCore_DP7` + `APIServer(110)` 退出（`DP0~DP6` 未退出）；P 侧 `15:29:19` 仍正常（`1306.3 tok/s`，KV `11.1%`） | 其余 7 个 DP 没跟着退出、继续对 `/health` 返 200；此时 P 节点还未卡住。 |\n| `15:29:26` | D `DP0/1/3/4/5/6` | `shm_broadcast.py:871 No available shared memory broadcast block found in 60 seconds` | 距崩溃恰好过去 60 秒。 |\n| `15:30:19–15:37:42` | P 节点 + `router:7100` | P 近 7 分钟无 `INFO` 吞吐日志；`15:32:10–15:37:42` `utils.py:131` 报 `router:7100 Connection refused`（`Attempt 15/60 -> 50/60`）；`15:32:12` DP 探活 `\"hi\"` 超时 | 吞吐归 0 后 `vllm/v1/metrics/loggers.py:261-280` 自动隐藏 INFO；同期 `router:7100` 也出现连接拒绝，需排查。 |\n| `15:32:29` | D `Worker_DP0_TP1` | `aclrtSynchronizeEvent error 507011` / `EE9999` / `notify wait timeout=204s` | 存活 NPU 卡在设备流上等已崩死卡满 204s。 |\n| `15:36:24` / `15:37:02` / `15:37:39` | P 节点 | 批量 `Force freed expired request ... (480 seconds)` + `_bincount_kernel` 告警；`15:37:39` `Waiting: 93 reqs, Deferred: 5 reqs, NPU KV cache usage: 22.8%` | `+480s` 到期强释后恢复调度打出的无害编译提示；总 KV 仅 `22.8%`，说明不是 100% 写满，之后因探活失败重启。 |\n| `15:38:39` | D 节点 | 重建拉起并打印 `Injected comm_resource_config.qos=1` | 重启后仍默认注入 `qos=1`，后续还会复发。 |\n\n**三项说明**：\n1. **`_bincount_kernel` 告警无害**：Triton-Ascend 对采样惩罚核（`penalties.py` 内含原子加）关闭不安全 `AutoBlockify` 的常规提示；它与 `Force freed` 同毫秒打印，说明 P 刚抢回 KV 恢复调度，不是崩溃起因。\n2. **P 节点静音时 KV 占比仅 `22.8%`**：`vllm/v1/metrics/loggers.py:261-280` 只看吞吐是否归 0（不看 `Waiting > 0`）就降级 `DEBUG` 隐藏日志；`15:37:39` 实际总 KV 只有 `22.8%`（带 `Deferred: 5`），且同期 `router:7100` 拒绝连接，并非显存 100% 满。\n3. **DSpark `0%` 区分常态噪声与 `15:28:03`**：24h 共 `1,638` 条 `acceptance length: 1.00` 里绝大部分是单步 `Drafted: 5`，属短请求/探活常态；真正异常的是 **`15:28:03` 连续 24 步 `0/120`**，因 `mooncake_hybrid_connector.py:691-698` 吞掉 `ret=-1` 放行脏 KV 推理引起。\n\n### 4.3 社区已知问题对照与当前边界\n\n| 层级 | 状态 | 对应社区 PR / Issue | 与本次问题的对应关系 |\n| --- | --- | --- | --- |\n| **30s KV 超时（`qos=1` / PFC 冲突）** | **疑似命中（待现场验证）** | `vllm-ascend#22229`、`#22334`（`11-30` 已合入 `main`）；`vllm-ascend#21821`（`12-09` 已结案） | 当前镜像仍触发 `Injected comm_resource_config.qos=1`。PR `#22334` 指出默认注入 `qos=1` 会与交换机配置冲突导致传输 hang/超时，因此改成了显式 opt-in；`#21821` 同为 DSv4.1-Flash PD 分离因网卡/交换机 RoCE PFC 不一致引起 30s+ 超时与 P 侧 `Force freed`，对齐后恢复。 |\n| **`deferred cleanup` + `line 819` 段错误** | **已定位点位，待 C++ 栈** | `kvcache-ai/Mooncake#5881`（`12-02` 已合入 `deferredCleanupLoop` UAF 修复）；`Mooncake#6110`（open） | 当前 `0.3.14.post1`（`11-23` 发布）缺 12 月修复；同时 `mooncake_hybrid_connector.py:691-705` 在 `still busy` 时仍立刻通知 P 释放远端 KV，存在并发内存风险，待 coredump 确认。 |\n| **单 DP 退出与 P 480s 拖死** | **机理清楚** | 配置/运维层面改善 | 单 DP 退出未联动整 Pod 重启 + P 默认 `480s` 锁定放大为级联重启。 |\n\n### 4.4 止血措施与根因排查（为什么 D 先挂了仍要改 P 超时）\n\n- **治本（让 D 不再超时和崩溃）**：\n  1. 用 `hccn_tool` 对比 `TP0`/`TP1` 网卡 PFC 与丢包 + 测试合入 `vllm-ascend#22334` 去默认 `qos=1`（确认或排除 QoS/PFC 冲突）。\n  2. 补捞 `15:26:30–15:28:30` `DP2/3/7_TP0` HIXL plog + 开启 coredump 抓 `line 819` 的 `gdb bt` + 评估升级 Mooncake（带入 `#5881`）。\n- **止血（把 10 分钟黑洞和 P 连坐重启砍掉）**：\n  1. **D 侧单 DP 退出即重启整 Pod**：不治 D 崩溃原因，但能消灭“1 个 DP 死了、其余 7 个 DP 还对 `/health` 返 200”的 10 分钟流量黑洞。\n  2. **P 侧 `480s` 改成 `30–60s` + 查 `router:7100`**：P 本身没坏，缩短延迟释放超时后，即使 D 挂了或重启，健康的 P 节点几十秒内自动回收 KV 不会跟着探活重启。\n  3. **修复 `mooncake_hybrid_connector.py:691-698` 吞错放行**：`ret=-1` 时不调用 `update_done_task_count`，避免拿着脏 KV 进 Decode 产生乱码和 DSpark `0%` 接收率。\n";
     let currentLang = localStorage.getItem("merged_retro_lang") || "zh";
     const rawHash = (window.location.hash || "").replace("#", "");
     const normalizedHash = rawHash === "mc2" ? "t126" : rawHash;
@@ -2921,8 +2996,6 @@
       : (localStorage.getItem("merged_retro_active_tab") || "pd");
     let sim11641Sc = 0;
     let sim11641Mode = "after";
-    let simMcSc = 0;
-    let simMcMode = "after";
 
     function renderSimStage(stageId, simObj, scIdx, mode) {
       const stage = document.getElementById(stageId);
@@ -2958,10 +3031,6 @@
       renderSimStage("sim11641Stage", SIM_11641, sim11641Sc, sim11641Mode);
     }
 
-    function renderSimMooncake() {
-      renderSimStage("simMooncakeStage", SIM_MOONCAKE, simMcSc, simMcMode);
-    }
-
     function setSim11641Scenario(idx) {
       sim11641Sc = idx;
       document.querySelectorAll("[data-sim-sc]").forEach((btn) => {
@@ -2977,23 +3046,6 @@
       if (bBefore) bBefore.classList.toggle("active", sim11641Mode === "before");
       if (bAfter) bAfter.classList.toggle("active", sim11641Mode === "after");
       renderSim11641();
-    }
-
-    function setSimMooncakeScenario(idx) {
-      simMcSc = idx;
-      document.querySelectorAll("[data-sim-mc-sc]").forEach((btn) => {
-        btn.classList.toggle("active", Number(btn.getAttribute("data-sim-mc-sc")) === idx);
-      });
-      renderSimMooncake();
-    }
-
-    function setSimMooncakeMode(mode) {
-      simMcMode = mode === "before" ? "before" : "after";
-      const bBefore = document.getElementById("simMcBeforeBtn");
-      const bAfter = document.getElementById("simMcAfterBtn");
-      if (bBefore) bBefore.classList.toggle("active", simMcMode === "before");
-      if (bAfter) bAfter.classList.toggle("active", simMcMode === "after");
-      renderSimMooncake();
     }
 
     function applyLang(lang) {
@@ -3012,7 +3064,6 @@
         }
       });
       renderSim11641();
-      renderSimMooncake();
     }
 
     function toggleLang() {
