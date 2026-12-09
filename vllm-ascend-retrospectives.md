@@ -1,8 +1,8 @@
 # vLLM-Ascend 问题复盘合集
 
-> **包含专题**：PD 分离 P 节点 KV 滞留 480s / MC2 与 ALLTOALL 通信冲突 / PR #11641 GDN 宽窗口修复  
+> **包含专题**：PD 分离 P 节点 KV 滞留 480s / MC2 与 ALLTOALL 通信冲突 / PR #11641 GDN 宽窗口修复 / DSv4 PD 频繁重启定位  
 > **在线合集**：https://liuchenbing-2026.github.io/vllm-ascend-pd-task126-retrospective/  
-> **整理日期**：2026-12-04（已完成脱敏核查）
+> **整理日期**：2026-12-09（已完成脱敏核查）
 
 ---
 
@@ -13,6 +13,7 @@
 | **1. PD 分离架构 P 节点 KV 滞留 480s** | `v0.30.0` / `v0.32.0rc1` / `main` | Proxy 发 P 改写 `max_tokens=1` 而发 D 透传原参数；`v0.30.0` 缺 `vllm#57035` 与 `vllm-ascend#20605`，D 报 400 拒收后吞掉释放回调，P 端等待 480s 超时强释放 | `v0.32.0rc1` 已解决（A2 实测 `Force freed expired = 0`）；Proxy 前置拦截分支 `fix/proxy-validate-max-tokens-before-prefill`（`35e422f13`）已通过 101 项 0-NPU 单测 |
 | **2. MC2 / ALLTOALL 通信冲突与步点错位** | 跳过 DP allreduce 场景 | 健康探针绕过 P 直打 D 发送 `> 512 tokens` 请求，触发 15 卡进融合 MC2、1 卡进两段 ALLTOALL（共用同一 `self.ep_group` 相互等待导致永久阻塞） | 已验证 `allreduce + pad` 可从机理对齐（社区评估规范部署不触发，未合入主干）；已修改健康探针统一走 `/health`，当前运行正常 |
 | **3. PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 乱码** | `releases/v0.32.0rc`（HEAD `34daea6001`） | `fla_npu` AscendC 核存在 8 槽上限，Dspark `K=7/8` 产生宽度 `> 8` 的 2-D `ssm_state_indices` 后核函数不报错早退，输出缓冲区保留未初始化内容 | PR #11641 已合入 `releases/v0.32.0rc`（`3 files +136/-19`），`> 8` 槽分流至 FLA Triton，Atlas A3 实测准确输出 `391` 且重编译为 `0` |
+| **4. DSv4 PD 频繁重启定位：Mooncake 30s 超时 -> line 819 Segfault -> P 480s 雪崩** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | 默认注入 `comm_resource_config.qos=1` 与交换机 RoCE/PFC 队列冲突致 D 节点 `TP0` 频发 30s 超时与 `deferred cleanup`，随后在 `mooncake_hybrid_connector.py:819` 触发 C++ Segfault 崩死单 DP；其余 7 DP 僵尸 10 分钟反向把 P 锁满 480s 重启 | 命中已知问题 `vllm-ascend#22229`/`#22334`（去默认 `qos=1`）与 `#21821`（PFC/SL 一致性）；建议合入 `#22334` + 调小 P 侧 `480s` 超时 + D 侧单 DP 退出联动重启 + 抓取 coredump |
 
 ---
 
@@ -166,3 +167,55 @@
 3. **为什么宽窗口直接传 2-D `ssm_state_indices` 而不展平**：一维展平仅适配 `fla_npu` 签名；直接传 2-D 可在混合批中保留行步长并由 FLA Triton 原生跳过 `PAD_SLOT_ID = -1`。
 4. **为什么使用 `getattr(..., "use_upstream_recurrent", False)`**：`releases/v0.32.0rc` 锁定 `vLLM v0.32.0`，元数据对象可能尚未暴露该属性，使用 `getattr` 可避免 `AttributeError`。
 5. **开启 `FULL_DECODE_ONLY` 后是否引入 ACLGraph 重编译**：不会；Atlas A3 实测 `K=7` 与 `K=8` 重编译次数均为 `0`。
+
+---
+
+## 四、DeepSeek-V4-Flash PD 分离频繁重启定位复盘
+
+> **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  
+> **核心结论**：并非 P 节点算子阻塞，而是 **D 节点率先触发 30s KV 拉取超时与 `mooncake_hybrid_connector.py:819` 段错误崩死单 DP**；在其余 7 个 DP 未联动退出、`/health` 仍返 `200 OK` 的 10 分钟僵尸期内，**P 节点 KV Cache 被 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT = 480s` 锁满拖垮探活并频繁重启**。已命中社区已知问题 `vllm-ascend#22229` / `#22334`（隐式注入 `qos=1`）与 `#21821`（网卡/交换机 RoCE PFC 队列不一致）。
+
+### 4.1 四级多米诺雪崩链路（P/D 双侧全咬合）
+
+1. **第一扳机（疑似源头 · `qos=1` / RoCE PFC 冲突 -> `TP0` 30s 超时）**：启动日志确认生效了 `Injected comm_resource_config.qos=1`；D 节点 `TP0`（`DP2/3/4_TP0`）高频出现 `Sync batch data transfer timeout after ~30s`，触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`。
+2. **第二级崩溃（D 节点单 DP 段错误崩死）**：`15:27:36` 超时波发生 47 秒后，`15:28:24` `Worker_DP7_TP0_EP14` 在 `mooncake_hybrid_connector.py:819`（`batch_transfer_sync_read`）进入底层 C++ 触发 `Fatal Python error: Segmentation fault`（与同日上午 `10:35:55` 崩溃命中完全同一行）。
+3. **第三级放大（单 DP 退出，7 DP 僵尸 10 分钟）**：`15:29:13` 仅 `EngineCore_DP7` 与 `APIServer(pid=110)` 退出；`DP0~DP6` 全部存活未退出，APIServer 继续对 `/health` 和 `/metrics` 返回 `200 OK`，8 个引擎全部锁死在 `0.0 tokens/s`，`15:29:26`（崩后 +60s）刷屏 `shm_broadcast.py:871`，`15:32:29` 触发 NPU HCCL 超时 `507011`（`timeout=204s`），直到 `15:38:39` 才重建拉起。
+4. **第四级雪崩（P 节点 KV 锁满 480s 主动重启）**：D 僵尸期间不再拉取 KV 与回发 `DONE`，P 节点将 KV 块挂入 `delayed_free_requests` 硬锁 `480s`。约 2 分钟后（`15:30:19`）P 节点 KV 彻底占满并吞吐归 `0`，`loggers.py` 自动隐藏 `INFO` 日志造成近 7 分钟假静音；`15:32:12` DP 探活 `"hi"` 请求在 `Waiting` 队尾超时；到 **`15:36:24`（`15:28:24 + 480s` 精确到秒）** P 节点首批强制释放 KV 恢复调度（积压 `Waiting: 93 reqs`），于 `15:37` 因探活失败主动重启，若 D 复发则形成循环重启。
+
+### 4.2 双侧时间线精确对齐与干扰项澄清
+
+| 时间 | 节点 / 进程 | 实测日志现象 | 源码机理对应与定性 |
+| --- | --- | --- | --- |
+| `10:35:55` | D 节点 Worker | `Fatal Python error: Segmentation fault` at `mooncake_hybrid_connector.py:819`；随后 8 引擎 `0.0 tok/s` 但 `/health` `200 OK` | 上午首发同类崩溃，与下午 `15:28:24` 命中完全同一调用栈。 |
+| `15:27:06` | D 节点 Worker | `Mooncake transfer failed ... ret=-1` | 本轮下午故障前兆。 |
+| `15:27:23` | D 节点 `APIServer(99)` | `SpecDecoding metrics`: `Mean acceptance length: 1.00`, `Accepted: 0 / Drafted: 9 tokens` (`0.01 tok/s`), `Per-position: 0.000 x 5`, `Avg Draft acceptance rate: 0.0%` | `mooncake_hybrid_connector.py:691-698` 吞掉 `ret=-1` 错误并调用 `update_done_task_count` 放行脏 KV 推理，导致 DSpark 草稿全被拒收；`metrics.py:82-137` 每窗打印后 `reset()`，`9 tokens` 为中断前约 2 步样本。 |
+| `15:27:36–37` | D `DP2_TP0` / `DP3_TP0` | `transfer_engine_py.cpp:1200] Sync batch data transfer timeout after 30029ms` + `multi_transport.cpp:198] still busy; cleanup has been deferred` + `ret=-1` | `ret=-1` 实为 30 秒硬超时触发 `deferred cleanup`；异常清一色集中在 `TP0`。 |
+| `15:28:24` | D `Worker_DP7_TP0` | `Segmentation fault` at `mooncake_hybrid_connector.py:633 -> 689 -> 819` (`batch_transfer_sync_read`) | **第一张骨牌**：单 Worker 崩死，同组 `DP7_TP1` 当秒仍正常完成 KV 拉取（`126ms`）。 |
+| `15:28:26–44` | D `DP4/2_TP0` 与存活 Engine | 再次爆发 30s 超时 + `deferred cleanup`；全部 8 引擎锁死 `0.0 tok/s`，`15:28:45` `router:7100` `Connection refused` | D 节点进入通信阻塞锁死态。 |
+| `15:29:13` | D `EngineCore_DP7` + `APIServer(110)` | 仅 DP7 报 `EngineDeadError` 并退出进程；`DP0~DP6` 未退出 | 多 DP 进程故障孤岛，导致僵尸存活。 |
+| `15:29:26` | D `DP0/1/3/4/5/6` | `shm_broadcast.py:871 No available shared memory broadcast block found in 60 seconds` | 距崩死正好 +60 秒。 |
+| `15:30:19–15:37` | P 节点 | 长达约 7 分钟无吞吐日志，`15:32:12` DP 探活 `"hi"` 超时 `context canceled` | KV 被 `delayed_free_requests` 占满导致吞吐归 0；`vllm/v1/metrics/loggers.py:261-280` 仅以吞吐归 0 判定 `engine_is_idle=True` 并降级为 `DEBUG`，造成假静音。 |
+| `15:32:29` | D `Worker_DP0_TP1` | `aclrtSynchronizeEvent error 507011` / `EE9999` / `notify wait timeout=204s` | 存活卡在 NPU 上死等已崩卡满 204s。 |
+| `15:36:24` | P 节点 | 批量打印 `Force freed expired request ... (480 seconds)`，同毫秒出现 `_bincount_kernel` `AutoBlockify disabled` 告警 | **`15:28:24 + 480s = 15:36:24` 精确咬合**。强释恢复调度瞬间触发 Triton-Ascend 首次 JIT 采样惩罚核编译提示，属于**无害恢复信号**。 |
+| `15:37:25` / `15:38:39` | P 节点 / D 节点 | P 打印积压 `Waiting: 93 reqs` 后主动重启；D 于 `15:38:39` 重建拉起 | 外部探活重启；若 D 未摘除则持续循环。 |
+
+**三项已排除/已解释的干扰与伴生现象**：
+1. **`_bincount_kernel` 告警完全无害**：Triton-Ascend 对采样惩罚核（`penalties.py` 使用原子加法）自动禁用不安全 `AutoBlockify` 的编译器正常提示；与 `Force freed` 同毫秒刷出，恰恰说明 P 刚抢回 KV 恢复调度。
+2. **P 节点 7 分钟无吞吐日志不是 P 自身死锁**：由 `vllm/v1/metrics/loggers.py` 在 `Waiting > 0` 且吞吐归 0 时隐藏 `INFO` 日志引起。
+3. **D 节点 `15:27:23` DSpark 接收率为 `0.0%`（`Accepted: 0 / Drafted: 9`）**：由 `mooncake_hybrid_connector.py:691-698` 捕获 `ret=-1` 后未上报 `failed_recving`、在 `finally` 中调用 `update_done_task_count` 放行脏 KV 推理引起，叠加 `vllm/v1/spec_decode/metrics.py:82-137` 单周期清零窗口仅有 9 个草稿 token（约 2 步）导致 5 个位置接收率全为 `0.000`。
+
+### 4.3 社区已知问题映射与定位状态矩阵
+
+| 层级 | 状态 | 对应社区 PR / Issue | 核心证据与结论 |
+| --- | --- | --- | --- |
+| **30s KV 超时（`qos=1` / PFC 冲突）** | **已知问题命中** | `vllm-ascend#22229`、`#22334`（已于 `11-30` 合入 `main`）；`vllm-ascend#21821`（`12-09` 结案） | 当前镜像触发了 `Injected comm_resource_config.qos=1`；社区 PR `#22334` 明确指出隐式注入 `qos=1` 会与交换机配置冲突造成传输 hang/超时并改为 opt-in。`#21821` 同为 DSv4.1-Flash PD 分离因网卡/交换机 RoCE PFC/SL 不一致引发 30s+ 超时与 `Force freed`，对齐后恢复。 |
+| **`deferred cleanup` + `line 819` Segfault** | **待 coredump 实锤底层位置** | `kvcache-ai/Mooncake#5881`（`12-02` 合入 `deferredCleanupLoop` UAF 修复）；`Mooncake#6110`（open） | 当前 `0.3.14.post1`（`11-23` 发布）缺 12 月修复；且 `mooncake_hybrid_connector.py:691-705` 在 30s 超时返回 `-1`、底层 `still busy` 仍在飞时，`finally` 仍立即通知 P 释放远端 KV，存在并发踩内存窗口。 |
+| **单 DP 退出与 P 480s 雪崩** | **已 100% 闭环** | 运维/配置层面闭环 | 单 DP 退出未联动整 Pod 重启 + P 默认 `480s` 锁定放大为级联重启。 |
+
+### 4.4 止血与根治动作（按优先级排序）
+
+1. **优先解除第一扳机（最高优）**：合入 `vllm-ascend#22334` 取消默认 `comm_resource_config.qos=1` 注入，并核查 NPU 网卡与交换机 RoCE PFC/SL 队列配置一致性（参考 `#21821`），观察 `TP0` 30s 超时是否清零。
+2. **立即切断雪崩链（必做止血）**：
+   - **P 节点**：将 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从默认 `480` 下调至 **`30~60` 秒**，防止 D 异常拖满 P。
+   - **D 节点**：改用引擎级探活/进程组联动退出，任意单 DP `EngineCore`/`APIServer` 退出即摘流重启整 Pod。
+3. **补齐最后 5% 底层定责**：在 D 节点开启 `ulimit -c unlimited` 抓取一份 `batch_transfer_sync_read` 的 coredump（`gdb bt`），并评估升级 `mooncake-transfer-engine-npu` 引入 12 月 `deferred cleanup` 内存安全修复。
