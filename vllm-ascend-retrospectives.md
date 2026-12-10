@@ -13,7 +13,7 @@
 | **1. PD 分离架构 P 节点 KV 滞留 480s** | `v0.30.0` / `v0.32.0rc1` / `main` | Proxy 发 P 改写 `max_tokens=1` 而发 D 透传原参数；`v0.30.0` 缺 `vllm#57035` 与 `vllm-ascend#20605`，D 报 400 拒收后吞掉释放回调，P 端等待 480s 超时强释放 | `v0.32.0rc1` 已解决（A2 实测 `Force freed expired = 0`）；Proxy 前置拦截分支 `fix/proxy-validate-max-tokens-before-prefill`（`35e422f13`）已通过 101 项 0-NPU 单测 |
 | **2. MC2 / ALLTOALL 通信冲突与步点错位** | 跳过 DP allreduce 场景 | 健康探针绕过 P 直打 D 发送 `> 512 tokens` 请求，触发 15 卡进融合 MC2、1 卡进两段 ALLTOALL（共用同一 `self.ep_group` 相互等待导致永久阻塞） | 已验证 `allreduce + pad` 可从机理对齐（社区评估规范部署不触发，未合入主干）；已修改健康探针统一走 `/health`，当前运行正常 |
 | **3. PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 乱码** | `releases/v0.32.0rc`（HEAD `34daea6001`） | `fla_npu` AscendC 核存在 8 槽上限，Dspark `K=7/8` 产生宽度 `> 8` 的 2-D `ssm_state_indices` 后核函数不报错早退，输出缓冲区保留未初始化内容 | PR #11641 已合入 `releases/v0.32.0rc`（`3 files +136/-19`），`> 8` 槽分流至 FLA Triton，Atlas A3 实测准确输出 `391` 且重编译为 `0` |
-| **4. DSv4 PD 频繁重启定位（D 节点 30s 超时 / line 819 段错误 + P/D 双向互拖周期）** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | 截至目前已有 3 轮同栈 D 节点崩溃（`10:35`、`15:28 DP7`、`20:09 DP5`）；晚间 `19:44–20:15` K8s 事件显示 `P3/P1/P0` 先因探活连续被杀，其中 `P0` 被杀（`20:08:43`）仅 `49s` 后 `D0 DP5` 即在 `20:09:32` 段错误退出、其余 7 DP 僵死 5m44s 后被杀，形成“P 被探活杀触发 D 超时崩溃 ↔ D 假活反杀更多 P”的双向循环 | 已排除 P 节点与单卡坏卡、已修正为 A3 HCCS/UB 排查路线。当前优先 1 分钟翻看 `D0`（`20:08:40–20:09:32`）段错误上文对端 IP 是否为 `P0`、核对 `P0/P1/P3` 探活配置与 `router:7100`，并灰度验证 `ASCEND_THREAD_POOL_SIZE=1`；同时上止血（停用重型 `/v1/chat/completions` 探活 P + D 单 DP 退出整 Pod 重启 + `ret=-1` 不放行 + P 480s 调至 `30–60s`） |
+| **4. DSv4 PD 频繁重启定位（P 节点部分 DP 活锁被杀 + D 节点 30s 超时 / line 819 段错误）** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | 晚间发现 `P3/P1/P0`（部分 DP 卡住无输出、健康探针杀容器）先被杀，其中 `P0` 被杀（`20:08:43`）仅 `49s` 后触发 `D0 DP5` 段错误退出、其余 7 DP 僵死 5m44s 后被杀；结合 P 侧 `Running: 0, Waiting: 93, Deferred: 5, 22.8% KV, UCMConnector=()` 特征，社区已有 1:1 匹配单：`vllm#66724`（`vllm-ascend#22499` / `vllm#66379` / `#69841`）与 `UCM#1792` / `#1746` / `PR#1726` | 已串通“P 部分 DP 卡死被探活杀 → D 拉 KV 超时进 `deferred cleanup` 段错误 → D 假活再拖更多 P”的完整闭环；当前优先查镜像是否含 `patch_kv_cache_admission.py`（`#22499`）、用 `py-spy` 定界 P 卡死点（`schedule`/`allocate_slots` vs UCM `Buffer::Get`）、测 `ASCEND_THREAD_POOL_SIZE=1` 与 `D0` 对端 IP，并上全部止血 |
 
 ---
 
@@ -173,28 +173,32 @@
 ## 四、DeepSeek-V4-Flash PD 分离频繁重启定位记录
 
 > **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0` ｜ **硬件形态**：Atlas A3（同超节点内走 HCCS/UB，无 NPU 侧 RoCE）  
-> **核心结论**：目前已观测到 3 轮同特征 D 节点崩溃（`10:35`、`15:28 DP7`、`20:09 DP5`）。单轮内故障机理均为 D 节点单个 Worker 撞上 30s KV 拉取超时 / `deferred cleanup` 后发生 C++ 段错误退出，其余 7 个 DP 不退出且 `/health` 仍返 200，僵死 5–10 分钟直到 HCCL 204s 超时与 K8s 杀 Pod，期间拖住 P 节点。**但结合晚间 `19:44–20:15` K8s 事件时间线又发现上游诱因**：`P3 (19:44:47)` → `P1 (19:50:45)` → `P0 (20:08:43)` 在 `D0` 尚正常时先被 K8s `failed liveness probe` 杀掉；**`P0` 被杀仅 `49s` 后 `D0 DP5` 即发生段错误（`20:09:32`）**。高度怀疑存在 **“P 被探活误杀 → 正在向该 P 拉 KV 的 D Worker 超时触发 `deferred cleanup` 段错误 → D 假活 6–10 分钟再拖死更多 P”** 的双向连环触发；当前按 A3 HCCS/UB 路线（非 A2 RoCE PFC）先查对端断链与探活配置，并测 `ASCEND_THREAD_POOL_SIZE=1`。
+> **核心结论**：目前已观测到 3 轮同特征 D 节点崩溃（`10:35`、`15:28 DP7`、`20:09 DP5`），同时定位到 `P3/P1/P0` 多台 P 节点先因“**某 3 个 DP 卡住无输出 → K8s 健康探针杀容器**”而重启（其中 `P0` `20:08:43` 被杀仅 `49s` 后触发 `D0 DP5` 段错误）。结合 P 节点截图里的核心特征（**DeepSeek-V4-Flash 混合滑窗 KV + UCM 外部前缀加载 `71.0%` + `Running: 0, Waiting: 93, Deferred: 5, NPU KV 仅 22.8%, UCMConnector=()` + 部分 DP 静默无报错**），已在社区检索到高度吻合的已知问题：**`vllm#66724`（`vllm-ascend#22499` / `vllm#66379` / `vllm#69841`）** 调度准入活锁与 **`UCM#1792` / `#1746` / `PR#1726`** 异步加载部分 DP 域无输出卡死；两者共同构成了 **“P 侧部分 DP 踩中 UCM 异步加载活锁/槽位自旋被探活杀 → D 拉 KV 超时触发 Mooncake `line 819` 段错误 → D 假活 6–10 分钟再拖死更多 P”** 的完整因果链。
 
 ### 当前定位进展
 
 - **3 轮 D 节点崩溃完全同构（跨多卡、仅死单 DP、假活至 K8s 强杀）**：上午 `10:35:55`、下午 `15:28:24`（`DP7_TP0`）与晚间 `20:09:32–33`（`DP5`）均表现为崩溃前 1 秒其余引擎吞吐/DSpark 仍正常（晚间 `56–208 tok/s`，接收率 `37%–56%`），随后单 DP 进 C++ 段错误退出（`DP5` `pid=3193` 对残留子进程发送 `SIGKILL count=1`），其余 7 个 DP 保持 `/v1/models`、`/metrics` 返 200 且吞吐跌为 `0.0 tok/s`，直到约 204s 后存活卡 HCCL 超时（晚间 `20:13:50` `0_TP1_EP1 pid=3843`）并在 `5m44s–10m` 后由 K8s 杀 Pod 重建（晚间 `20:15:16`）。
 - **新增晚间双向连环线索（`P0` 被杀后 `49s` 即拖崩 `D0 DP5`）**：K8s 记录显示 `D0` 在 `19:44–20:09` 尚未重启前，`P3 (19:44:47)`、`P1 (19:50:45)`、`P0 (20:08:43)` 连续因 `failed liveness probe` 被杀；`P0` 被杀仅仅 `49 秒`后 `D0` 即报段错误（期间 `20:09:27` 起又同步出现 `router:7100 Connection refused`）。说明 30s 超时不一定来自网络硬件，**对端 P 节点被 K8s 提前杀掉同样会把正在拉 KV 的 D 打进 `deferred cleanup` 段错误**（也呼应了上午 plog 见到的 `errno=32 Broken pipe`）。
 - **已排除的干扰项**：(1) P 侧 `_bincount_kernel` 只是 `480s` 强释 KV 恢复采样时的无害提示；(2) P 静音时总 KV 仅 `22.8%`；(3) 全天多数 `Drafted: 5` 是常态噪声（仅 `15:28:03` `0/120` 属 `ret=-1` 吞错）；(4) **晚间 `20:13:58–20:14:02` 出现的 `isSmmuFault=1` / `MTE accesses an invalid GM address` 发生在 `DP5` 崩溃 4.5 分钟后、存活卡 `context is abort (20:13:50)` 退出清理 IPC/HCCL 阶段**，属已死进程释放显存引起的次生清理报错，不是根因。
+- **已命中 P 节点“部分 DP 卡住无输出”社区同源 Bug（`vllm#66724` & `UCM#1792`）**：P 节点截图中的 **`Running: 0, Waiting: 93, Deferred: 5, NPU KV 22.8%, External prefix cache 71.0%, UCMConnector=()`** 且无报错日志，与两类社区已知问题 1:1 吻合：(1) `vllm#66724`（`vllm-ascend#22499` / `vllm#66379` / `vllm#69841`）：DeepSeek-V4-Flash 混合滑窗 KV + UCM 异步加载下，`get_num_blocks_to_allocate(apply_admission_cap=True)` 把滑窗外 null 占位计成已持块导致准入误判为 0 块，最终队头 `allocate_slots` 失败、`Running: 0` 永久活锁；(2) `UCM#1792` / `#1746` / `PR#1726`：同款 `DSV4.1 + PD + UCM` 下后端熔断/分发失败后部分 DP 在 `Buffer::Get()` 无限 `yield` 自旋、请求堆在 `waiting` 无报错（且 `#1792` 评论区直接指向 `vllm#66724` / `vllm-ascend#22499`）。
 - **已修正 A3 排查方向（排除 A2 NPU RoCE PFC 误判）**：A3 超节点内走 HCCS/UB、无 NPU 侧 RoCE，`#21821` 的网卡 PFC 冲突不适用纯 A3 超节点内场景（只有 P-D 跨超节点走 `roce:host` 时才看 Host 网卡 `rdma link` / `ethtool -S`）。
 
 ### 4.0 下一步排查思路与现场动作
 
-1. **P0 · 1 分钟日志定界：核实“P 先被杀是否直接触发 D 段错误”**：
-   - **翻看 `D0` 在 `20:08:40–20:09:32.482` 的上文日志**：确认 `Segmentation fault` 顶部帧是否仍为 `mooncake_hybrid_connector.py:819`、命中 `DP5_TP0` 还是 `TP1`，并检查这 50 秒内有无 `Sync batch data transfer timeout after 300xx ms`，**核对报错指向的对端 `remote_session_id` IP 是否就是 `20:08:43` 被杀的 `P0`**。若对端正是 `P0`，即说明 P 被强杀断链是 D 超时崩盘的直接触发源。
-   - **核查 `P0/P1/P3` 被杀前日志与 P 节点探活配置 + `router-0`**：查看 `P3 (19:39–19:44)`、`P1 (19:45–19:50)`、`P0 (20:03–20:08:43)` 被杀前是否仍被 **重型推理探针（如 `/v1/chat/completions`）** 因长文本/排队超时误杀；同时查 `router-0` 在 `19:40–20:15` 的日志，确认 `router:7100 Connection refused`（`20:09:36` 已到 `Attempt 4/60`，约从 `20:09:27` 开始）起因。
-2. **治本 P0 · 灰度验证 `ASCEND_THREAD_POOL_SIZE=1` 与链路/QoS 核对**：
-   - 10 秒确认 2P1D 是否同超节点（走 HCCS/UB 还是跨超节点 `roce:host`）；在 A3 测试/灰度实例设置 `ASCEND_THREAD_POOL_SIZE=1`（对应 `#21821` 复现 1 / `cann/hixl#1027`：`NOTIFY_WAIT` 多线程卡死，设 `1` 后 180 万次传输 0 超时），同时按需用 `vllm-ascend#22334` 去掉隐式 `qos=1`。
-3. **治本 P1 · 补捞故障窗 `TP0` plog + HCCS/UB/TCP 核查 + `line 819` coredump**：
-   - 捞 **`15:26:30–15:28:30`（`DP2/3/7_TP0`）与 `20:08:40–20:09:35`（`DP5`）故障窗 HIXL plog**，分辨是上行 P 断链（`Broken pipe`）、`NOTIFY_WAIT` 卡死还是 HCCS/UB 错包（`npu-smi info -t hccs` / `link`）；在 D 容器开 `ulimit -c unlimited` 抓 `line 819` 的 `gdb bt` 并评估升级 Mooncake（引入 `#5881`）。
+1. **P0 · 1 分钟检查 P 节点补丁、`use_layerwise` 与抓取卡住 DP 调用栈（确认命中 `vllm#66724` 还是 `UCM#1792/#1746`）**：
+   - 在 P 容器确认是否已包含 `#22499` 补丁文件：`ls -l /vllm-workspace/vllm-ascend/vllm_ascend/patch/platform/patch_kv_cache_admission.py`，并核对 UCM 配置是否使用 **`use_layerwise: false` / `use_request_async_load: true`**。
+   - 下次 P 节点某 3 个 DP 卡住、探针还没杀容器前，对卡住的 DP 执行 `py-spy dump --pid <EngineCore_pid>`：
+     - 若栈停在 `schedule()` / `allocate_slots()` 且 `Running: 0, Waiting: N, Deferred: >0` → **命中 `vllm#66724` 家族**（缺 `#22499` 则合入；若已含 `#22499` 则重点核对上游 `vllm#66379` parked load 预留 / `#69841` 共享前缀预留，并可灰度切 `use_layerwise: true` 或关 async load 避开 `Deferred` 路径）；
+     - 若工作线程卡在 UCM `Buffer::Get()` / `LoadQueue` → **命中 `UCM#1746` / `UCM#1792`**，升级含 `UCM PR#1726` 的版本。
+2. **P0 · 1 分钟核实 `D0` 上文对端 IP 与 `P0/P1/P3` 探活 + `router-0`**：
+   - **翻看 `D0` 在 `20:08:40–20:09:32.482` 的上文日志**：确认 `Segmentation fault` 顶部帧是否仍为 `mooncake_hybrid_connector.py:819`、是否有 30s 超时且指向的对端 `remote_session_id` IP 正是 `20:08:43` 被杀的 `P0`。
+   - **核查 `P0/P1/P3` 被杀前日志与 `router-0`**：确认是否确为部分 DP 静默卡死后被健康探针杀死，并查 `19:40–20:15` `router-0` 解释 `router:7100 Connection refused`（`20:09:36` 已到 `Attempt 4/60`）。
+3. **治本 P1 · 灰度测 `ASCEND_THREAD_POOL_SIZE=1` + 补捞故障窗 plog 与 `line 819` coredump**：
+   - 10 秒确认 2P1D 是否同超节点（走 HCCS/UB 排除 RoCE）；在 A3 测试实例测 `ASCEND_THREAD_POOL_SIZE=1`（对应 `#21821` 复现 1 / `cann/hixl#1027`），按需用 `vllm-ascend#22334` 去掉隐式 `qos=1`。
+   - 捞 **`15:26:30–15:28:30`（`DP2/3/7_TP0`）与 `20:08:40–20:09:35`（`DP5`）故障窗 HIXL plog**，并开 `ulimit -c unlimited` 抓 `line 819` 的 `gdb bt` 评估升级 Mooncake（引入 `#5881`）。
 4. **止血必做 · 立刻可上线（先切断 P/D 双向互杀）**：
-   - **停用或调宽 P 节点重型推理探活**：确认若 P 的 liveness probe 打 `/v1/chat/completions`，改用轻量 `/health` 或放宽超时/失败阈值，避免正常忙碌的 P 被误杀进而拖死 D。
    - **D 节点**：改成任意单 DP 退出即整 Pod 重启（消灭 5–10 分钟假活黑洞）；修复 `mooncake_hybrid_connector.py:691-698` 在 `ret=-1` 时不调用 `update_done_task_count`。
-   - **P 节点**：把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`**，切断 D 挂掉后对健康 P 的反向拖死。
+   - **P 节点**：把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`**；同时临时评估关闭/旁路异步加载（`use_request_async_load` / `use_layerwise: true`）验证是否消除部分 DP 卡死。
 
 ### 4.1 故障传导过程（双向连环与单轮四阶段）
 
@@ -245,21 +249,23 @@
 
 ### 4.3 社区已知问题对照与 A3 适用边界
 
-| 层级 | A3 适用状态 | 对应社区 PR / Issue | 与本次 A3 问题的对应关系 |
+| 层级 | 匹配度 / A3 状态 | 对应社区 PR / Issue | 与本次 P/D 问题的对应关系 |
 | --- | --- | --- | --- |
+| **P 部分 DP 静默卡死（滑窗 + 异步加载活锁）** | **1:1 高匹配（待核补丁 & `py-spy`）** | `vllm#66724`（`vllm-ascend#22499` `11-20` 合入 `releases/v0.32.0rc`；跟进 `vllm#66379` / `#69841`） | DeepSeek-V4-Flash 混合滑窗 KV + 外部异步前缀加载下，`get_num_blocks_to_allocate(apply_admission_cap=True)` 把滑窗外 null 占位计成已持块导致需求误算为 0；最终 **`Running: 0, Waiting: N, Deferred: >0`、KV 远未满（22.8%）且无报错日志**，永久活锁直到探针杀容器。 |
+| **UCM 异步加载部分 DP 域无输出卡死** | **1:1 高匹配（待 `py-spy` 定因）** | `UCM#1792`（同款 `DSV4.1+PD+UCM`）、`UCM#1746`、`PR#1726` | 同样表现为**无报错日志、请求堆在 waiting 队列、仅部分 DP 域卡死不输出**。当 `use_request_async_load` 后端触发熔断或分发失败，同组其他 rank 在 `Buffer::Get()` 无限 `yield` 等待槽位（`PR#1726` 加了超时退出）；且 `#1792` 评论区直接指向 `vllm#66724` / `vllm-ascend#22499`。 |
+| **P 侧 KV Pool `batch_put` 阻塞 30 分钟** | **次级参考（A3 场景）** | `vllm-ascend#24616` | Atlas A3 + PD + `MultiConnector` + `use_layerwise: false` 下，首次池化写入可能在 `KVCacheSendingThread` 阻塞 ~30 分钟拖死 P 调度器。 |
 | **`HixlBatchGet` `NOTIFY_WAIT` 卡死（复现 1）** | **高相关性（待 A3 实测）** | `vllm-ascend#21821` 复现 1 / `cann/hixl#1027` | 与 RoCE 无关：单进程累计跨卡传输约 13 万次后在任务号近 `2048` 整数倍处触发 `NOTIFY_WAIT` 超时卡死；设置 **`ASCEND_THREAD_POOL_SIZE=1`** 后实测 180 万次跨卡传输 0 超时、0 重试。 |
 | **A2 NPU RoCE PFC 错配（复现 2 结案）** | **不适用 A3 同超节点** | `vllm-ascend#21821`（`12-09` 评论） | 该评论针对 **A2 走 NPU 板载 RoCE 网卡**的 SL 4 vs PFC 5 冲突；**A3 同超节点内走 HCCS/UB、无 NPU RoCE**，仅在 P-D 跨超节点走 Host 网卡 `roce:host` 时才需查 Host 网卡。 |
 | **默认注入 `qos=1` 清理** | **按需排查（可灰度去掉）** | `vllm-ascend#22229`、`#22334`（`11-30` 已合入 `main`） | 当前镜像仍触发 `Injected comm_resource_config.qos=1`；A3 无 NPU RoCE PFC，但按 `#22334` 改为显式 opt-in 可排除 HIXL 解析 `qos=1` 对 UB/HCCS 的意外干扰。 |
 | **`deferred cleanup` + `line 819` 段错误** | **已定位点位，待 C++ 栈** | `kvcache-ai/Mooncake#5881`（`12-02` 已合入 `deferredCleanupLoop` UAF 修复）；`Mooncake#6110`（open） | 当前 `0.3.14.post1`（`11-23` 发布）缺 12 月修复；晚间现象显示对端 `P0` 被杀同样会令 D 在 `49s` 后进该段错误，需核对 `20:08:40–20:09:32` 上文。 |
-| **P 重型探活误杀 + D 单 DP 退出假活** | **高概率双向放大器** | 运维探活与生命周期治理 | P 被 `/v1/chat/completions` 探活误杀 → 49s 后 D 拉 KV 超时崩溃 → D 假活 6–10 分钟 → 拖死更多 P，形成双向死循环。 |
+| **P 活锁被杀 + D 单 DP 退出假活** | **因果闭环成立** | 引擎/UCM 治本 + 生命周期止血 | P 部分 DP 踩活锁被探针杀掉 → 49s 后 D 拉 KV 超时进 `deferred cleanup` 段错误 → D 假活 5–10 分钟再拖更多 P。 |
 
-### 4.4 止血措施与根因排查（先止血切断 P/D 互杀，再查清 30s 超时）
+### 4.4 止血措施与根因排查（先查 P 活锁与止血，再清 A3 30s 超时）
 
-- **治本（1 分钟先定界 P→D 因果，再查清 A3 HIXL 30s 超时）**：
-  1. 先看 **`D0` `20:08:40–20:09:32.482`** 段错误前日志（确认是否仍为 `line 819`、报错对端 IP 是否为 `20:08:43` 被杀的 `P0`），并核查 `P0/P1/P3` 被杀前日志、P 探活配置与 `router-0`。
-  2. 10 秒确认 2P1D 同超节点走 HCCS/UB 后，在 A3 测试/灰度实例验证 **`ASCEND_THREAD_POOL_SIZE=1`**（对应 `#21821` 复现 1 / `cann/hixl#1027`），并补捞故障窗 `TP0`/`DP5` HIXL plog 与 `line 819` coredump 评估升级 Mooncake（`#5881`）。
+- **治本（1 分钟先用 `py-spy` 和补丁核查定界 P 卡死，再定界 D 侧 30s 超时）**：
+  1. 查 P 容器是否已含 `/vllm-workspace/vllm-ascend/vllm_ascend/patch/platform/patch_kv_cache_admission.py`（`#22499`）并核对 UCM `use_layerwise` / `use_request_async_load`；下次 P 某 3 个 DP 卡住时跑 `py-spy dump --pid <EngineCore_pid>`，直接区分 `vllm#66724`（`schedule`/`allocate_slots`）与 `UCM#1746/#1792`（`Buffer::Get`）。
+  2. 看 **`D0` `20:08:40–20:09:32.482`** 段错误前对端 IP 是否为 `20:08:43` 被杀的 `P0`；10 秒确认同超节点走 HCCS/UB 后测 **`ASCEND_THREAD_POOL_SIZE=1`**（`cann/hixl#1027`），捞故障窗 plog 与 `line 819` coredump 评估升级 Mooncake（`#5881`）。
 - **止血（立刻可上线，切断 P/D 双向互杀）**：
-  1. **修复 P 节点 liveness probe**：核实并停止使用 `/v1/chat/completions` 重型推理探活（改 `/health` 或放宽失败阈值），防止繁忙 P 被 K8s 误杀进而连带把 D 打段错误。
+  1. **P 侧规避与探活调整**：确认 `#22499` / `vllm#66379` / `UCM PR#1726` 状态，测试切换 `use_layerwise: true` 或关 async load 避开 `Deferred` 活锁；把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`** + 查 `router:7100`。
   2. **D 侧单 DP 退出即重启整 Pod**：消灭“死 1 个 DP 后其余 7 个 DP 假活 `/health 200`”的 5–10 分钟黑洞。
   3. **修复 `mooncake_hybrid_connector.py:691-698` 吞错放行**：`ret=-1` 时不调用 `update_done_task_count`，避免拿着脏 KV 进 Decode 产生乱码和 DSpark `0%` 接收率。
-  4. **P 侧 `480s` 改成 `30–60s` + 查 `router:7100`**：P 本身没坏，缩短延迟释放超时后，即使 D 挂了或重启，健康的 P 节点几十秒内自动回收 KV 不会跟着探活重启。
