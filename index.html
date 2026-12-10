@@ -2537,364 +2537,401 @@
       </div>
 
       <div class="diagram-wrap" style="margin-bottom:0;">
-        <svg viewBox="0 0 1120 620" width="100%"
+        <svg viewBox="0 0 1160 660" width="100%"
+          font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif"
           style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
           <title>DSv4 PD Frequent Restarts: Triage, Root Cause and Fix Flowchart</title>
-          <desc>Three-swimlane flowchart showing triage progression, root-cause mechanism, and fix/mitigation tracks.</desc>
+          <desc>Polished three-swimlane flowchart showing triage progression, non-100% KV root cause, and fixes.</desc>
           <defs>
-            <marker id="arr-fl-slate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,1 L7,4 L0,7 Z" fill="#475569" />
+            <filter id="fl-shadow" x="-6%" y="-8%" width="112%" height="122%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07" />
+            </filter>
+            <filter id="fl-lane-shadow" x="-3%" y="-4%" width="106%" height="112%">
+              <feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.04" />
+            </filter>
+            <linearGradient id="grad-navy" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e3a8a" />
+              <stop offset="100%" stop-color="#2563eb" />
+            </linearGradient>
+            <linearGradient id="grad-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9f1239" />
+              <stop offset="100%" stop-color="#e11d48" />
+            </linearGradient>
+            <linearGradient id="grad-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#065f46" />
+              <stop offset="100%" stop-color="#059669" />
+            </linearGradient>
+            <linearGradient id="grad-accent" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#2563eb" />
+              <stop offset="100%" stop-color="#059669" />
+            </linearGradient>
+            <marker id="arr-fl-slate" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#64748b" />
             </marker>
-            <marker id="arr-fl-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,1 L7,4 L0,7 Z" fill="#b91c1c" />
+            <marker id="arr-fl-blue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#2563eb" />
             </marker>
-            <marker id="arr-fl-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,1 L7,4 L0,7 Z" fill="#15803d" />
+            <marker id="arr-fl-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#be123c" />
             </marker>
-            <marker id="arr-fl-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,1 L7,4 L0,7 Z" fill="#1d4ed8" />
+            <marker id="arr-fl-green" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#059669" />
             </marker>
           </defs>
 
-          <rect x="8" y="8" width="1104" height="604" rx="8" fill="#ffffff" stroke="#e5e7eb" />
+          <!-- Outer Canvas -->
+          <rect x="6" y="6" width="1148" height="648" rx="14" fill="#f8fafc" stroke="#e2e8f0" />
 
-          <text x="560" y="30" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a"
+          <!-- Title & Underline Accent -->
+          <text x="580" y="34" font-size="15.5" font-weight="700" text-anchor="middle" fill="#0f172a"
             data-zh="DSv4 PD 频繁重启：定位过程、根因与修复流程"
             data-en="DSv4 PD Frequent Restarts: Triage, Root Cause &amp; Fix Flowchart">DSv4 PD 频繁重启：定位过程、根因与修复流程</text>
+          <rect x="520" y="44" width="120" height="3" rx="1.5" fill="url(#grad-accent)" />
 
           <!-- SWIMLANE 1: TRIAGE -->
-          <rect x="16" y="48" width="1088" height="172" rx="6"
-            fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 3" />
-          <rect x="24" y="56" width="110" height="22" rx="4" fill="#1d4ed8" />
-          <text x="79" y="71" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="1. 定位过程"
-            data-en="1. Triage">1. 定位过程</text>
+          <rect x="20" y="64" width="1120" height="174" rx="10"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-lane-shadow)" />
+          <path d="M 30 64 L 88 64 L 88 238 L 30 238 Q 20 238 20 228 L 20 74 Q 20 64 30 64 Z"
+            fill="url(#grad-navy)" />
+          <text x="54" y="136" font-size="14" font-weight="700" text-anchor="middle" fill="#93c5fd">01</text>
+          <text x="54" y="156" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="定位过程" data-en="Triage">定位过程</text>
+          <text x="54" y="172" font-size="8.8" text-anchor="middle" fill="#dbeafe"
+            data-zh="排查脉络" data-en="Trace">排查脉络</text>
 
           <!-- Start Pill -->
-          <rect x="26" y="110" width="112" height="48" rx="24" fill="#1e3a8a" />
-          <text x="82" y="131" font-size="10.8" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="业务现象"
-            data-en="Symptom">业务现象</text>
-          <text x="82" y="147" font-size="9.4" text-anchor="middle" fill="#dbeafe"
-            data-zh="P/D 频繁重启"
-            data-en="P/D restarts">P/D 频繁重启</text>
+          <rect x="104" y="104" width="104" height="52" rx="26"
+            fill="url(#grad-navy)" filter="url(#fl-shadow)" />
+          <text x="156" y="127" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="业务现象" data-en="Symptom">业务现象</text>
+          <text x="156" y="144" font-size="9.3" text-anchor="middle" fill="#dbeafe"
+            data-zh="P/D 频繁重启" data-en="P/D restarts">P/D 频繁重启</text>
 
-          <path d="M 138 134 L 162 134" fill="none" stroke="#475569" stroke-width="1.6"
+          <path d="M 208 130 L 230 130" fill="none" stroke="#64748b" stroke-width="1.6"
             marker-end="url(#arr-fl-slate)" />
 
-          <!-- Node 1 -->
-          <rect x="164" y="104" width="144" height="60" rx="6"
-            fill="#ffffff" stroke="#dc2626" stroke-width="1.5" />
-          <text x="236" y="128" font-size="10.5" font-weight="700" text-anchor="middle" fill="#b91c1c"
-            data-zh="白天先查 D 节点"
-            data-en="Day: Check D Node">白天先查 D 节点</text>
-          <text x="236" y="147" font-size="9.3" text-anchor="middle" fill="#475569"
-            data-zh="TP0 超时 + L819 段错"
-            data-en="TP0 timeout + L819">TP0 超时 + L819 段错</text>
+          <!-- Card 1 -->
+          <rect x="232" y="100" width="138" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 233 104.5 C 233 101.5 235.5 100 240 100 L 362 100 C 366.5 100 369 101.5 369 104.5 Z"
+            fill="#e11d48" />
+          <text x="301" y="126" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="白天先查 D 节点" data-en="Day: Check D Node">白天先查 D 节点</text>
+          <text x="301" y="145" font-size="9.2" text-anchor="middle" fill="#475569"
+            data-zh="TP0 超时 + L819" data-en="TP0 timeout + L819">TP0 超时 + L819</text>
 
-          <path d="M 308 134 L 330 134" fill="none" stroke="#475569" stroke-width="1.6"
+          <path d="M 370 130 L 392 130" fill="none" stroke="#64748b" stroke-width="1.6"
             marker-end="url(#arr-fl-slate)" />
 
           <!-- Diamond 1 -->
-          <polygon points="386,96 440,134 386,172 332,134"
-            fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
-          <text x="386" y="130" font-size="9.6" font-weight="700" text-anchor="middle" fill="#92400e"
-            data-zh="A3 有 RoCE"
-            data-en="A3 RoCE">A3 有 RoCE</text>
-          <text x="386" y="144" font-size="9.6" font-weight="700" text-anchor="middle" fill="#92400e"
-            data-zh="PFC 冲突？"
-            data-en="PFC issue?">PFC 冲突？</text>
+          <polygon points="444,94 494,130 444,166 394,130"
+            fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6" filter="url(#fl-shadow)" />
+          <text x="444" y="126" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e"
+            data-zh="A3 有 RoCE" data-en="A3 RoCE">A3 有 RoCE</text>
+          <text x="444" y="140" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e"
+            data-zh="PFC 冲突？" data-en="PFC issue?">PFC 冲突？</text>
 
-          <!-- Diamond 1 Down Branch -->
-          <path d="M 386 172 L 386 184" fill="none" stroke="#475569" stroke-width="1.5"
+          <!-- Diamond 1 Down -->
+          <path d="M 444 166 L 444 194" fill="none" stroke="#64748b" stroke-width="1.5"
             marker-end="url(#arr-fl-slate)" />
-          <text x="396" y="181" font-size="8.8" font-weight="600" fill="#64748b"
+          <rect x="432" y="171" width="24" height="15" rx="7.5" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="444" y="182" font-size="8.6" font-weight="700" text-anchor="middle" fill="#64748b"
             data-zh="否" data-en="No">否</text>
-          <rect x="312" y="186" width="148" height="24" rx="12"
-            fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
-          <text x="386" y="202" font-size="9.2" font-weight="600" text-anchor="middle" fill="#334155"
-            data-zh="排除（A3 走 HCCS/UB）"
-            data-en="No (A3 uses HCCS/UB)">排除（A3 走 HCCS/UB）</text>
+          <rect x="372" y="196" width="144" height="26" rx="13"
+            fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.1" />
+          <text x="444" y="213" font-size="9.1" font-weight="600" text-anchor="middle" fill="#334155"
+            data-zh="排除（A3 走 HCCS/UB）" data-en="No (A3 HCCS/UB)">排除（A3 走 HCCS/UB）</text>
 
-          <!-- Diamond 1 Right Branch -->
-          <path d="M 440 134 L 476 134" fill="none" stroke="#1d4ed8" stroke-width="1.6"
+          <!-- Diamond 1 Right -->
+          <path d="M 494 130 L 534 130" fill="none" stroke="#2563eb" stroke-width="1.6"
             marker-end="url(#arr-fl-blue)" />
-          <text x="458" y="126" font-size="8.6" font-weight="600" text-anchor="middle" fill="#1d4ed8"
+          <rect x="497" y="110" width="34" height="15" rx="7.5" fill="#eff6ff" stroke="#bfdbfe" />
+          <text x="514" y="121" font-size="8.4" font-weight="700" text-anchor="middle" fill="#1d4ed8"
             data-zh="查 K8s" data-en="K8s">查 K8s</text>
 
-          <!-- Node 2 -->
-          <rect x="478" y="104" width="150" height="60" rx="6"
-            fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="553" y="128" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="晚间 K8s 事件"
-            data-en="Evening K8s Events">晚间 K8s 事件</text>
-          <text x="553" y="147" font-size="9.3" text-anchor="middle" fill="#334155"
-            data-zh="P3/P1/P0 先被杀"
-            data-en="P3/P1/P0 killed first">P3/P1/P0 先被杀</text>
+          <!-- Card 2 -->
+          <rect x="536" y="100" width="138" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 537 104.5 C 537 101.5 539.5 100 544 100 L 666 100 C 670.5 100 673 101.5 673 104.5 Z"
+            fill="#2563eb" />
+          <text x="605" y="126" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="晚间 K8s 事件" data-en="Evening K8s">晚间 K8s 事件</text>
+          <text x="605" y="145" font-size="9.2" text-anchor="middle" fill="#475569"
+            data-zh="P3/P1/P0 先被杀" data-en="P3/P1/P0 killed first">P3/P1/P0 先被杀</text>
 
-          <path d="M 628 134 L 650 134" fill="none" stroke="#1d4ed8" stroke-width="1.6"
+          <path d="M 674 130 L 696 130" fill="none" stroke="#2563eb" stroke-width="1.6"
             marker-end="url(#arr-fl-blue)" />
 
           <!-- Diamond 2 -->
-          <polygon points="708,96 764,134 708,172 652,134"
-            fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="708" y="137" font-size="9.6" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="UCM 有报错？"
-            data-en="UCM errors?">UCM 有报错？</text>
+          <polygon points="748,94 798,130 748,166 698,130"
+            fill="#eff6ff" stroke="#2563eb" stroke-width="1.6" filter="url(#fl-shadow)" />
+          <text x="748" y="133" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+            data-zh="UCM 有报错？" data-en="UCM errs?">UCM 有报错？</text>
 
-          <!-- Diamond 2 Down Branch -->
-          <path d="M 708 172 L 708 184" fill="none" stroke="#475569" stroke-width="1.5"
+          <!-- Diamond 2 Down -->
+          <path d="M 748 166 L 748 194" fill="none" stroke="#64748b" stroke-width="1.5"
             marker-end="url(#arr-fl-slate)" />
-          <text x="718" y="181" font-size="8.8" font-weight="600" fill="#64748b"
+          <rect x="736" y="171" width="24" height="15" rx="7.5" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="748" y="182" font-size="8.6" font-weight="700" text-anchor="middle" fill="#64748b"
             data-zh="否" data-en="No">否</text>
-          <rect x="634" y="186" width="148" height="24" rx="12"
-            fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
-          <text x="708" y="202" font-size="9.2" font-weight="600" text-anchor="middle" fill="#334155"
-            data-zh="排除 UCM (0.10.0)"
-            data-en="Skip UCM (0.10.0)">排除 UCM (0.10.0)</text>
+          <rect x="678" y="196" width="140" height="26" rx="13"
+            fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.1" />
+          <text x="748" y="213" font-size="9.1" font-weight="600" text-anchor="middle" fill="#334155"
+            data-zh="排除 UCM (0.10.0)" data-en="Skip UCM (0.10)">排除 UCM (0.10.0)</text>
 
-          <!-- Diamond 2 Right Branch -->
-          <path d="M 764 134 L 798 134" fill="none" stroke="#1d4ed8" stroke-width="1.6"
+          <!-- Diamond 2 Right -->
+          <path d="M 798 130 L 838 130" fill="none" stroke="#2563eb" stroke-width="1.6"
             marker-end="url(#arr-fl-blue)" />
-          <text x="780" y="126" font-size="8.6" font-weight="600" text-anchor="middle" fill="#1d4ed8"
-            data-zh="无报错" data-en="None">无报错</text>
+          <rect x="801" y="110" width="34" height="15" rx="7.5" fill="#eff6ff" stroke="#bfdbfe" />
+          <text x="818" y="121" font-size="8.4" font-weight="700" text-anchor="middle" fill="#1d4ed8"
+            data-zh="无报错" data-en="Clean">无报错</text>
 
-          <!-- Node 3 -->
-          <rect x="800" y="104" width="146" height="60" rx="6"
-            fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="873" y="128" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="P 某 3 个 DP 卡住"
-            data-en="3 P DPs Stuck">P 某 3 个 DP 卡住</text>
-          <text x="873" y="147" font-size="9.3" text-anchor="middle" fill="#334155"
-            data-zh="Running:0 · 无日志"
-            data-en="Running:0 · No logs">Running:0 · 无日志</text>
+          <!-- Card 3 -->
+          <rect x="840" y="100" width="134" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 841 104.5 C 841 101.5 843.5 100 848 100 L 966 100 C 970.5 100 973 101.5 973 104.5 Z"
+            fill="#2563eb" />
+          <text x="907" y="126" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="P 某 3 个 DP 卡住" data-en="3 P DPs Stuck">P 某 3 个 DP 卡住</text>
+          <text x="907" y="145" font-size="9.2" text-anchor="middle" fill="#475569"
+            data-zh="Running:0 · 无日志" data-en="Running:0 · Silent">Running:0 · 无日志</text>
 
-          <path d="M 946 134 L 968 134" fill="none" stroke="#15803d" stroke-width="1.8"
+          <path d="M 974 130 L 996 130" fill="none" stroke="#059669" stroke-width="1.8"
             marker-end="url(#arr-fl-green)" />
 
-          <!-- Node 4 -->
-          <rect x="970" y="104" width="124" height="60" rx="6" fill="#15803d" />
-          <text x="1032" y="128" font-size="10.8" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="确认根因"
-            data-en="Root Cause">确认根因</text>
-          <text x="1032" y="147" font-size="9.2" text-anchor="middle" fill="#dcfce7"
-            data-zh="vllm#66724 / #22499"
-            data-en="vllm#66724 / #22499">vllm#66724 / #22499</text>
+          <!-- Milestone Card 4 -->
+          <rect x="998" y="100" width="124" height="60" rx="8"
+            fill="url(#grad-emerald)" filter="url(#fl-shadow)" />
+          <text x="1060" y="126" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="确认根因" data-en="Root Cause">确认根因</text>
+          <text x="1060" y="145" font-size="9.2" text-anchor="middle" fill="#d1fae5"
+            data-zh="vllm#66724 / #22499" data-en="vllm#66724 / #22499">vllm#66724 / #22499</text>
 
-          <!-- Connector Lane 1 -> Lane 2 -->
-          <path d="M 560 220 L 560 232" fill="none" stroke="#475569" stroke-width="1.8"
+          <!-- Transition 1 -> 2 -->
+          <path d="M 580 238 L 580 266" fill="none" stroke="#64748b" stroke-width="1.6"
             marker-end="url(#arr-fl-slate)" />
+          <rect x="524" y="242" width="112" height="20" rx="10"
+            fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+          <text x="580" y="255" font-size="8.9" font-weight="600" text-anchor="middle" fill="#475569"
+            data-zh="根因机理" data-en="Root Cause">根因机理</text>
 
           <!-- SWIMLANE 2: ROOT CAUSE -->
-          <rect x="16" y="234" width="1088" height="166" rx="6"
-            fill="#fffafa" stroke="#fecaca" stroke-width="1.2" stroke-dasharray="5 3" />
-          <rect x="24" y="242" width="110" height="22" rx="4" fill="#b91c1c" />
-          <text x="79" y="257" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="2. 根因分析"
-            data-en="2. Root Cause">2. 根因分析</text>
+          <rect x="20" y="268" width="1120" height="170" rx="10"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-lane-shadow)" />
+          <path d="M 30 268 L 88 268 L 88 438 L 30 438 Q 20 438 20 428 L 20 278 Q 20 268 30 268 Z"
+            fill="url(#grad-crimson)" />
+          <text x="54" y="338" font-size="14" font-weight="700" text-anchor="middle" fill="#fecdd3">02</text>
+          <text x="54" y="358" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="根因分析" data-en="Cause">根因分析</text>
+          <text x="54" y="374" font-size="8.8" text-anchor="middle" fill="#ffe4e6"
+            data-zh="触发链路" data-en="Trigger">触发链路</text>
 
-          <!-- Node A -->
-          <rect x="26" y="282" width="164" height="64" rx="6"
-            fill="#ffffff" stroke="#d97706" stroke-width="1.5" />
-          <text x="108" y="302" font-size="10.3" font-weight="700" text-anchor="middle" fill="#92400e"
-            data-zh="外部加载长前缀"
-            data-en="Load Long Prefix">外部加载长前缀</text>
-          <text x="108" y="319" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="滑窗前段填 null_block"
-            data-en="Fills null_block slots">滑窗前段填 null_block</text>
-          <text x="108" y="335" font-size="8.9" text-anchor="middle" fill="#64748b"
-            data-zh="(0 字节空占位)"
-            data-en="(0B placeholder)">(0 字节空占位)</text>
+          <!-- Card A -->
+          <rect x="104" y="296" width="152" height="68" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 105 300.5 C 105 297.5 107.5 296 112 296 L 248 296 C 252.5 296 255 297.5 255 300.5 Z"
+            fill="#d97706" />
+          <text x="180" y="319" font-size="10.2" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="外部加载长前缀" data-en="Load Long Prefix">外部加载长前缀</text>
+          <text x="180" y="336" font-size="9" text-anchor="middle" fill="#334155"
+            data-zh="滑窗前段填 null_block" data-en="Fills null_block slots">滑窗前段填 null_block</text>
+          <text x="180" y="352" font-size="8.6" text-anchor="middle" fill="#64748b"
+            data-zh="(0 字节空占位)" data-en="(0B placeholder)">(0 字节空占位)</text>
 
-          <path d="M 190 314 L 214 314" fill="none" stroke="#b91c1c" stroke-width="1.6"
+          <path d="M 256 330 L 278 330" fill="none" stroke="#be123c" stroke-width="1.6"
             marker-end="url(#arr-fl-red)" />
 
-          <!-- Node B -->
-          <rect x="216" y="282" width="170" height="64" rx="6"
-            fill="#ffffff" stroke="#dc2626" stroke-width="1.5" />
-          <text x="301" y="302" font-size="10.3" font-weight="700" text-anchor="middle" fill="#b91c1c"
-            data-zh="显存扣减算错"
-            data-en="Wrong VRAM Count">显存扣减算错</text>
-          <text x="301" y="319" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="空占位+共享块当真显存"
-            data-en="Counts null+shared as real">空占位+共享块当真显存</text>
-          <text x="301" y="335" font-size="8.9" font-weight="600" text-anchor="middle" fill="#b91c1c"
-            data-zh="需求误算为 0"
-            data-en="Needed miscomputed as 0">需求误算为 0</text>
+          <!-- Card B -->
+          <rect x="280" y="296" width="160" height="68" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 281 300.5 C 281 297.5 283.5 296 288 296 L 432 296 C 436.5 296 439 297.5 439 300.5 Z"
+            fill="#e11d48" />
+          <text x="360" y="319" font-size="10.2" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="显存扣减算错" data-en="Wrong VRAM Count">显存扣减算错</text>
+          <text x="360" y="336" font-size="9" text-anchor="middle" fill="#334155"
+            data-zh="空占位+共享块当真显存" data-en="Null+shared treated as real">空占位+共享块当真显存</text>
+          <text x="360" y="352" font-size="8.6" font-weight="600" text-anchor="middle" fill="#be123c"
+            data-zh="准入需求误算为 0" data-en="Needed miscomputed as 0">准入需求误算为 0</text>
 
-          <path d="M 386 314 L 410 314" fill="none" stroke="#b91c1c" stroke-width="1.6"
+          <path d="M 440 330 L 462 330" fill="none" stroke="#be123c" stroke-width="1.6"
             marker-end="url(#arr-fl-red)" />
 
-          <!-- Node C -->
-          <rect x="412" y="282" width="150" height="64" rx="6"
-            fill="#ffffff" stroke="#dc2626" stroke-width="1.5" />
-          <text x="487" y="305" font-size="10.3" font-weight="700" text-anchor="middle" fill="#b91c1c"
-            data-zh="空闲显存被抢光"
-            data-en="Free Pool Drained">空闲显存被抢光</text>
-          <text x="487" y="325" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="后续请求占满物理块"
-            data-en="Later reqs take blocks">后续请求占满物理块</text>
+          <!-- Card C (Corrected: does not require 100% KV full) -->
+          <rect x="464" y="296" width="144" height="68" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 465 300.5 C 465 297.5 467.5 296 472 296 L 600 296 C 604.5 296 607 297.5 607 300.5 Z"
+            fill="#e11d48" />
+          <text x="536" y="319" font-size="10" font-weight="700" text-anchor="middle" fill="#0f172a"
+            data-zh="空闲块低于实分需求" data-en="Free &lt; Real Alloc">空闲块低于实分需求</text>
+          <text x="536" y="336" font-size="8.9" font-weight="600" text-anchor="middle" fill="#be123c"
+            data-zh="无需 100% 满" data-en="No 100% KV Needed">无需 100% 满</text>
+          <text x="536" y="352" font-size="8.5" text-anchor="middle" fill="#475569"
+            data-zh="够误算值不够实际分配" data-en="Admit passes, alloc fails">够误算值不够实际分配</text>
 
-          <path d="M 562 314 L 584 314" fill="none" stroke="#b91c1c" stroke-width="1.6"
+          <path d="M 608 330 L 630 330" fill="none" stroke="#be123c" stroke-width="1.6"
             marker-end="url(#arr-fl-red)" />
 
           <!-- Diamond 3 -->
-          <polygon points="646,274 706,314 646,354 586,314"
-            fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" />
-          <text x="646" y="310" font-size="9.6" font-weight="700" text-anchor="middle" fill="#991b1b"
-            data-zh="队头加载完"
-            data-en="Head Gets">队头加载完</text>
-          <text x="646" y="324" font-size="9.6" font-weight="700" text-anchor="middle" fill="#991b1b"
-            data-zh="能分到块？"
-            data-en="Blocks?">能分到块？</text>
+          <polygon points="684,292 736,330 684,368 632,330"
+            fill="#fff1f2" stroke="#be123c" stroke-width="1.6" filter="url(#fl-shadow)" />
+          <text x="684" y="326" font-size="9.5" font-weight="700" text-anchor="middle" fill="#9f1239"
+            data-zh="队头加载完" data-en="Head Gets">队头加载完</text>
+          <text x="684" y="340" font-size="9.5" font-weight="700" text-anchor="middle" fill="#9f1239"
+            data-zh="能分到块？" data-en="Blocks?">能分到块？</text>
 
-          <!-- Diamond 3 Down Branch -->
-          <path d="M 646 354 L 646 367" fill="none" stroke="#b91c1c" stroke-width="1.5"
+          <!-- Diamond 3 Down -->
+          <path d="M 684 368 L 684 394" fill="none" stroke="#be123c" stroke-width="1.5"
             marker-end="url(#arr-fl-red)" />
-          <text x="656" y="363" font-size="8.8" font-weight="600" fill="#b91c1c"
+          <rect x="672" y="372" width="24" height="15" rx="7.5" fill="#fff1f2" stroke="#fda4af" />
+          <text x="684" y="383" font-size="8.6" font-weight="700" text-anchor="middle" fill="#be123c"
             data-zh="否" data-en="No">否</text>
-          <rect x="568" y="369" width="156" height="22" rx="11"
-            fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" />
-          <text x="646" y="384" font-size="9.1" font-weight="600" text-anchor="middle" fill="#991b1b"
-            data-zh="队头反复 break 卡死"
-            data-en="Head breaks in FCFS loop">队头反复 break 卡死</text>
+          <rect x="606" y="396" width="156" height="26" rx="13"
+            fill="#fff1f2" stroke="#fda4af" stroke-width="1.1" />
+          <text x="684" y="413" font-size="9" font-weight="600" text-anchor="middle" fill="#9f1239"
+            data-zh="队头反复 break 卡死" data-en="Head breaks in FCFS loop">队头反复 break 卡死</text>
 
-          <!-- Diamond 3 Right Branch -->
-          <path d="M 706 314 L 740 314" fill="none" stroke="#b91c1c" stroke-width="1.6"
+          <!-- Diamond 3 Right -->
+          <path d="M 736 330 L 776 330" fill="none" stroke="#be123c" stroke-width="1.6"
             marker-end="url(#arr-fl-red)" />
-          <text x="723" y="306" font-size="8.6" font-weight="600" text-anchor="middle" fill="#b91c1c"
+          <rect x="741" y="310" width="30" height="15" rx="7.5" fill="#fff1f2" stroke="#fda4af" />
+          <text x="756" y="321" font-size="8.4" font-weight="700" text-anchor="middle" fill="#be123c"
             data-zh="活锁" data-en="Hang">活锁</text>
 
-          <!-- Node D -->
-          <rect x="742" y="282" width="156" height="64" rx="6"
-            fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" />
-          <text x="820" y="305" font-size="10.3" font-weight="700" text-anchor="middle" fill="#991b1b"
-            data-zh="P 节点卡死被杀"
-            data-en="P Stuck &amp; Killed">P 节点卡死被杀</text>
-          <text x="820" y="325" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="无报错 · 探活超时重启"
-            data-en="No errors · Probe kills P">无报错 · 探活超时重启</text>
+          <!-- Card D -->
+          <rect x="778" y="296" width="150" height="68" rx="8"
+            fill="#fff1f2" stroke="#fecdd3" filter="url(#fl-shadow)" />
+          <path d="M 779 300.5 C 779 297.5 781.5 296 786 296 L 920 296 C 924.5 296 927 297.5 927 300.5 Z"
+            fill="#be123c" />
+          <text x="853" y="325" font-size="10.3" font-weight="700" text-anchor="middle" fill="#881337"
+            data-zh="P 节点卡死被杀" data-en="P Stuck &amp; Killed">P 节点卡死被杀</text>
+          <text x="853" y="346" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="静音无日志 · 探活重启" data-en="Silent · Probe kills P">静音无日志 · 探活重启</text>
 
-          <path d="M 898 314 L 922 314" fill="none" stroke="#b91c1c" stroke-width="1.6"
+          <path d="M 928 330 L 950 330" fill="none" stroke="#be123c" stroke-width="1.6"
             marker-end="url(#arr-fl-red)" />
 
-          <!-- Node E -->
-          <rect x="924" y="282" width="170" height="64" rx="6" fill="#b91c1c" />
-          <text x="1009" y="305" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="49s 后 D 节点崩"
-            data-en="49s Later D Crashes">49s 后 D 节点崩</text>
-          <text x="1009" y="325" font-size="9.1" text-anchor="middle" fill="#fee2e2"
-            data-zh="DP5 段错 · 其余 DP 假活"
-            data-en="DP5 segfault · 7 DPs stall">DP5 段错 · 其余 DP 假活</text>
+          <!-- Card E -->
+          <rect x="952" y="296" width="170" height="68" rx="8"
+            fill="url(#grad-crimson)" filter="url(#fl-shadow)" />
+          <text x="1037" y="324" font-size="10.6" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="49s 后 D 节点崩" data-en="49s Later D Crashes">49s 后 D 节点崩</text>
+          <text x="1037" y="345" font-size="9" text-anchor="middle" fill="#ffe4e6"
+            data-zh="DP5 段错 · 其余 DP 假活" data-en="DP5 segfault · 7 DPs stall">DP5 段错 · 其余 DP 假活</text>
 
-          <!-- Connector Lane 2 -> Lane 3 -->
-          <path d="M 560 400 L 560 412" fill="none" stroke="#475569" stroke-width="1.8"
+          <!-- Transition 2 -> 3 -->
+          <path d="M 580 438 L 580 466" fill="none" stroke="#64748b" stroke-width="1.6"
             marker-end="url(#arr-fl-slate)" />
+          <rect x="524" y="442" width="112" height="20" rx="10"
+            fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+          <text x="580" y="455" font-size="8.9" font-weight="600" text-anchor="middle" fill="#475569"
+            data-zh="修复与止血" data-en="Mitigations">修复与止血</text>
 
           <!-- SWIMLANE 3: FIX & MITIGATE -->
-          <rect x="16" y="414" width="1088" height="192" rx="6"
-            fill="#f4fbf7" stroke="#bbf7d0" stroke-width="1.2" stroke-dasharray="5 3" />
-          <rect x="24" y="422" width="122" height="22" rx="4" fill="#15803d" />
-          <text x="85" y="437" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="3. 修复与止血"
-            data-en="3. Fix &amp; Mitigate">3. 修复与止血</text>
+          <rect x="20" y="468" width="1120" height="174" rx="10"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-lane-shadow)" />
+          <path d="M 30 468 L 88 468 L 88 642 L 30 642 Q 20 642 20 632 L 20 478 Q 20 468 30 468 Z"
+            fill="url(#grad-emerald)" />
+          <text x="54" y="540" font-size="14" font-weight="700" text-anchor="middle" fill="#a7f3d0">03</text>
+          <text x="54" y="560" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="修复止血" data-en="Fix">修复止血</text>
+          <text x="54" y="576" font-size="8.8" text-anchor="middle" fill="#d1fae5"
+            data-zh="根治方案" data-en="Actions">根治方案</text>
 
-          <!-- Split Node -->
-          <rect x="26" y="492" width="116" height="56" rx="6" fill="#15803d" />
-          <text x="84" y="516" font-size="10.8" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="修复动作"
-            data-en="Actions">修复动作</text>
-          <text x="84" y="534" font-size="9.2" text-anchor="middle" fill="#dcfce7"
-            data-zh="根治 + 止血"
-            data-en="Root + Mitigate">根治 + 止血</text>
+          <!-- Split Card -->
+          <rect x="104" y="526" width="104" height="58" rx="8"
+            fill="url(#grad-emerald)" filter="url(#fl-shadow)" />
+          <text x="156" y="551" font-size="10.8" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="修复动作" data-en="Actions">修复动作</text>
+          <text x="156" y="569" font-size="9.1" text-anchor="middle" fill="#d1fae5"
+            data-zh="根治 + 止血" data-en="Root + Guard">根治 + 止血</text>
 
-          <!-- Orthogonal Split -->
-          <path d="M 142 520 L 162 520 L 162 478 L 180 478" fill="none" stroke="#15803d" stroke-width="1.6"
-            marker-end="url(#arr-fl-green)" />
-          <path d="M 162 520 L 162 562 L 180 562" fill="none" stroke="#1d4ed8" stroke-width="1.6"
-            marker-end="url(#arr-fl-blue)" />
+          <!-- Smooth Rounded Split -->
+          <path d="M 208 555 L 222 555 Q 230 555 230 547 L 230 521 Q 230 513 238 513 L 254 513"
+            fill="none" stroke="#059669" stroke-width="1.6" marker-end="url(#arr-fl-green)" />
+          <path d="M 208 555 L 222 555 Q 230 555 230 563 L 230 589 Q 230 597 238 597 L 254 597"
+            fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#arr-fl-blue)" />
 
           <!-- Top Track: #22499 Root Fix -->
-          <rect x="182" y="450" width="206" height="56" rx="6"
-            fill="#ffffff" stroke="#16a34a" stroke-width="1.5" />
-          <text x="285" y="473" font-size="10.3" font-weight="700" text-anchor="middle" fill="#15803d"
-            data-zh="修正显存统计"
-            data-en="Fix Block Accounting">修正显存统计</text>
-          <text x="285" y="491" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="遇 null_block 停 · 只算独占块"
-            data-en="Stop at null · Count ref==1">遇 null_block 停 · 只算独占块</text>
+          <rect x="256" y="483" width="194" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 257 487.5 C 257 484.5 259.5 483 264 483 L 442 483 C 446.5 483 449 484.5 449 487.5 Z"
+            fill="#059669" />
+          <text x="353" y="509" font-size="10.3" font-weight="700" text-anchor="middle" fill="#065f46"
+            data-zh="修正显存统计" data-en="Fix Block Accounting">修正显存统计</text>
+          <text x="353" y="528" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="遇 null_block 停 · 只算独占块" data-en="Stop at null · Count ref==1">遇 null_block 停 · 只算独占块</text>
 
-          <path d="M 388 478 L 412 478" fill="none" stroke="#15803d" stroke-width="1.6"
+          <path d="M 450 513 L 472 513" fill="none" stroke="#059669" stroke-width="1.6"
             marker-end="url(#arr-fl-green)" />
 
-          <rect x="414" y="450" width="206" height="56" rx="6"
-            fill="#ffffff" stroke="#16a34a" stroke-width="1.5" />
-          <text x="517" y="473" font-size="10.3" font-weight="700" text-anchor="middle" fill="#15803d"
-            data-zh="预留后续显存"
-            data-en="Reserve Real Blocks">预留后续显存</text>
-          <text x="517" y="491" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="首次准入跳过空占位"
-            data-en="First admit skips null prefix">首次准入跳过空占位</text>
+          <rect x="474" y="483" width="194" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 475 487.5 C 475 484.5 477.5 483 482 483 L 660 483 C 664.5 483 667 484.5 667 487.5 Z"
+            fill="#059669" />
+          <text x="571" y="509" font-size="10.3" font-weight="700" text-anchor="middle" fill="#065f46"
+            data-zh="预留后续显存" data-en="Reserve Real Blocks">预留后续显存</text>
+          <text x="571" y="528" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="首次准入跳过空占位" data-en="First admit skips null prefix">首次准入跳过空占位</text>
 
-          <path d="M 620 478 L 644 478" fill="none" stroke="#15803d" stroke-width="1.6"
+          <path d="M 668 513 L 690 513" fill="none" stroke="#059669" stroke-width="1.6"
             marker-end="url(#arr-fl-green)" />
 
-          <rect x="646" y="450" width="214" height="56" rx="6"
-            fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
-          <text x="753" y="473" font-size="10.3" font-weight="700" text-anchor="middle" fill="#14532d"
-            data-zh="合入 #22499 补丁"
-            data-en="Apply #22499 Patch">合入 #22499 补丁</text>
-          <text x="753" y="491" font-size="9.1" text-anchor="middle" fill="#15803d"
-            data-zh="仅改调度 · 精度无影响"
-            data-en="Scheduler only · 0 acc drop">仅改调度 · 精度无影响</text>
+          <rect x="692" y="483" width="206" height="60" rx="8"
+            fill="#ecfdf5" stroke="#a7f3d0" filter="url(#fl-shadow)" />
+          <path d="M 693 487.5 C 693 484.5 695.5 483 700 483 L 890 483 C 894.5 483 897 484.5 897 487.5 Z"
+            fill="#059669" />
+          <text x="795" y="509" font-size="10.3" font-weight="700" text-anchor="middle" fill="#064e3b"
+            data-zh="合入 #22499 补丁" data-en="Apply #22499 Patch">合入 #22499 补丁</text>
+          <text x="795" y="528" font-size="9" text-anchor="middle" fill="#047857"
+            data-zh="仅改调度 · 精度无影响" data-en="Scheduler only · 0 acc drop">仅改调度 · 精度无影响</text>
 
           <!-- Bottom Track: Mitigations -->
-          <rect x="182" y="534" width="206" height="56" rx="6"
-            fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="285" y="557" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="P 侧止血"
-            data-en="P-Side Mitigation">P 侧止血</text>
-          <text x="285" y="575" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="探活改 /health · 超时 30-60s"
-            data-en="Probe /health · Timeout 30-60s">探活改 /health · 超时 30-60s</text>
+          <rect x="256" y="567" width="194" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 257 571.5 C 257 568.5 259.5 567 264 567 L 442 567 C 446.5 567 449 568.5 449 571.5 Z"
+            fill="#2563eb" />
+          <text x="353" y="593" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+            data-zh="P 侧止血" data-en="P-Side Mitigation">P 侧止血</text>
+          <text x="353" y="612" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="探活改 /health · 超时 30-60s" data-en="Probe /health · Timeout 30-60s">探活改 /health · 超时 30-60s</text>
 
-          <path d="M 388 562 L 412 562" fill="none" stroke="#1d4ed8" stroke-width="1.6"
+          <path d="M 450 597 L 472 597" fill="none" stroke="#2563eb" stroke-width="1.6"
             marker-end="url(#arr-fl-blue)" />
 
-          <rect x="414" y="534" width="206" height="56" rx="6"
-            fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="517" y="557" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="D 侧止血"
-            data-en="D-Side Mitigation">D 侧止血</text>
-          <text x="517" y="575" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="单 DP 退即重启 · ret=-1 不放行"
-            data-en="Full Pod exit · Guard ret=-1">单 DP 退即重启 · ret=-1 不放行</text>
+          <rect x="474" y="567" width="194" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 475 571.5 C 475 568.5 477.5 567 482 567 L 660 567 C 664.5 567 667 568.5 667 571.5 Z"
+            fill="#2563eb" />
+          <text x="571" y="593" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+            data-zh="D 侧止血" data-en="D-Side Mitigation">D 侧止血</text>
+          <text x="571" y="612" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="单 DP 退即重启 · ret=-1 不放行" data-en="Full Pod exit · Guard ret=-1">单 DP 退即重启 · ret=-1 不放行</text>
 
-          <path d="M 620 562 L 644 562" fill="none" stroke="#1d4ed8" stroke-width="1.6"
+          <path d="M 668 597 L 690 597" fill="none" stroke="#2563eb" stroke-width="1.6"
             marker-end="url(#arr-fl-blue)" />
 
-          <rect x="646" y="534" width="214" height="56" rx="6"
-            fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="753" y="557" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="底层加固"
-            data-en="Transport Hardening">底层加固</text>
-          <text x="753" y="575" font-size="9.1" text-anchor="middle" fill="#334155"
-            data-zh="升级 Mooncake (#5881)"
-            data-en="Upgrade Mooncake (#5881)">升级 Mooncake (#5881)</text>
+          <rect x="692" y="567" width="206" height="60" rx="8"
+            fill="#ffffff" stroke="#e2e8f0" filter="url(#fl-shadow)" />
+          <path d="M 693 571.5 C 693 568.5 695.5 567 700 567 L 890 567 C 894.5 567 897 568.5 897 571.5 Z"
+            fill="#2563eb" />
+          <text x="795" y="593" font-size="10.3" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+            data-zh="底层加固" data-en="Transport Hardening">底层加固</text>
+          <text x="795" y="612" font-size="9" text-anchor="middle" fill="#475569"
+            data-zh="升级 Mooncake (#5881)" data-en="Upgrade Mooncake (#5881)">升级 Mooncake (#5881)</text>
 
-          <!-- Orthogonal Merge -->
-          <path d="M 860 478 L 888 478 L 888 520 L 916 520" fill="none" stroke="#15803d" stroke-width="1.6"
-            marker-end="url(#arr-fl-green)" />
-          <path d="M 860 562 L 888 562 L 888 520" fill="none" stroke="#1d4ed8" stroke-width="1.6" />
+          <!-- Smooth Rounded Merge -->
+          <path d="M 898 513 L 916 513 Q 924 513 924 521 L 924 547 Q 924 555 932 555 L 948 555"
+            fill="none" stroke="#059669" stroke-width="1.6" marker-end="url(#arr-fl-green)" />
+          <path d="M 898 597 L 916 597 Q 924 597 924 589 L 924 555"
+            fill="none" stroke="#2563eb" stroke-width="1.6" />
 
           <!-- End Pill -->
-          <rect x="918" y="490" width="176" height="60" rx="30" fill="#15803d" />
-          <text x="1006" y="516" font-size="11.2" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="问题解决"
-            data-en="Resolved">问题解决</text>
-          <text x="1006" y="534" font-size="9.2" text-anchor="middle" fill="#dcfce7"
-            data-zh="不再发生 P/D 连环重启"
-            data-en="No P/D restart cascade">不再发生 P/D 连环重启</text>
+          <rect x="950" y="523" width="172" height="64" rx="32"
+            fill="url(#grad-emerald)" filter="url(#fl-shadow)" />
+          <text x="1036" y="551" font-size="11.2" font-weight="700" text-anchor="middle" fill="#ffffff"
+            data-zh="问题解决" data-en="Resolved">问题解决</text>
+          <text x="1036" y="569" font-size="9.2" text-anchor="middle" fill="#d1fae5"
+            data-zh="不再发生 P/D 连环重启" data-en="No P/D restart cascade">不再发生 P/D 连环重启</text>
         </svg>
         <div class="diagram-caption">
           <span class="lang-zh">图 4-0：DSv4 PD 频繁重启定位过程、<code>null_block</code> 根因与 <code>#22499</code> 修复流程图</span>
