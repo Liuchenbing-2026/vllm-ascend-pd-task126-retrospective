@@ -13,7 +13,7 @@
 | **1. PD 分离架构 P 节点 KV 滞留 480s** | `v0.30.0` / `v0.32.0rc1` / `main` | Proxy 发 P 改写 `max_tokens=1` 而发 D 透传原参数；`v0.30.0` 缺 `vllm#57035` 与 `vllm-ascend#20605`，D 报 400 拒收后吞掉释放回调，P 端等待 480s 超时强释放 | `v0.32.0rc1` 已解决（A2 实测 `Force freed expired = 0`）；Proxy 前置拦截分支 `fix/proxy-validate-max-tokens-before-prefill`（`35e422f13`）已通过 101 项 0-NPU 单测 |
 | **2. MC2 / ALLTOALL 通信冲突与步点错位** | 跳过 DP allreduce 场景 | 健康探针绕过 P 直打 D 发送 `> 512 tokens` 请求，触发 15 卡进融合 MC2、1 卡进两段 ALLTOALL（共用同一 `self.ep_group` 相互等待导致永久阻塞） | 已验证 `allreduce + pad` 可从机理对齐（社区评估规范部署不触发，未合入主干）；已修改健康探针统一走 `/health`，当前运行正常 |
 | **3. PR #11641：DSpark 宽投机窗口（>8 槽）下 GDN 乱码** | `releases/v0.32.0rc`（HEAD `34daea6001`） | `fla_npu` AscendC 核存在 8 槽上限，Dspark `K=7/8` 产生宽度 `> 8` 的 2-D `ssm_state_indices` 后核函数不报错早退，输出缓冲区保留未初始化内容 | PR #11641 已合入 `releases/v0.32.0rc`（`3 files +136/-19`），`> 8` 槽分流至 FLA Triton，Atlas A3 实测准确输出 `391` 且重编译为 `0` |
-| **4. DSv4 PD 频繁重启定位（D 节点 30s 超时 / line 819 段错误）** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并进 `deferred cleanup`，随后 `Worker_DP7_TP0` 在 `mooncake_hybrid_connector.py:819` 段错误退出；其余 7 DP 未退出且 `/health` 仍返 200 僵死约 10 分钟，连带触发 P 节点 480s 延迟释放与重启 | 疑似默认注入 `qos=1` 与交换机 PFC 冲突（对应 `vllm-ascend#22229`/`#22334` 与 `#21821`），需现场用 `hccn_tool` 和去 `qos=1` 验证；建议同步抓 `15:26:30–15:28:30` `TP0` plog 与 coredump，并将 P 超时调到 `30–60s` + D 单 DP 退出重启整 Pod |
+| **4. DSv4 PD 频繁重启定位（D 节点 30s 超时 / line 819 段错误）** | `v0.32.0rc2.dev0`（`g24407f4f4`）+ `mooncake-transfer-engine-npu 0.3.14.post1` | D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并进 `deferred cleanup`，随后 `Worker_DP7_TP0` 在 `mooncake_hybrid_connector.py:819` 段错误退出；其余 7 DP 未退出且 `/health` 仍返 200 僵死约 10 分钟，连带触发 P 节点 480s 延迟释放与重启 | 已排除 P 节点与单卡硬件坏卡；A3 同超节点走 HCCS/UB（无 NPU RoCE，`#21821` 网卡 PFC 为 A2 场景）。当前优先验证 `ASCEND_THREAD_POOL_SIZE=1`（对应 `#21821` 复现 1 / `cann/hixl#1027` 的 `NOTIFY_WAIT` 卡死）并补捞 `15:26:30–15:28:30` `TP0` plog 与 coredump；同时立刻上止血（D 单 DP 退出整 Pod 重启 + `ret=-1` 不放行 + P 480s 调至 `30–60s`） |
 
 ---
 
@@ -172,33 +172,34 @@
 
 ## 四、DeepSeek-V4-Flash PD 分离频繁重启定位记录
 
-> **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0`  
-> **核心结论**：问题起点不在 P 节点，而在 **D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并触发 `mooncake_hybrid_connector.py:819` 段错误退出**。其余 7 个 DP 未跟随退出且 `/health` 仍返 200，僵死约 10 分钟期间连带 P 节点触发 `480s` 延迟释放与 `router:7100` 失联，最终把 P 节点拖重启。目前已排除单卡硬件故障（涉及 `EP4/6/8/12/14`），最怀疑默认注入 `qos=1` 与交换机 RoCE/PFC 队列冲突（`vllm-ascend#22229`/`#22334` 与 `#21821`），需现场网卡和日志核验。
+> **涉及组件版本**：`vllm 0.32.0` ｜ `vllm-ascend 0.32.0rc2.dev0+g24407f4f4` ｜ `mooncake-transfer-engine-npu 0.3.14.post1` ｜ `memfabric_hybrid 1.3.0` ｜ **硬件形态**：Atlas A3（同超节点内走 HCCS/UB，无 NPU 侧 RoCE）  
+> **核心结论**：问题起点不在 P 节点，而在 **D 节点多张卡的 `TP0` 频发 30s KV 拉取超时并触发 `mooncake_hybrid_connector.py:819` 段错误退出**。其余 7 个 DP 未跟随退出且 `/health` 仍返 200，僵死约 10 分钟期间连带 P 节点触发 `480s` 延迟释放与 `router:7100` 失联，最终把 P 节点拖重启。目前已排除单卡硬件故障（涉及 `EP4/6/8/12/14`）；由于 A3 超节点内无 NPU RoCE，`vllm-ascend#21821` 的网卡 PFC 结案路径属于 A2 场景（仅跨超节点走主机 `roce:host` 时才查 Host 网卡），当前 A3 排查重心已转为 **HIXL 多线程 `NOTIFY_WAIT` 卡死（先测 `ASCEND_THREAD_POOL_SIZE=1`）、`15:26:30–15:28:30` `TP0` plog 与 HCCS/UB/TCP 断链核查、`line 819` coredump（`Mooncake#5881`）以及去掉隐式 `qos=1`（`#22334`）**。
 
 ### 当前定位进展
 
 - **已排除 P 节点与单卡硬件坏卡**：30s 超时与崩溃跨 `EP4`/`EP6`/`EP8`/`EP12`/`EP14` 至少 5 张不同卡，且全落在偶数 die（`TP0`），同组 `TP1` 正常；P 侧 `_bincount_kernel` 只是强释 KV 后恢复采样的无害编译提示。
 - **已锁定 D 节点崩溃点**：D 节点 HIXL 底层在 `TP0` 频发 30s 超时（触发 `deferred cleanup`）后，`Worker_DP7_TP0` 于 `mooncake_hybrid_connector.py:819` 发生 C++ 段错误；其余 7 个 DP 未退出、`/health` 仍返 200，卡死约 10 分钟直到 HCCL 等满 204s。
 - **P 侧与 DSpark 伴生现象已理清**：D 卡死期间，P 经 480s 延迟释放与同期 `router:7100` 失联影响积压 `Waiting: 93`（总 KV 仅占 22.8%，吞吐归 0 后 `loggers.py` 自动隐藏 INFO 日志）；`15:28:03` 的连续 24 步 `0/120` 是 `ret=-1` 吞错放行脏 KV 所致（全天单步 `Drafted: 5` 属正常噪声）。
-- **待核实问题**：启动日志打了默认注入 `comm_resource_config.qos=1`，怀疑与交换机 RoCE/PFC 队列冲突（对应 `vllm-ascend#22334` 与 `#21821`），但为何只集中在 `TP0` 尚需现场测网卡丢包和 `15:26:30–15:28:30` 故障卡 plog/coredump 后确认或排除。
+- **已修正 A3 排查方向（排除 A2 NPU RoCE PFC 误判）**：A3 超节点内走 HCCS/UB、无 NPU 侧 RoCE，`#21821` 的网卡 PFC 冲突不适用纯 A3 超节点内场景（只有 P-D 跨超节点走 `roce:host` 时才看 Host 网卡 `rdma link` / `ethtool -S`）。当前待验证两件事：`ASCEND_THREAD_POOL_SIZE=1`（对应 `#21821` 复现 1 / `cann/hixl#1027`）能否消除 `TP0` 30s 超时，以及 `15:26:30–15:28:30` 故障 `TP0` plog 与 `line 819` coredump。
 
 ### 4.0 下一步排查思路与现场动作
 
-1. **核对或排除 `qos=1` / RoCE PFC 冲突**：
-   - 在机器上跑 `hccn_tool -i <id> -pfc -g` / `-dscp_to_tc -g` / `-stat -g`，对比 `TP0` 与 `TP1` 网卡 PFC 配置和错包/丢包计数，核对交换机 RoCE 队列；同时灰度合入 `vllm-ascend#22334` 去掉默认 `qos=1`。
-   - **判断方式**：查出丢包错配或关掉 `qos=1` 后 30s 超时归零 → 确认是 QoS/PFC；网卡无丢包且关后 `TP0` 照样 30s 超时 → 排除 QoS，专心查第 2 项。
-2. **补捞故障卡 plog 与 `line 819` coredump**：
-   - 之前看的 plog 是上午 `11:10–11:51` 存活卡 `EP0`；需要按 **`15:26:30–15:28:30` 捞 `DP2_TP0 (pid=3552)`、`DP3_TP0 (pid=3554)` 和 `DP7_TP0` 的 HIXL plog**，看对端 P 是否提前断链。
-   - 在 D 节点开 `ulimit -c unlimited` 抓一份 `line 819` 的 `gdb bt`，确认是否落在 `deferredCleanupLoop` 或失效远端指针，评估升级 Mooncake 引入 `#5881` 修复。
-3. **补看 `router:7100` 与 P 节点 `22.8%` 积压原因**：
+1. **治本 P0 · 灰度验证 `ASCEND_THREAD_POOL_SIZE=1` 与链路/QoS 核对**：
+   - 先用 10 秒确认 2P1D 是否都在同一 A3 超节点内（同超节点走 HCCS/UB，排除 RoCE；若跨超节点走 Host RoCE，再在 Host 查 `rdma link` / `ethtool -S <host_roce_nic>` / `mlnx_qos`）。
+   - 在 A3 灰度/测试实例设置 `ASCEND_THREAD_POOL_SIZE=1`（对应 `#21821` 复现方式 1 / `cann/hixl#1027`：HIXL 多线程跨卡传输在任务号近 `2048` 整数倍处触发 `NOTIFY_WAIT` 卡死，设 `1` 后 180 万次传输 0 超时），观察 `TP0` 30s 超时是否归零及吞吐时延变化。
+   - 检查 `env | grep ASCEND_GLOBAL_RESOURCE_CONFIG`，若仍被隐式注入 `comm_resource_config.qos=1`，可灰度合入 `vllm-ascend#22334` 改为显式 opt-in，排除 HIXL 解析 `qos=1` 对 UB/HCCS 通道的副作用。
+2. **治本 P1 · 补捞 `15:26:30–15:28:30` 故障卡 `TP0` plog + HCCS/UB 与 TCP 核查 + `line 819` coredump**：
+   - 之前看的 plog 是上午 `11:10–11:51` 存活卡 `EP0`；需要按 **`15:26:30–15:28:30` 捞 `DP2_TP0 (pid=3552)`、`DP3_TP0 (pid=3554)` 和 `DP7_TP0` 的 HIXL plog**，分辨超时的直接触发源是 `NOTIFY_WAIT` 卡死、A3 HCCS/UB 错包（检查 `npu-smi info -t hccs` / `link` 与 UB 交换面告警），还是 P-D 控制面 TCP 闪断（`errno=32 Broken pipe`），并核对为什么只命中 `TP0`（对比奇偶 die 绑核、UB 路由与 P-D 映射）。
+   - 在 D 容器开 `ulimit -c unlimited`（配置落盘路径）抓一份 `line 819` 的 `gdb bt`，确认是否落在 `deferredCleanupLoop` 或失效远端指针，并评估升级 Mooncake（引入 `#5881` 修复）。
+3. **补查项 · `router:7100` 失联与 P 节点 `22.8%` 积压原因**：
    - 看 `15:28:45–15:37:42` `router` Pod 日志定位 `Connection refused`（`Attempt 15/60 -> 50/60`）；核对 P 节点 `Waiting: 93 / Deferred: 5` 是 Hybrid 子池占满还是 UCM 卡住。
-4. **并行上线止血配置（缩短故障时长，不让 P 连坐重启）**：
-   - **P 节点**：把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`**（即使 D 挂了或重启，P 几十秒内放掉 KV 不至于被拖重启）；
-   - **D 节点**：改成单 DP 退出即整 Pod 重启（避免 7 个 DP 假活 `/health 200` 形成 10 分钟黑洞）；修复 `mooncake_hybrid_connector.py:691-698` 在 `ret=-1` 时仍调 `update_done_task_count` 放行脏 KV。
+4. **止血必做 · 立刻可上线（缩短故障时长，不让 P 连坐重启）**：
+   - **D 节点**：改成任意单 DP 退出即整 Pod 重启（消灭 7 个 DP 假活 `/health 200` 10 分钟流量黑洞）；修复 `mooncake_hybrid_connector.py:691-698` 在 `ret=-1` 时仍调 `update_done_task_count` 放行脏 KV。
+   - **P 节点**：把 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT` 从 `480s` 降到 **`30–60s`**（即使 D 挂了或重启，P 几十秒内放掉 KV 不至于被拖重启）。
 
 ### 4.1 故障传导过程（四阶段）
 
-1. **D 节点 `TP0` 30s 超时与 `deferred cleanup`**：启动日志显示默认注入了 `comm_resource_config.qos=1`。`DP2/3/4_TP0` 在 30s 超时后触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`。
+1. **D 节点 `TP0` 30s 超时与 `deferred cleanup`**：启动日志显示默认注入了 `comm_resource_config.qos=1`。`DP2/3/4_TP0` 在 30s 超时后触发 `multi_transport.cpp:198` 的 `Batch ... is still busy; cleanup has been deferred` 并返回 `ret=-1`（待通过 `TP0` plog 与 `ASCEND_THREAD_POOL_SIZE=1` 确认具体卡死原因）。
 2. **`Worker_DP7_TP0` 段错误退出**：超时波发生 47 秒后，15:28:24 `Worker_DP7_TP0_EP14` 在 `mooncake_hybrid_connector.py:819`（`batch_transfer_sync_read`）进 C++ 发生 `Segmentation fault`（与同日上午 `10:35:55` 崩溃同一行）。
 3. **其余 7 个 DP 僵死约 10 分钟**：15:29:13 仅 `EngineCore_DP7` 与 `APIServer(pid=110)` 退出；`DP0~DP6` 未退出且 `/health` 仍返 200，8 个引擎卡在 `0.0 tokens/s`，+60s 报 `shm_broadcast`，`15:32:29` 等满 `HCCL_EXEC_TIMEOUT=204s` 报 `507011`，到 `15:38:39` Pod 才重建拉起。
 4. **P 节点积压与重启**：P 节点 15:29:19 仍正常（`1306.3 tok/s`，KV 11.1%）；D 僵死期间 P 因 480s 延迟释放和同期 `router:7100` 失联影响积压 93 条请求（总 KV 占 `22.8%`，`Deferred: 5`），吞吐归 0 后 `loggers.py` 隐藏 INFO 日志，到精确 `+480s`（15:36:24 / 15:37:02）到期强释并打印 `_bincount_kernel` 提示，随即因探活失败重启。
@@ -219,27 +220,29 @@
 | `15:30:19–15:37:42` | P 节点 + `router:7100` | P 近 7 分钟无 `INFO` 吞吐日志；`15:32:10–15:37:42` `utils.py:131` 报 `router:7100 Connection refused`（`Attempt 15/60 -> 50/60`）；`15:32:12` DP 探活 `"hi"` 超时 | 吞吐归 0 后 `vllm/v1/metrics/loggers.py:261-280` 自动隐藏 INFO；同期 `router:7100` 也出现连接拒绝，需排查。 |
 | `15:32:29` | D `Worker_DP0_TP1` | `aclrtSynchronizeEvent error 507011` / `EE9999` / `notify wait timeout=204s` | 存活 NPU 卡在设备流上等已崩死卡满 204s。 |
 | `15:36:24` / `15:37:02` / `15:37:39` | P 节点 | 批量 `Force freed expired request ... (480 seconds)` + `_bincount_kernel` 告警；`15:37:39` `Waiting: 93 reqs, Deferred: 5 reqs, NPU KV cache usage: 22.8%` | `+480s` 到期强释后恢复调度打出的无害编译提示；总 KV 仅 `22.8%`，说明不是 100% 写满，之后因探活失败重启。 |
-| `15:38:39` | D 节点 | 重建拉起并打印 `Injected comm_resource_config.qos=1` | 重启后仍默认注入 `qos=1`，后续还会复发。 |
+| `15:38:39` | D 节点 | 重建拉起并打印 `Injected comm_resource_config.qos=1` | 若要排除 HIXL 解析 `qos=1` 副作用，可按 `#22334` 改为显式 opt-in。 |
 
 **三项说明**：
 1. **`_bincount_kernel` 告警无害**：Triton-Ascend 对采样惩罚核（`penalties.py` 内含原子加）关闭不安全 `AutoBlockify` 的常规提示；它与 `Force freed` 同毫秒打印，说明 P 刚抢回 KV 恢复调度，不是崩溃起因。
 2. **P 节点静音时 KV 占比仅 `22.8%`**：`vllm/v1/metrics/loggers.py:261-280` 只看吞吐是否归 0（不看 `Waiting > 0`）就降级 `DEBUG` 隐藏日志；`15:37:39` 实际总 KV 只有 `22.8%`（带 `Deferred: 5`），且同期 `router:7100` 拒绝连接，并非显存 100% 满。
 3. **DSpark `0%` 区分常态噪声与 `15:28:03`**：24h 共 `1,638` 条 `acceptance length: 1.00` 里绝大部分是单步 `Drafted: 5`，属短请求/探活常态；真正异常的是 **`15:28:03` 连续 24 步 `0/120`**，因 `mooncake_hybrid_connector.py:691-698` 吞掉 `ret=-1` 放行脏 KV 推理引起。
 
-### 4.3 社区已知问题对照与当前边界
+### 4.3 社区已知问题对照与 A3 适用边界
 
-| 层级 | 状态 | 对应社区 PR / Issue | 与本次问题的对应关系 |
+| 层级 | A3 适用状态 | 对应社区 PR / Issue | 与本次 A3 问题的对应关系 |
 | --- | --- | --- | --- |
-| **30s KV 超时（`qos=1` / PFC 冲突）** | **疑似命中（待现场验证）** | `vllm-ascend#22229`、`#22334`（`11-30` 已合入 `main`）；`vllm-ascend#21821`（`12-09` 已结案） | 当前镜像仍触发 `Injected comm_resource_config.qos=1`。PR `#22334` 指出默认注入 `qos=1` 会与交换机配置冲突导致传输 hang/超时，因此改成了显式 opt-in；`#21821` 同为 DSv4.1-Flash PD 分离因网卡/交换机 RoCE PFC 不一致引起 30s+ 超时与 P 侧 `Force freed`，对齐后恢复。 |
+| **`HixlBatchGet` `NOTIFY_WAIT` 卡死（复现 1）** | **高相关性（待 A3 实测）** | `vllm-ascend#21821` 复现 1 / `cann/hixl#1027` | 与 RoCE 无关：单进程累计跨卡传输约 13 万次后在任务号近 `2048` 整数倍处触发 `NOTIFY_WAIT` 超时卡死；设置 **`ASCEND_THREAD_POOL_SIZE=1`** 后实测 180 万次跨卡传输 0 超时、0 重试。 |
+| **A2 NPU RoCE PFC 错配（复现 2 结案）** | **不适用 A3 同超节点** | `vllm-ascend#21821`（`12-09` 评论） | 该评论针对 **A2 走 NPU 板载 RoCE 网卡**的 SL 4 vs PFC 5 冲突；**A3 同超节点内走 HCCS/UB、无 NPU RoCE**，仅在 P-D 跨超节点走 Host 网卡 `roce:host` 时才需查 Host 网卡。 |
+| **默认注入 `qos=1` 清理** | **按需排查（可灰度去掉）** | `vllm-ascend#22229`、`#22334`（`11-30` 已合入 `main`） | 当前镜像仍触发 `Injected comm_resource_config.qos=1`；A3 无 NPU RoCE PFC，但按 `#22334` 改为显式 opt-in 可排除 HIXL 解析 `qos=1` 对 UB/HCCS 的意外干扰。 |
 | **`deferred cleanup` + `line 819` 段错误** | **已定位点位，待 C++ 栈** | `kvcache-ai/Mooncake#5881`（`12-02` 已合入 `deferredCleanupLoop` UAF 修复）；`Mooncake#6110`（open） | 当前 `0.3.14.post1`（`11-23` 发布）缺 12 月修复；同时 `mooncake_hybrid_connector.py:691-705` 在 `still busy` 时仍立刻通知 P 释放远端 KV，存在并发内存风险，待 coredump 确认。 |
 | **单 DP 退出与 P 480s 拖死** | **机理清楚** | 配置/运维层面改善 | 单 DP 退出未联动整 Pod 重启 + P 默认 `480s` 锁定放大为级联重启。 |
 
-### 4.4 止血措施与根因排查（为什么 D 先挂了仍要改 P 超时）
+### 4.4 止血措施与根因排查（先止血再查清 A3 30s 超时）
 
-- **治本（让 D 不再超时和崩溃）**：
-  1. 用 `hccn_tool` 对比 `TP0`/`TP1` 网卡 PFC 与丢包 + 测试合入 `vllm-ascend#22334` 去默认 `qos=1`（确认或排除 QoS/PFC 冲突）。
-  2. 补捞 `15:26:30–15:28:30` `DP2/3/7_TP0` HIXL plog + 开启 coredump 抓 `line 819` 的 `gdb bt` + 评估升级 Mooncake（带入 `#5881`）。
-- **止血（把 10 分钟黑洞和 P 连坐重启砍掉）**：
+- **治本（查清为什么 A3 的 `TP0` 会 30s 超时并崩在 line 819）**：
+  1. 先 10 秒确认 2P1D 是否同超节点（走 HCCS/UB 还是跨超节点 `roce:host`），在 A3 测试/灰度实例验证 **`ASCEND_THREAD_POOL_SIZE=1`**（对应 `#21821` 复现 1 / `cann/hixl#1027`），并可选按 `vllm-ascend#22334` 去掉默认 `qos=1`。
+  2. 补捞 `15:26:30–15:28:30` `DP2/3/7_TP0` HIXL plog + 检查 A3 HCCS/UB 链路与 P-D TCP 控制面 + 开启 coredump 抓 `line 819` 的 `gdb bt` + 评估升级 Mooncake（带入 `#5881`）。
+- **止血（把 10 分钟黑洞和 P 连坐重启立刻砍掉）**：
   1. **D 侧单 DP 退出即重启整 Pod**：不治 D 崩溃原因，但能消灭“1 个 DP 死了、其余 7 个 DP 还对 `/health` 返 200”的 10 分钟流量黑洞。
-  2. **P 侧 `480s` 改成 `30–60s` + 查 `router:7100`**：P 本身没坏，缩短延迟释放超时后，即使 D 挂了或重启，健康的 P 节点几十秒内自动回收 KV 不会跟着探活重启。
-  3. **修复 `mooncake_hybrid_connector.py:691-698` 吞错放行**：`ret=-1` 时不调用 `update_done_task_count`，避免拿着脏 KV 进 Decode 产生乱码和 DSpark `0%` 接收率。
+  2. **修复 `mooncake_hybrid_connector.py:691-698` 吞错放行**：`ret=-1` 时不调用 `update_done_task_count`，避免拿着脏 KV 进 Decode 产生乱码和 DSpark `0%` 接收率。
+  3. **P 侧 `480s` 改成 `30–60s` + 查 `router:7100`**：P 本身没坏，缩短延迟释放超时后，即使 D 挂了或重启，健康的 P 节点几十秒内自动回收 KV 不会跟着探活重启。
