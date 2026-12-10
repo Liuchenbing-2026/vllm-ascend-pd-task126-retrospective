@@ -3870,351 +3870,260 @@
       </div>
 
       <div class="diagram-wrap">
-        <svg viewBox="0 0 1160 660" width="100%"
+        <svg viewBox="0 0 1120 590" width="100%"
           font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif"
           style="max-width:100%;height:auto;display:block;margin:0 auto;" role="img">
-          <title>P-Node Hang + Mooncake ret=-1 Triggering Garbled Output, xgrammar Abort &amp; Restarts</title>
-          <desc>Unified 3-swimlane flowchart connecting P-node #22499 hang and P-healthy D-side single-card 30s timeout through mooncake_hybrid_connector:818-825 into #20488 decision outcomes.</desc>
+          <title>Minimalist P-Node Hang + Mooncake ret=-1 to #20488 Fix Flowchart</title>
+          <desc>Clean minimalist 3-section flowchart showing P hang and P-healthy triggers, 3 ret=-1 scenarios at line 818-825, #20488 decision diamond, and unfixed vs fixed outcomes.</desc>
           <defs>
-            <filter id="kv0-shadow" x="-6%" y="-8%" width="112%" height="122%">
-              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07" />
-            </filter>
-            <filter id="kv0-lane-shadow" x="-3%" y="-4%" width="106%" height="112%">
-              <feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.04" />
-            </filter>
-            <linearGradient id="kv0-grad-navy" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#1e3a8a" />
-              <stop offset="100%" stop-color="#2563eb" />
-            </linearGradient>
-            <linearGradient id="kv0-grad-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#9f1239" />
-              <stop offset="100%" stop-color="#e11d48" />
-            </linearGradient>
-            <linearGradient id="kv0-grad-amber" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#b45309" />
-              <stop offset="100%" stop-color="#f59e0b" />
-            </linearGradient>
-            <linearGradient id="kv0-grad-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#065f46" />
-              <stop offset="100%" stop-color="#059669" />
-            </linearGradient>
-            <linearGradient id="kv0-grad-accent" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#2563eb" />
-              <stop offset="100%" stop-color="#e11d48" />
-            </linearGradient>
-            <marker id="arr-kv0-slate" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#64748b" />
+            <marker id="arr-kv0-gray" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+              <path d="M0,0.6 L5.6,3 L0,5.4 Z" fill="#6b7280" />
             </marker>
-            <marker id="arr-kv0-blue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#2563eb" />
+            <marker id="arr-kv0-red" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+              <path d="M0,0.6 L5.6,3 L0,5.4 Z" fill="#dc2626" />
             </marker>
-            <marker id="arr-kv0-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#be123c" />
+            <marker id="arr-kv0-green" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+              <path d="M0,0.6 L5.6,3 L0,5.4 Z" fill="#16a34a" />
             </marker>
-            <marker id="arr-kv0-amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#b45309" />
-            </marker>
-            <marker id="arr-kv0-green" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0.8 L6.2,3.5 L0,6.2 Z" fill="#059669" />
+            <marker id="arr-kv0-blue" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+              <path d="M0,0.6 L5.6,3 L0,5.4 Z" fill="#3b82f6" />
             </marker>
           </defs>
 
-          <rect x="6" y="6" width="1148" height="648" rx="14" fill="#f8fafc" stroke="#e2e8f0" />
+          <!-- Clean White Canvas -->
+          <rect x="1" y="1" width="1118" height="588" rx="10" fill="#ffffff" stroke="#e5e7eb" />
 
-          <text x="580" y="34" font-size="15" font-weight="700" text-anchor="middle" fill="#0f172a"
-            data-zh="P 节点卡死 + Mooncake ret=-1 触发乱码/中止/重启：全链路与修复流程图"
-            data-en="P-Node Hang + Mooncake ret=-1 -&gt; Garble / Abort / Restart: Full Flowchart">P 节点卡死 + Mooncake ret=-1 触发乱码/中止/重启：全链路与修复流程图</text>
-          <rect x="520" y="44" width="120" height="3" rx="1.5" fill="url(#kv0-grad-accent)" />
+          <!-- Minimalist Centered Title -->
+          <text x="560" y="32" font-size="14.5" font-weight="700" text-anchor="middle" fill="#111827"
+            data-zh="P 节点卡死 + Mooncake ret=-1 触发乱码/中止/重启：全链路流程图"
+            data-en="P-Node Hang + Mooncake ret=-1 -&gt; Garble / Abort / Restart Flowchart">P 节点卡死 + Mooncake ret=-1 触发乱码/中止/重启：全链路流程图</text>
+          <line x1="28" y1="48" x2="1092" y2="48" stroke="#e5e7eb" stroke-width="1" />
 
-          <!-- SWIMLANE 01: PRECEDING TRIGGERS -->
-          <rect x="20" y="60" width="1120" height="166" rx="10"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-lane-shadow)" />
-          <path d="M 30 60 L 88 60 L 88 226 L 30 226 Q 20 226 20 216 L 20 70 Q 20 60 30 60 Z"
-            fill="url(#kv0-grad-navy)" />
-          <text x="54" y="130" font-size="14" font-weight="700" text-anchor="middle" fill="#93c5fd">01</text>
-          <text x="54" y="150" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="前置源头" data-en="Triggers">前置源头</text>
-          <text x="54" y="166" font-size="8.6" text-anchor="middle" fill="#dbeafe"
-            data-zh="两条起因" data-en="2 Paths">两条起因</text>
+          <!-- SECTION 01: PRECEDING TRIGGERS -->
+          <text x="28" y="68" font-size="10.2" font-weight="700" fill="#6b7280"
+            data-zh="01 前置源头" data-en="01 TRIGGERS">01 前置源头</text>
 
-          <!-- Track 1 (Top): P Hang #22499 -->
-          <rect x="104" y="72" width="198" height="64" rx="8"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-shadow)" />
-          <path d="M 105 76.5 C 105 73.5 107.5 72 112 72 L 294 72 C 298.5 72 301 73.5 301 76.5 Z"
-            fill="#d97706" />
-          <text x="203" y="96" font-size="10.2" font-weight="700" text-anchor="middle" fill="#0f172a"
+          <!-- Row 1: P Hang Track -->
+          <rect x="28" y="80" width="210" height="52" rx="6" fill="#ffffff" stroke="#d1d5db" />
+          <text x="133" y="102" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
             data-zh="P 节点外部加载长前缀" data-en="P Loads Long Prefix">P 节点外部加载长前缀</text>
-          <text x="203" y="116" font-size="9" text-anchor="middle" fill="#475569"
-            data-zh="滑窗前段填 null_block (0B)" data-en="Fills null_block slots (0B)">滑窗前段填 null_block (0B)</text>
+          <text x="133" y="120" font-size="9" text-anchor="middle" fill="#6b7280"
+            data-zh="滑窗前段填 null_block (0B)" data-en="Fills null_block (0B)">滑窗前段填 null_block (0B)</text>
 
-          <path d="M 302 104 L 322 104" fill="none" stroke="#be123c" stroke-width="1.6"
-            marker-end="url(#arr-kv0-red)" />
+          <path d="M 238 106 L 262 106" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <rect x="324" y="72" width="214" height="64" rx="8"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-shadow)" />
-          <path d="M 325 76.5 C 325 73.5 327.5 72 332 72 L 530 72 C 534.5 72 537 73.5 537 76.5 Z"
-            fill="#e11d48" />
-          <text x="431" y="96" font-size="10.2" font-weight="700" text-anchor="middle" fill="#0f172a"
+          <rect x="264" y="80" width="230" height="52" rx="6" fill="#ffffff" stroke="#d1d5db" />
+          <text x="379" y="102" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
             data-zh="显存扣减算错 (#22499)" data-en="Wrong VRAM Count (#22499)">显存扣减算错 (#22499)</text>
-          <text x="431" y="116" font-size="9" text-anchor="middle" fill="#be123c"
+          <text x="379" y="120" font-size="9" text-anchor="middle" fill="#b91c1c"
             data-zh="空闲块低于实分（无需 100% 满）" data-en="Free &lt; real alloc (not 100% full)">空闲块低于实分（无需 100% 满）</text>
 
-          <path d="M 538 104 L 558 104" fill="none" stroke="#be123c" stroke-width="1.6"
-            marker-end="url(#arr-kv0-red)" />
+          <path d="M 494 106 L 518 106" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <rect x="560" y="72" width="226" height="64" rx="8"
-            fill="#fff1f2" stroke="#fecdd3" filter="url(#kv0-shadow)" />
-          <path d="M 561 76.5 C 561 73.5 563.5 72 568 72 L 778 72 C 782.5 72 785 73.5 785 76.5 Z"
-            fill="#be123c" />
-          <text x="673" y="96" font-size="10.2" font-weight="700" text-anchor="middle" fill="#881337"
+          <rect x="520" y="80" width="220" height="52" rx="6" fill="#ffffff" stroke="#d1d5db" />
+          <text x="630" y="102" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
             data-zh="P 局部 DP 静音活锁" data-en="P Partial-DP Silent Hang">P 局部 DP 静音活锁</text>
-          <text x="673" y="116" font-size="9" text-anchor="middle" fill="#475569"
+          <text x="630" y="120" font-size="9" text-anchor="middle" fill="#6b7280"
             data-zh="Running:0 · 无报错日志" data-en="Running:0 · Zero error logs">Running:0 · 无报错日志</text>
 
-          <path d="M 786 104 L 806 104" fill="none" stroke="#be123c" stroke-width="1.6"
+          <path d="M 740 106 L 764 106" fill="none" stroke="#dc2626" stroke-width="1.2"
             marker-end="url(#arr-kv0-red)" />
 
-          <rect x="808" y="72" width="314" height="64" rx="8"
-            fill="url(#kv0-grad-crimson)" filter="url(#kv0-shadow)" />
-          <text x="965" y="96" font-size="10.2" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="探活超时强杀 P 重启（触发 3 类 ret=-1）" data-en="Probe Kills P (Triggers All 3 ret=-1)">探活超时强杀 P 重启（触发 3 类 ret=-1）</text>
-          <text x="965" y="116" font-size="8.9" text-anchor="middle" fill="#ffe4e6"
+          <rect x="766" y="80" width="326" height="52" rx="6" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="929" y="102" font-size="10.2" font-weight="600" text-anchor="middle" fill="#991b1b"
+            data-zh="探活超时强杀 P 重启（触发 3 类 ret=-1）" data-en="Probe Kills P (Triggers 3 ret=-1 Cases)">探活超时强杀 P 重启（触发 3 类 ret=-1）</text>
+          <text x="929" y="120" font-size="8.9" text-anchor="middle" fill="#7f1d1d"
             data-zh="打断拉取 · 旧 session 失效 · 显存池重建" data-en="Aborts pull · Stale session · Freed pool">打断拉取 · 旧 session 失效 · 显存池重建</text>
 
-          <!-- Track 2 (Bottom): P Healthy -> D Independent Trigger -->
-          <rect x="104" y="148" width="306" height="64" rx="8"
-            fill="#ecfdf5" stroke="#a7f3d0" filter="url(#kv0-shadow)" />
-          <path d="M 105 152.5 C 105 149.5 107.5 148 112 148 L 402 148 C 406.5 148 409 149.5 409 152.5 Z"
-            fill="#059669" />
-          <text x="257" y="172" font-size="10.2" font-weight="700" text-anchor="middle" fill="#065f46"
+          <!-- Row 2: P Healthy -> D Independent Trigger -->
+          <rect x="28" y="144" width="326" height="52" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="191" y="166" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
             data-zh="P 节点完全正常（10:05:54 实证）" data-en="P Node Healthy (10:05:54 Proof)">P 节点完全正常（10:05:54 实证）</text>
-          <text x="257" y="192" font-size="9" text-anchor="middle" fill="#047857"
+          <text x="191" y="184" font-size="9" text-anchor="middle" fill="#15803d"
             data-zh="同请求另一张卡 :830 仅 5.37 ms 正常拉完" data-en="Sibling card :830 finished in 5.37 ms">同请求另一张卡 :830 仅 5.37 ms 正常拉完</text>
 
-          <path d="M 410 180 L 430 180" fill="none" stroke="#2563eb" stroke-width="1.6"
-            marker-end="url(#arr-kv0-blue)" />
+          <path d="M 354 170 L 378 170" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <rect x="432" y="148" width="354" height="64" rx="8"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-shadow)" />
-          <path d="M 433 152.5 C 433 149.5 435.5 148 440 148 L 778 148 C 782.5 148 785 149.5 785 152.5 Z"
-            fill="#2563eb" />
-          <text x="609" y="172" font-size="10.2" font-weight="700" text-anchor="middle" fill="#0f172a"
-            data-zh="D 侧单卡独立异常（不依赖 P 节点挂掉）" data-en="D-Side Single-Card Fault (P Alive)">D 侧单卡独立异常（不依赖 P 节点挂掉）</text>
-          <text x="609" y="192" font-size="9" text-anchor="middle" fill="#475569"
+          <rect x="380" y="144" width="360" height="52" rx="6" fill="#ffffff" stroke="#d1d5db" />
+          <text x="560" y="166" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
+            data-zh="D 侧单卡独立异常（不依赖 P 挂掉）" data-en="D-Side Single-Card Fault (P Alive)">D 侧单卡独立异常（不依赖 P 挂掉）</text>
+          <text x="560" y="184" font-size="9" text-anchor="middle" fill="#6b7280"
             data-zh="HIXL 死等 / 单卡连接半开 / HCCS-UB 异常" data-en="HIXL stall / Half-open link / HCCS-UB">HIXL 死等 / 单卡连接半开 / HCCS-UB 异常</text>
 
-          <path d="M 786 180 L 806 180" fill="none" stroke="#b45309" stroke-width="1.6"
-            marker-end="url(#arr-kv0-amber)" />
+          <path d="M 740 170 L 764 170" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <rect x="808" y="148" width="314" height="64" rx="8"
-            fill="#fffbeb" stroke="#fde68a" filter="url(#kv0-shadow)" />
-          <path d="M 809 152.5 C 809 149.5 811.5 148 816 148 L 1114 148 C 1118.5 148 1121 149.5 1121 152.5 Z"
-            fill="#d97706" />
-          <text x="965" y="172" font-size="10.2" font-weight="700" text-anchor="middle" fill="#92400e"
-            data-zh="单卡卡满 30s 超时（待捞 plog 定界）" data-en="Single-Rank 30s Stall (Pull plog)">单卡卡满 30s 超时（待捞 plog 定界）</text>
-          <text x="965" y="192" font-size="8.9" text-anchor="middle" fill="#78350f"
-            data-zh="查报错卡 10:05:50-10:06:26 HIXL plog" data-en="Check fault card 10:05:50-10:06:26 plog">查报错卡 10:05:50-10:06:26 HIXL plog</text>
+          <rect x="766" y="144" width="326" height="52" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="929" y="166" font-size="10.2" font-weight="600" text-anchor="middle" fill="#111827"
+            data-zh="单卡卡满 30s 超时" data-en="Single-Rank 30s Stall">单卡卡满 30s 超时</text>
+          <text x="929" y="184" font-size="9" text-anchor="middle" fill="#6b7280"
+            data-zh="待捞报错卡 10:05:50-10:06:26 HIXL plog" data-en="Check fault card 10:05:50-10:06:26 plog">待捞报错卡 10:05:50-10:06:26 HIXL plog</text>
 
-          <!-- Transition 1 -> 2 -->
-          <path d="M 580 226 L 580 250" fill="none" stroke="#64748b" stroke-width="1.6"
-            marker-end="url(#arr-kv0-slate)" />
-          <rect x="506" y="229" width="148" height="18" rx="9"
-            fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
-          <text x="580" y="241" font-size="8.8" font-weight="600" text-anchor="middle" fill="#475569"
-            data-zh="汇入 :818-825 拉取总闸口" data-en="Hits :818-825 Read Gate">汇入 :818-825 拉取总闸口</text>
+          <!-- Divider 1 + Subtle Down Arrow -->
+          <line x1="28" y1="214" x2="1092" y2="214" stroke="#e5e7eb" stroke-width="1" />
+          <path d="M 560 202 L 560 226" fill="none" stroke="#6b7280" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <!-- SWIMLANE 02: 3 ret<0 SCENARIOS & #20488 GATE -->
-          <rect x="20" y="252" width="1120" height="148" rx="10"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-lane-shadow)" />
-          <path d="M 30 252 L 88 252 L 88 400 L 30 400 Q 20 400 20 390 L 20 262 Q 20 252 30 252 Z"
-            fill="url(#kv0-grad-amber)" />
-          <text x="54" y="314" font-size="14" font-weight="700" text-anchor="middle" fill="#fef3c7">02</text>
-          <text x="54" y="334" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="报错闸口" data-en="Read Gate">报错闸口</text>
-          <text x="54" y="350" font-size="8.6" text-anchor="middle" fill="#fef3c7"
-            data-zh="ret=-1" data-en="ret=-1">ret=-1</text>
+          <!-- SECTION 02: READ GATE -->
+          <text x="28" y="234" font-size="10.2" font-weight="700" fill="#6b7280"
+            data-zh="02 报错闸口" data-en="02 READ GATE">02 报错闸口</text>
 
-          <!-- 3 Stacked ret<0 Scenarios -->
-          <rect x="104" y="264" width="320" height="36" rx="6"
-            fill="#fffbeb" stroke="#fde68a" filter="url(#kv0-shadow)" />
-          <text x="264" y="286" font-size="9.5" font-weight="600" text-anchor="middle" fill="#92400e"
+          <!-- 3 Scenarios -->
+          <rect x="28" y="248" width="334" height="30" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="195" y="267" font-size="9.3" font-weight="500" text-anchor="middle" fill="#374151"
             data-zh="场景 1：等满 30s 硬超时 (MC_TRANSFER_TIMEOUT=30s)"
             data-en="Case 1: Exact 30s timeout (MC_TRANSFER_TIMEOUT=30s)">场景 1：等满 30s 硬超时 (MC_TRANSFER_TIMEOUT=30s)</text>
 
-          <rect x="104" y="308" width="320" height="36" rx="6"
-            fill="#fff1f2" stroke="#fecdd3" filter="url(#kv0-shadow)" />
-          <text x="264" y="330" font-size="9.5" font-weight="600" text-anchor="middle" fill="#9f1239"
+          <rect x="28" y="286" width="334" height="30" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="195" y="305" font-size="9.3" font-weight="500" text-anchor="middle" fill="#374151"
             data-zh="场景 2：P 重启致旧 session_id 连接失效"
             data-en="Case 2: P reboot invalidates old session_id">场景 2：P 重启致旧 session_id 连接失效</text>
 
-          <rect x="104" y="352" width="320" height="36" rx="6"
-            fill="#ffffff" stroke="#cbd5e1" filter="url(#kv0-shadow)" />
-          <text x="264" y="374" font-size="9.5" font-weight="600" text-anchor="middle" fill="#334155"
+          <rect x="28" y="324" width="334" height="30" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="195" y="343" font-size="9.3" font-weight="500" text-anchor="middle" fill="#374151"
             data-zh="场景 3：底层 ACL/HIXL 返错 (远端显存地址失效)"
             data-en="Case 3: ACL/HIXL error (freed remote HBM addr)">场景 3：底层 ACL/HIXL 返错 (远端显存地址失效)</text>
 
-          <!-- Smooth Merge into Central Gate Card -->
-          <path d="M 424 282 L 438 282 Q 446 282 446 290 L 446 318 Q 446 326 454 326 L 468 326"
-            fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-kv0-amber)" />
-          <path d="M 424 326 L 468 326"
-            fill="none" stroke="#be123c" stroke-width="1.6" marker-end="url(#arr-kv0-red)" />
-          <path d="M 424 370 L 438 370 Q 446 370 446 362 L 446 334 Q 446 326 454 326"
-            fill="none" stroke="#64748b" stroke-width="1.6" />
+          <!-- Clean 1px Merge into Center Gate -->
+          <path d="M 362 263 L 382 263 L 382 301 L 400 301" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
+          <path d="M 362 301 L 400 301" fill="none" stroke="#9ca3af" stroke-width="1.2" />
+          <path d="M 362 339 L 382 339 L 382 301" fill="none" stroke="#9ca3af" stroke-width="1.2" />
 
-          <!-- Central Gate Card -->
-          <rect x="470" y="290" width="292" height="72" rx="8"
-            fill="url(#kv0-grad-crimson)" filter="url(#kv0-shadow)" />
-          <text x="616" y="311" font-size="10.2" font-weight="700" text-anchor="middle" fill="#ffe4e6"
+          <!-- Center Gate -->
+          <rect x="402" y="268" width="314" height="66" rx="6"
+            fill="#fef2f2" stroke="#f87171" stroke-width="1.3" />
+          <text x="559" y="287" font-size="9.6" font-weight="600" text-anchor="middle" fill="#991b1b"
             data-zh="mooncake_hybrid_connector.py:818-825"
             data-en="mooncake_hybrid_connector.py:818-825">mooncake_hybrid_connector.py:818-825</text>
-          <text x="616" y="330" font-size="10.6" font-weight="700" text-anchor="middle" fill="#ffffff"
+          <text x="559" y="306" font-size="10.4" font-weight="700" text-anchor="middle" fill="#7f1d1d"
             data-zh="batch_transfer_sync_read() 返回 ret = -1"
             data-en="batch_transfer_sync_read() returns ret = -1">batch_transfer_sync_read() 返回 ret = -1</text>
-          <text x="616" y="349" font-size="9.4" text-anchor="middle" fill="#fecdd3"
+          <text x="559" y="324" font-size="9.1" text-anchor="middle" fill="#991b1b"
             data-zh="第 825 行主动 raise RuntimeError"
             data-en="Line 825 raises RuntimeError">第 825 行主动 raise RuntimeError</text>
 
-          <path d="M 762 326 L 794 326" fill="none" stroke="#2563eb" stroke-width="1.6"
+          <path d="M 716 301 L 756 301" fill="none" stroke="#3b82f6" stroke-width="1.2"
             marker-end="url(#arr-kv0-blue)" />
 
-          <!-- Decision Diamond: #20488 merged? -->
-          <polygon points="864,280 932,326 864,372 796,326"
-            fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" filter="url(#kv0-shadow)" />
-          <text x="864" y="321" font-size="9.8" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+          <!-- Calm Accent Diamond -->
+          <polygon points="826,259 894,301 826,343 758,301"
+            fill="#eff6ff" stroke="#3b82f6" stroke-width="1.4" />
+          <text x="826" y="297" font-size="9.6" font-weight="700" text-anchor="middle" fill="#1e3a8a"
             data-zh="是否已合入" data-en="Is #20488">是否已合入</text>
-          <text x="864" y="337" font-size="9.8" font-weight="700" text-anchor="middle" fill="#1e3a8a"
+          <text x="826" y="312" font-size="9.6" font-weight="700" text-anchor="middle" fill="#1e3a8a"
             data-zh="#20488 修复？" data-en="merged?">#20488 修复？</text>
 
-          <path d="M 932 326 L 962 326" fill="none" stroke="#059669" stroke-width="1.5"
-            marker-end="url(#arr-kv0-green)" />
+          <path d="M 894 301 L 922 301" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
 
-          <!-- Right Watershed Callout -->
-          <rect x="964" y="294" width="158" height="64" rx="8"
-            fill="#ecfdf5" stroke="#a7f3d0" filter="url(#kv0-shadow)" />
-          <path d="M 965 298.5 C 965 295.5 967.5 294 972 294 L 1114 294 C 1118.5 294 1121 295.5 1121 298.5 Z"
-            fill="#059669" />
-          <text x="1043" y="315" font-size="10.2" font-weight="700" text-anchor="middle" fill="#065f46"
+          <!-- Subtle Watershed Box -->
+          <rect x="924" y="274" width="168" height="54" rx="6" fill="#f9fafb" stroke="#e5e7eb" />
+          <text x="1008" y="297" font-size="9.8" font-weight="600" text-anchor="middle" fill="#111827"
             data-zh="核心分水岭" data-en="Key Watershed">核心分水岭</text>
-          <text x="1043" y="333" font-size="8.9" text-anchor="middle" fill="#047857"
-            data-zh="决定吞错放行脏 KV" data-en="Swallow dirty KV">决定吞错放行脏 KV</text>
-          <text x="1043" y="348" font-size="8.9" text-anchor="middle" fill="#047857"
-            data-zh="还是干净上报调度器" data-en="vs Clean scheduler report">还是干净上报调度器</text>
+          <text x="1008" y="315" font-size="8.9" text-anchor="middle" fill="#6b7280"
+            data-zh="吞错放行 vs 干净上报" data-en="Swallow vs Clean report">吞错放行 vs 干净上报</text>
 
-          <!-- Transition 2 -> 3 (Parallel Left Red / Right Green) -->
-          <path d="M 382 400 L 382 424" fill="none" stroke="#be123c" stroke-width="1.8"
+          <!-- Divider 2 + Parallel Outcome Arrows -->
+          <line x1="28" y1="374" x2="1092" y2="374" stroke="#e5e7eb" stroke-width="1" />
+
+          <path d="M 305 362 L 305 402" fill="none" stroke="#dc2626" stroke-width="1.3"
             marker-end="url(#arr-kv0-red)" />
-          <rect x="304" y="403" width="156" height="18" rx="9"
-            fill="#fff1f2" stroke="#fda4af" stroke-width="1.1" />
-          <text x="382" y="415" font-size="8.7" font-weight="700" text-anchor="middle" fill="#9f1239"
-            data-zh="否 · 现网未合入 #20488" data-en="No · Unpatched (Current)">否 · 现网未合入 #20488</text>
+          <rect x="241" y="370" width="128" height="17" rx="8.5" fill="#ffffff" stroke="#fca5a5" />
+          <text x="305" y="382" font-size="8.6" font-weight="600" text-anchor="middle" fill="#991b1b"
+            data-zh="否 · 现状未合入" data-en="No · Unpatched">否 · 现状未合入</text>
 
-          <path d="M 898 400 L 898 424" fill="none" stroke="#059669" stroke-width="1.8"
+          <path d="M 847 362 L 847 402" fill="none" stroke="#16a34a" stroke-width="1.3"
             marker-end="url(#arr-kv0-green)" />
-          <rect x="822" y="403" width="152" height="18" rx="9"
-            fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.1" />
-          <text x="898" y="415" font-size="8.7" font-weight="700" text-anchor="middle" fill="#065f46"
-            data-zh="是 · 合入 #20488 修复后" data-en="Yes · With #20488">是 · 合入 #20488 修复后</text>
+          <rect x="783" y="370" width="128" height="17" rx="8.5" fill="#ffffff" stroke="#86efac" />
+          <text x="847" y="382" font-size="8.6" font-weight="600" text-anchor="middle" fill="#166534"
+            data-zh="是 · 合入 #20488 后" data-en="Yes · Patched">是 · 合入 #20488 后</text>
 
-          <!-- SWIMLANE 03: OUTCOMES COMPARISON -->
-          <rect x="20" y="426" width="1120" height="214" rx="10"
-            fill="#ffffff" stroke="#e2e8f0" filter="url(#kv0-lane-shadow)" />
-          <path d="M 30 426 L 88 426 L 88 640 L 30 640 Q 20 640 20 630 L 20 436 Q 20 426 30 426 Z"
-            fill="url(#kv0-grad-emerald)" />
-          <text x="54" y="520" font-size="14" font-weight="700" text-anchor="middle" fill="#a7f3d0">03</text>
-          <text x="54" y="540" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="结局对照" data-en="Outcomes">结局对照</text>
-          <text x="54" y="556" font-size="8.6" text-anchor="middle" fill="#d1fae5"
-            data-zh="修前 vs 修后" data-en="Before/After">修前 vs 修后</text>
+          <!-- SECTION 03: BEFORE VS AFTER -->
+          <text x="28" y="396" font-size="10.2" font-weight="700" fill="#6b7280"
+            data-zh="03 修前 vs 修后结局对照" data-en="03 BEFORE VS AFTER">03 修前 vs 修后结局对照</text>
 
-          <!-- Left Sub-Panel: Unfixed -->
-          <rect x="104" y="438" width="556" height="190" rx="8"
-            fill="#fffafa" stroke="#fecdd3" stroke-width="1.2" />
-          <rect x="116" y="447" width="532" height="24" rx="5" fill="#fee2e2" />
-          <text x="382" y="463" font-size="9.8" font-weight="700" text-anchor="middle" fill="#9f1239"
-            data-zh="现状（未合入 #20488）：:690-696 吞错放行脏 KV -&gt; 3 种结局"
-            data-en="Current (No #20488): :690-696 Swallows Error -&gt; 3 Failures">现状（未合入 #20488）：:690-696 吞错放行脏 KV -&gt; 3 种结局</text>
+          <!-- Left Panel: Unfixed -->
+          <rect x="28" y="404" width="554" height="168" rx="8"
+            fill="#ffffff" stroke="#fecaca" stroke-width="1.1" />
+          <text x="44" y="424" font-size="10" font-weight="700" fill="#991b1b"
+            data-zh="未合入 #20488（现状）：:690-696 吞错放行脏 KV"
+            data-en="Without #20488 (Current): :690-696 Swallows Error">未合入 #20488（现状）：:690-696 吞错放行脏 KV</text>
 
-          <!-- Row 1 -->
-          <rect x="116" y="480" width="178" height="42" rx="6"
-            fill="#fffbeb" stroke="#fde68a" filter="url(#kv0-shadow)" />
-          <text x="205" y="505" font-size="9.4" font-weight="700" text-anchor="middle" fill="#92400e"
+          <!-- Unfixed Row 1 -->
+          <rect x="44" y="436" width="176" height="34" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="132" y="457" font-size="9.3" font-weight="600" text-anchor="middle" fill="#374151"
             data-zh="普通对话（无 grammar）" data-en="Chat (No Grammar)">普通对话（无 grammar）</text>
-          <path d="M 294 501 L 310 501" fill="none" stroke="#b45309" stroke-width="1.5"
-            marker-end="url(#arr-kv0-amber)" />
-          <rect x="312" y="480" width="336" height="42" rx="6"
-            fill="url(#kv0-grad-amber)" filter="url(#kv0-shadow)" />
-          <text x="480" y="505" font-size="9.6" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="静默返回 HTTP 200 乱码 + DSpark 跌 0%" data-en="Silent HTTP 200 Garble + DSpark 0%">静默返回 HTTP 200 乱码 + DSpark 跌 0%</text>
+          <path d="M 220 453 L 238 453" fill="none" stroke="#9ca3af" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
+          <rect x="240" y="436" width="326" height="34" rx="5" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="403" y="457" font-size="9.4" font-weight="600" text-anchor="middle" fill="#991b1b"
+            data-zh="静默返回 HTTP 200 乱码 + DSpark 跌 0%"
+            data-en="Silent HTTP 200 Garble + DSpark 0%">静默返回 HTTP 200 乱码 + DSpark 跌 0%</text>
 
-          <!-- Row 2 -->
-          <rect x="116" y="530" width="178" height="42" rx="6"
-            fill="#fff1f2" stroke="#fecdd3" filter="url(#kv0-shadow)" />
-          <text x="205" y="555" font-size="9.4" font-weight="700" text-anchor="middle" fill="#9f1239"
+          <!-- Unfixed Row 2 -->
+          <rect x="44" y="480" width="176" height="34" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="132" y="501" font-size="9.3" font-weight="600" text-anchor="middle" fill="#374151"
             data-zh="结构化输出（xgrammar）" data-en="Structured (xgrammar)">结构化输出（xgrammar）</text>
-          <path d="M 294 551 L 310 551" fill="none" stroke="#be123c" stroke-width="1.5"
+          <path d="M 220 497 L 238 497" fill="none" stroke="#dc2626" stroke-width="1.2"
             marker-end="url(#arr-kv0-red)" />
-          <rect x="312" y="530" width="336" height="42" rx="6"
-            fill="url(#kv0-grad-crimson)" filter="url(#kv0-shadow)" />
-          <text x="480" y="555" font-size="9.6" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="先吐乱码 -&gt; NaN 退化 token 0 -&gt; grammar 中止" data-en="Garble -&gt; NaN -&gt; token 0 -&gt; grammar abort">先吐乱码 -&gt; NaN 退化 token 0 -&gt; grammar 中止</text>
+          <rect x="240" y="480" width="326" height="34" rx="5" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="403" y="501" font-size="9.4" font-weight="600" text-anchor="middle" fill="#991b1b"
+            data-zh="先吐乱码 -&gt; NaN 退化 token 0 -&gt; grammar 中止"
+            data-en="Garble -&gt; NaN -&gt; token 0 -&gt; grammar abort">先吐乱码 -&gt; NaN 退化 token 0 -&gt; grammar 中止</text>
 
-          <!-- Row 3 -->
-          <rect x="116" y="580" width="178" height="42" rx="6"
-            fill="#ffffff" stroke="#cbd5e1" filter="url(#kv0-shadow)" />
-          <text x="205" y="605" font-size="9.4" font-weight="700" text-anchor="middle" fill="#334155"
+          <!-- Unfixed Row 3 -->
+          <rect x="44" y="524" width="176" height="34" rx="5" fill="#f9fafb" stroke="#d1d5db" />
+          <text x="132" y="545" font-size="9.3" font-weight="600" text-anchor="middle" fill="#374151"
             data-zh="连续 30s 进 deferred" data-en="Repeated 30s deferred">连续 30s 进 deferred</text>
-          <path d="M 294 601 L 310 601" fill="none" stroke="#64748b" stroke-width="1.5"
-            marker-end="url(#arr-kv0-slate)" />
-          <rect x="312" y="580" width="336" height="42" rx="6"
-            fill="#1e293b" filter="url(#kv0-shadow)" />
-          <text x="480" y="605" font-size="9.6" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh=":819 段错 -&gt; 7 DP 假活 5-10m -&gt; 拖重启 P" data-en=":819 segfault -&gt; 7 DPs stall -&gt; P reboots">:819 段错 -&gt; 7 DP 假活 5-10m -&gt; 拖重启 P</text>
+          <path d="M 220 541 L 238 541" fill="none" stroke="#dc2626" stroke-width="1.2"
+            marker-end="url(#arr-kv0-red)" />
+          <rect x="240" y="524" width="326" height="34" rx="5" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="403" y="545" font-size="9.4" font-weight="600" text-anchor="middle" fill="#991b1b"
+            data-zh=":819 段错 -&gt; 7 DP 假活 5-10m -&gt; 拖重启 P"
+            data-en=":819 segfault -&gt; 7 DPs stall -&gt; P reboots">:819 段错 -&gt; 7 DP 假活 5-10m -&gt; 拖重启 P</text>
 
-          <!-- Right Sub-Panel: Fixed -->
-          <rect x="676" y="438" width="446" height="190" rx="8"
-            fill="#f4fbf7" stroke="#a7f3d0" stroke-width="1.2" />
-          <rect x="688" y="447" width="422" height="24" rx="5" fill="#dcfce7" />
-          <text x="899" y="463" font-size="9.8" font-weight="700" text-anchor="middle" fill="#065f46"
-            data-zh="修后（合入 #20488）：上报 failed_recving -&gt; 按策略干净处理"
-            data-en="Fixed (#20488): Report failed_recving -&gt; Clean Policy">修后（合入 #20488）：上报 failed_recving -&gt; 按策略干净处理</text>
+          <!-- Right Panel: Fixed -->
+          <rect x="602" y="404" width="490" height="168" rx="8"
+            fill="#ffffff" stroke="#bbf7d0" stroke-width="1.1" />
+          <text x="618" y="424" font-size="10" font-weight="700" fill="#166534"
+            data-zh="合入 #20488（修后）：上报 failed_recving，按策略分流"
+            data-en="With #20488 (Fixed): Report failed_recving by Policy">合入 #20488（修后）：上报 failed_recving，按策略分流</text>
 
-          <rect x="688" y="479" width="422" height="30" rx="6"
-            fill="#ffffff" stroke="#6ee7b7" />
-          <text x="899" y="498" font-size="9.2" font-weight="600" text-anchor="middle" fill="#047857"
-            data-zh="绝不调 update_done_task_count，按 kv_load_failure_policy 分流"
-            data-en="Never swallows error; routes by kv_load_failure_policy">绝不调 update_done_task_count，按 kv_load_failure_policy 分流</text>
-
-          <!-- Policy Row A: recompute -->
-          <rect x="688" y="519" width="122" height="46" rx="6"
-            fill="#ecfdf5" stroke="#059669" filter="url(#kv0-shadow)" />
-          <text x="749" y="540" font-size="9.4" font-weight="700" text-anchor="middle" fill="#065f46"
-            data-zh="recompute" data-en="recompute">recompute</text>
-          <text x="749" y="555" font-size="8.6" text-anchor="middle" fill="#047857"
-            data-zh="(vLLM 默认)" data-en="(vLLM default)">(vLLM 默认)</text>
-          <path d="M 810 542 L 826 542" fill="none" stroke="#059669" stroke-width="1.6"
+          <!-- Fixed Row A: recompute -->
+          <rect x="618" y="444" width="132" height="48" rx="6" fill="#f0fdf4" stroke="#86efac" />
+          <text x="684" y="465" font-size="9.6" font-weight="700" text-anchor="middle" fill="#166534"
+            data-zh="recompute (默认)" data-en="recompute (Default)">recompute (默认)</text>
+          <text x="684" y="481" font-size="8.6" text-anchor="middle" fill="#15803d"
+            data-zh="本地重算" data-en="Local retry">本地重算</text>
+          <path d="M 750 468 L 768 468" fill="none" stroke="#16a34a" stroke-width="1.2"
             marker-end="url(#arr-kv0-green)" />
-          <rect x="828" y="519" width="282" height="46" rx="6"
-            fill="url(#kv0-grad-emerald)" filter="url(#kv0-shadow)" />
-          <text x="969" y="539" font-size="9.8" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="D 节点本地重算 Prefill -&gt; 出正确结果" data-en="Recompute Prefill on D -&gt; Exact Output">D 节点本地重算 Prefill -&gt; 出正确结果</text>
-          <text x="969" y="555" font-size="8.7" text-anchor="middle" fill="#d1fae5"
-            data-zh="不丢请求 · 0 乱码（仅首字稍慢）" data-en="No dropped req · 0 garble">不丢请求 · 0 乱码（仅首字稍慢）</text>
+          <rect x="770" y="444" width="306" height="48" rx="6" fill="#f0fdf4" stroke="#86efac" />
+          <text x="923" y="465" font-size="9.8" font-weight="600" text-anchor="middle" fill="#166534"
+            data-zh="D 节点本地重算 Prefill -&gt; 输出正确结果"
+            data-en="Recompute Prefill on D -&gt; Exact Output">D 节点本地重算 Prefill -&gt; 输出正确结果</text>
+          <text x="923" y="481" font-size="8.8" text-anchor="middle" fill="#15803d"
+            data-zh="不丢请求 · 0 乱码（仅首字稍慢）"
+            data-en="No dropped req · 0 garble">不丢请求 · 0 乱码（仅首字稍慢）</text>
 
-          <!-- Policy Row B: fail -->
-          <rect x="688" y="575" width="122" height="46" rx="6"
-            fill="#eff6ff" stroke="#2563eb" filter="url(#kv0-shadow)" />
-          <text x="749" y="596" font-size="9.4" font-weight="700" text-anchor="middle" fill="#1e3a8a"
-            data-zh="fail" data-en="fail">fail</text>
-          <text x="749" y="611" font-size="8.6" text-anchor="middle" fill="#1d4ed8"
-            data-zh="(快速失败)" data-en="(Fail fast)">(快速失败)</text>
-          <path d="M 810 598 L 826 598" fill="none" stroke="#2563eb" stroke-width="1.6"
-            marker-end="url(#arr-kv0-blue)" />
-          <rect x="828" y="575" width="282" height="46" rx="6"
-            fill="url(#kv0-grad-navy)" filter="url(#kv0-shadow)" />
-          <text x="969" y="595" font-size="9.8" font-weight="700" text-anchor="middle" fill="#ffffff"
-            data-zh="首字前立刻返回干净 HTTP 500" data-en="Clean HTTP 500 Before Token 1">首字前立刻返回干净 HTTP 500</text>
-          <text x="969" y="611" font-size="8.7" text-anchor="middle" fill="#dbeafe"
-            data-zh="0 token · 0 乱码 · 交由上游重试" data-en="0 tokens · 0 garble · Caller retries">0 token · 0 乱码 · 交由上游重试</text>
+          <!-- Fixed Row B: fail -->
+          <rect x="618" y="504" width="132" height="48" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+          <text x="684" y="525" font-size="9.6" font-weight="700" text-anchor="middle" fill="#1e293b"
+            data-zh="fail (快速失败)" data-en="fail (Fast Fail)">fail (快速失败)</text>
+          <text x="684" y="541" font-size="8.6" text-anchor="middle" fill="#475569"
+            data-zh="明确报错" data-en="Explicit error">明确报错</text>
+          <path d="M 750 528 L 768 528" fill="none" stroke="#6b7280" stroke-width="1.2"
+            marker-end="url(#arr-kv0-gray)" />
+          <rect x="770" y="504" width="306" height="48" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+          <text x="923" y="525" font-size="9.8" font-weight="600" text-anchor="middle" fill="#111827"
+            data-zh="首字前立刻返回干净 HTTP 500"
+            data-en="Clean HTTP 500 Before Token 1">首字前立刻返回干净 HTTP 500</text>
+          <text x="923" y="541" font-size="8.8" text-anchor="middle" fill="#475569"
+            data-zh="0 token · 0 乱码 · 交由上游重试"
+            data-en="0 tokens · 0 garble · Caller retries">0 token · 0 乱码 · 交由上游重试</text>
         </svg>
         <div class="diagram-caption">
           <span class="lang-zh">图 5-0：P 节点卡死 + P 正常单卡超时的三类 <code>ret=-1</code> 诱因 -&gt; <code>:818-825</code> 闸口 -&gt; <code>#20488</code> 修前后全链路流程图</span>
