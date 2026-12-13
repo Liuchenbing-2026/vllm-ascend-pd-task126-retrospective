@@ -327,3 +327,42 @@
    - 若使用 KV Pool **`AscendStoreConnector`**：关注 **`#22791`** 合入进展；若遇到 `#25498` 同款同步加载 + `recompute` 吐乱码，评估临时改用 `kv_load_failure_policy=fail` 避免返回错误内容。
 2. **治本（同步排查为什么先触发 Mooncake 传输失败）**：
    - 修完吞错只是将“输出乱码/`NaN`”转换为“请求返回 `500` 报错或触发重算”；必须同时捞一条首次报错日志分清前置触发源：若为 `ret=-1` / `timeout after 30000ms`，按 [第四节](#四deepseek-v4-flash-pd-分离频繁重启定位记录) 排查 HIXL 超时、P 端 `480s` 提前释放或对端被杀；若为 `error_codes=[-704]` / `-800` / `-600`，按 `#22790` / `#25498` 检查前缀边界检查点、存储客户端存活与 TP 键格式一致。
+
+
+---
+
+## 六、任务157 · DeepSeek-V4.1-Flash 输出中途中断且 `finish_reason="stop"` 排查与 A3 真机闭环
+
+- **报障日期**：`2026-12-12 11:15 CST`（多名用户反馈输出到一半直接中断，返回正常 `finish_reason="stop"` 而非 `length`）
+- **闭环状态（`2026-12-13`）**：已由总监管正式立项为 `Model_test` **`任务157`**（远端 `main @ be40dda4`），并在 **Atlas A3 真机（8-die 单机 + 16-die 1P1D）** 完成 Arm A（Stock） vs Arm B（6 枚纯 Python 热补丁全叠，0 C++ 重编）A/B 闭环验收 **`CLOSED / PASS`**；仅 `AC-05` 现网真实 Bad Case 回放因暂无样本如实保留 `PENDING_SAMPLE`。
+
+### 6.1 双真根因定责与 5 分支排查树（`H1–H5`）
+
+同一 `finish_reason="stop"` 表象下，A3 真机实锤复现并归零两类独立真 Bug（互不替代，分别归属 `vllm` 与 `vllm-ascend`）：
+
+1. **`H1`（归属 `vllm` 上游，A3 8-die 实锤 `15/20 → 0/20`）**：`vllm/v1/engine/detokenizer.py:180-201` `check_stop_strings()` 不感知 `<think>...</think>` 思考段边界，调用方传入的 `stop` 串（如 `"\n\n"`）在思考段内被误命中并直接正常结束（`content` 为空或截半）。
+   - 修复：`H1_vllm_52486_reasoning_stop_guard_all_versions_prod.patch`（源自 OPEN PR `vllm#52486`，本侧重写跨版本适配，支持 `VLLM_SUPPRESS_STOPS_IN_REASONING=0` 逃生开关，`v0.32.0 / v0.34.0 / main` 全兼容）。
+2. **`H2`（归属 `vllm` 解析器护栏，A3 8-die 200 条 Agent + 20 条合法 Tool-Call `0` 泄露、`20/20` 无回归）**：覆盖社区 `12-11/12-12` 新报 `vllm-ascend#25597`（`~0.5%` 孤立 `</｜DSML｜...>` 闭合标签泄露并中止）与 `vllm#73872`。
+   - 修复：`H2_vllm_73873_dsml_orphan_guard_v0.34_main_prod.patch`（源自 OPEN PR `vllm#73873`，检测到孤立 DSML 闭合标签转抛 `503 RetryableRequestError`，适用 `v0.34.0 / main`；`vllm#50753` 仅在 `upstream/` 留 `REF_ONLY`）。
+3. **`H3`（归属 `vllm-ascend` PD 分离，A3 16-die 1P1D 实锤 `40/100 → 0/100`）**：DS-V4.1 PD 分离开启 Prefix Cache（`#22944`）、`compress_ratios` 误触发 P 侧 `N-1` 截断（`#20788`）、截断预填采中 EOS/stop 跳过发 KV（`#22680` / `vllm#63998`）及 D 侧 `MooncakeHybridConnector` 拉取失败吞异常放行脏 KV（`#20488`）。
+   - 修复：强制 `--no-enable-prefix-caching` + 叠加 4 枚补丁（`vllm#63998` + `vllm-ascend#20488` + `#20788` + `#22680`，`v0.32.0rc1 / v0.34.0rc1 / main` 全套适配并通过堆叠与逆序回滚验证）。
+4. **`H4 / H5`（对照排查分支）**：`H4` 为 W4A8/投机解码精度差异（`vllm-ascend#23548`）；`H5` 为 `/v1/responses`、`/v1/messages` 接口首 token 早吐 EOS 或缺 `min_tokens`（`vllm-ascend#20999`，上游 `#65459` / `#71191` 已补）。
+
+### 6.2 Atlas A3 真机 A/B 验收实测数据（2026-12-13）
+
+- **环境**：Atlas A3（8-die 单机 `TP8/EP8` + 16-die `1P1D` `MooncakeHybrid`），镜像 `quay.io/ascend/vllm-ascend:nightly-main-a3`（`vllm 0.34.0` / `vllm-ascend c063fa938`），权重 `<WEIGHTS_DIR>/DeepSeek-V4.1-Flash`（W4A8）。
+- **`AC-157-A3-01`（`H1` 20 条长思考 `stop`）**：Stock 误截断 `15/20` → 6 补丁 **`0/20`**（`PASS`）。
+- **`AC-157-A3-02`（`H2` 200 条长 Agent + 20 条合法 Tool-Call）**：两臂 DSML 泄露 `0`、合法 Tool `20/20`（`PASS`）。
+- **`AC-157-A3-03`（`H3` 16-die 1P1D）**：Stock 空答早停 `40/100`、长度不符 `40` → 补丁臂空答 **`0/100`**、乱码 `0`、截断预填 `10/10`（`PASS`；注：`think_only=27` 系 `message.reasoning` 字段映射非截断；RDMA 未经 TCP `iptables DROP`，拉取失败显式上报按 `pull_worker.py:148` 源码登记，未做端到端注入）。
+- **`AC-157-A3-04a`（规范 #14 `1k/1k × c=1/2/4/8` 3 seed 中位）**：
+  - 吞吐（tok/s）：Stock `39.33 / 74.17 / 141.36 / 267.34` vs 6 补丁 `39.26 / 74.19 / 141.07 / 267.65`（**`|Δ| ≤ 0.21%`**）
+  - TTFT（ms）：Stock `229.1 / 332.9 / 486.1 / 556.9` vs 6 补丁 `230.1 / 334.6 / 479.5 / 536.0`（`−3.75% ~ +0.50%`）
+  - TPOT（ms）：Stock `25.23 / 26.64 / 27.83 / 29.38` vs 6 补丁 `25.26 / 26.65 / 27.90 / 29.34`（`≤ 0.26%`）
+- **`AC-157-A3-04b`（自然停机 C-Eval）**：100 条抽样两轮分别为 `87/88` vs `85/86`（`−2.0 pp` 抽样翻转噪声，同臂复跑翻转 6–10 题）；扩至 **208 全量**为 Stock `187/208 (89.9%)` vs 6 补丁 **`190/208 (91.3%，+1.4 pp)`**、`0` 乱码（`PASS`）。
+- **`AC-157-A3-05`（现网真实 Bad Case 回放）**：`PENDING_SAMPLE`（暂无样本，到样即插）。
+
+### 6.3 剩余边界与排坑备忘
+
+1. **字段名差异**：该树 parser 将思考文本写入 `message.reasoning` 而非 `message.reasoning_content`，探针勿误判为“空答”。
+2. **乱码检测口径**：勿用 `0xE000–0xF8FF` 区间粗扫（易误报常用汉字），应采用 `unicodedata.category` 白名单。
+3. **`MooncakeConnectorV2` (`pull_worker.py:150`) 多组 KV 盲区**：`can_report_invalid_block_ids = len(kv_cache_groups) == 1` 在异构多组 KV 下为 `False`；若现网走 `MooncakeConnectorV2` 仍需结合实日志再做专项处理。
