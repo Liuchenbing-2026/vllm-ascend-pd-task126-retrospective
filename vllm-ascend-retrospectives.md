@@ -346,8 +346,8 @@
    - 修复：`H1_vllm_52486_reasoning_stop_guard_all_versions_prod.patch`（源自 OPEN PR `vllm#52486`，本侧重写跨版本适配，支持 `VLLM_SUPPRESS_STOPS_IN_REASONING=0` 逃生开关，`v0.32.0 / v0.34.0 / main` 全兼容）。
 2. **`H2`（归属 `vllm` 解析器护栏，A3 8-die 200 条 Agent + 20 条合法 Tool-Call `0` 泄露、`20/20` 无回归）**：覆盖社区 `12-11/12-12` 新报 `vllm-ascend#25597`（`~0.5%` 孤立 `</｜DSML｜...>` 闭合标签泄露并中止）与 `vllm#73872`。
    - 修复：`H2_vllm_73873_dsml_orphan_guard_v0.34_main_prod.patch`（源自 OPEN PR `vllm#73873`，检测到孤立 DSML 闭合标签转抛 `503 RetryableRequestError`，适用 `v0.34.0 / main`；`vllm#50753` 仅在 `upstream/` 留 `REF_ONLY`）。
-3. **`H3`（归属 `vllm-ascend` PD 分离，A3 16-die 1P1D 实锤 `40/100 → 0/100`）**：DS-V4.1 PD 分离开启 Prefix Cache（`#22944`）、`compress_ratios` 误触发 P 侧 `N-1` 截断（`#20788`）、截断预填采中 EOS/stop 跳过发 KV（`#22680` / `vllm#63998`）及 D 侧 `MooncakeHybridConnector` 拉取失败吞异常放行脏 KV（`#20488`）。
-   - 修复：强制 `--no-enable-prefix-caching` + 叠加 4 枚补丁（`vllm#63998` + `vllm-ascend#20488` + `#20788` + `#22680`，`v0.32.0rc1 / v0.34.0rc1 / main` 全套适配并通过堆叠与逆序回滚验证）。
+3. **`H3`（归属 `vllm-ascend` PD 分离，A3 16-die 1P1D 实锤 `40/100 → 0/100`）**：DS-V4.1 PD 分离下 Decode（D）侧误开 Prefix Cache（`#22944`，官方规范仅要求 D 侧关闭、P 侧保持开启）、`compress_ratios` 误触发 P 侧 `N-1` 截断（`#20788`）、截断预填采中 EOS/stop 跳过发 KV（`#22680` / `vllm#63998`）及 D 侧 `MooncakeHybridConnector` 拉取失败吞异常放行脏 KV（`#20488`）。
+   - 修复：仅 Decode（D）侧保持 `--no-enable-prefix-caching`（Prefill 侧正常开启前缀缓存）+ 叠加 4 枚补丁（`vllm#63998` + `vllm-ascend#20488` + `#20788` + `#22680`，`v0.32.0rc1 / v0.34.0rc1 / main` 全套适配并通过堆叠与逆序回滚验证；A3 实测即便开着前缀缓存打齐补丁亦达成 `0/100`）。
 4. **`H4 / H5`（对照排查分支）**：`H4` 为 W4A8/投机解码精度差异（`vllm-ascend#23548`）；`H5` 为 `/v1/responses`、`/v1/messages` 接口首 token 早吐 EOS 或缺 `min_tokens`（`vllm-ascend#20999`，上游 `#65459` / `#71191` 已补）。
 
 ### 6.2 Atlas A3 真机 A/B 验收实测数据（2026-12-13）
